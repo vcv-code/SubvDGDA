@@ -78,14 +78,22 @@ def test_el_recuento_coincide_con_las_listas():
 def test_los_expedientes_estan_bien_formados_y_no_se_repiten():
     """Un número de expediente mal copiado señala a quien no es.
 
-    Ojo: 2023 y 2024 NO usan el mismo formato en el original —2023 va sin
-    barra y 2024 con ella—, así que se respeta tal cual viene.
+    Los dos años van con barra, `EXP2023/008825`, que es el formato de la
+    resolución y el de la base. Antes los de 2023 se transcribían sin barra
+    porque así venían en la respuesta de transparencia, y eso tenía un efecto
+    que no se vio: pegados en el buscador de esta misma web devolvían CERO
+    resultados. Son los mismos cinco expedientes —se comprobó que los nombres
+    coinciden uno a uno con los de la base—, así que reproducir la errata de
+    la fuente solo conseguía que el número no llevara a ninguna parte.
     """
     exps = re.findall(r'class="justif__exp">([^<]+)</span>', _bloque())
     assert len(exps) == 26, f"{len(exps)} expedientes, deberían ser 26"
     assert len(set(exps)) == len(exps), "hay expedientes repetidos"
     for e in exps:
-        assert re.fullmatch(r"EXP2023\d{6}|EXP2024/\d{6}", e), f"formato raro: {e}"
+        assert re.fullmatch(r"EXP20\d{2}/\d{6}", e), (
+            f"formato raro: {e}. Debe ser EXPaaaa/nnnnnn, como en la base: si no, "
+            "el número no se encuentra en el buscador."
+        )
 
 
 def test_granada_aparece_en_los_dos_anios():

@@ -38,11 +38,11 @@
     <link rel="canonical" href="https://subvencionesdgda.org/estadisticas-eell.html">
     <title>Estadísticas EELL — Subvenciones Bienestar Animal</title>
     <meta name="description"
-          content="Análisis de subvenciones a entidades locales (EELL): distribución geográfica, top provincias y concentración de importes 2023–2026.">
+          content="Análisis de subvenciones a entidades locales (EELL): distribución geográfica, top provincias y concentración de importes desde 2023.">
 
     <link rel="icon" href="assets/img/logo.png" type="image/png">
     <meta property="og:title" content="Estadísticas EELL — Subvenciones Bienestar Animal">
-    <meta property="og:description" content="Análisis de subvenciones concedidas a ayuntamientos (EELL) 2023–2026. Distribución geográfica y comparativas.">
+    <meta property="og:description" content="Análisis de subvenciones concedidas a ayuntamientos (EELL) desde 2023. Distribución geográfica y comparativas.">
     <meta property="og:type" content="website">
     <meta property="og:image" content="assets/img/logo.png">
 
@@ -103,8 +103,11 @@
                     <h1 class="bloque-titulo" id="eell-titulo">
                         Estadísticas EELL
                     </h1>
+                    <!-- El rango de años lo pone estadisticas-eell.js a partir de los
+                         datos; ver el mismo comentario en estadisticas-epas.html. -->
                     <p class="bloque-subtitulo">
-                        Análisis de subvenciones concedidas a entidades locales (2023–2026).
+                        Análisis de subvenciones concedidas a entidades
+                        locales<span id="rango-anios"></span>.
                         Datos de BDNS y DGDA.
                     </p>
                     <p class="bloque-actualizacion">
@@ -124,19 +127,36 @@
                     <div class="card-kpi">
                         <span class="card-kpi__label">% Ayuntamientos con ayuda</span>
                         <span class="card-kpi__numero" id="kpi-pct-ayuntamientos">—</span>
-                        <span class="card-kpi__tag">Sobre el total censal</span>
+                        <span class="card-kpi__tag">De las que la han solicitado</span>
                     </div>
 
                     <div class="card-kpi">
-                        <span class="card-kpi__label">Importe medio EELL</span>
+                        <!-- Es la media POR MUNICIPIO, no por concesión.
+                             La de concesión (40.665 €) se leía como «lo que recibe
+                             un ayuntamiento» y no lo es: una agrupación recibe UNA
+                             concesión por todos sus miembros. Desglosándolas con el
+                             importe que la resolución da a cada municipio salen
+                             24.894 €, casi la mitad. No es un reparto estimado: los
+                             importes de los miembros vienen en la resolución y suman
+                             exactamente el de su agrupación.
+                             El tag lo rellena el JS con el nº de municipios. -->
+                        <span class="card-kpi__label">Importe medio por municipio</span>
                         <span class="card-kpi__numero" id="kpi-importe-medio-eell">—</span>
-                        <span class="card-kpi__tag">Por concesión</span>
+                        <span class="card-kpi__tag" id="kpi-importe-medio-tag">Agrupaciones desglosadas</span>
                     </div>
 
                     <div class="card-kpi">
-                        <span class="card-kpi__label">Ratio de exclusión</span>
+                        <!-- «Ratio de exclusión» se leía como «cuántas se quedan
+                             sin ayuda», y ese número es el 95 %. Este 22 % es solo
+                             quien queda fuera por un DEFECTO FORMAL; la mayoría de
+                             las que no reciben nada lo hicieron todo bien y se
+                             quedaron sin presupuesto (bloque «Admitidas, pero sin
+                             presupuesto», más abajo). El tag lo rellena el JS con
+                             las cifras absolutas, que es lo que evita volver a
+                             leerlo mal. -->
+                        <span class="card-kpi__label">Fuera por un defecto formal</span>
                         <span class="card-kpi__numero" id="kpi-ratio-exclusion">—</span>
-                        <span class="card-kpi__tag">Excluidas y desistidas / total</span>
+                        <span class="card-kpi__tag" id="kpi-ratio-exclusion-tag">Excluidas y desistidas</span>
                     </div>
 
                     <div class="card-kpi">
@@ -148,16 +168,23 @@
                 </div><!-- /grid-4 KPIs -->
 
                 <!-- Nota del asterisco del KPI "Entidades que repiten".
-                     Nombres FIJOS (decisión de la usuaria): ACTUALIZAR A MANO
-                     cada vez que salga una resolución definitiva nueva —añadir
-                     el año y sus entidades recurrentes, y el "X de Y (Z %)"—.
-                     El número del KPI sí es dinámico (poblarRecurrencia), así
-                     que si se cambian los datos y no esta frase, el número y la
-                     lista quedan descuadrados. Pasó al cargar 2026: el KPI
-                     saltó de 5 a 14 con la frase todavía diciendo 5.
+
+                     LAS CIFRAS LAS PONE EL JS (poblarNotaRecurrencia), no se
+                     escriben aquí. Antes estaban a mano y pasó lo previsible:
+                     al cargar 2026 el KPI saltó de 5 a 14 y la frase seguía
+                     diciendo 5. El texto de dentro del span es solo el
+                     respaldo por si falla la petición.
+
+                     LOS NOMBRES SÍ VAN A MANO, y no por pereza: en la base
+                     están en mayúsculas y SIN ACENTOS («DIPUTACION DE
+                     CUENCA»), así que generarlos escribiría «Diputacion» y
+                     «de el Carpio de Tajo». Se comprobó. ACTUALIZARLOS A MANO
+                     al cargar cada resolución definitiva nueva.
                      Última actualización: EELL 2026 (26-11-2026). -->
                 <p class="nota-asterisco">
-                    <span aria-hidden="true">*</span> De las 176 entidades locales que han recibido ayuda (191 concesiones en total, 2023–2026), 14 (8 %) lo han conseguido en más de una convocatoria: cada año consiguen subvención mayoritariamente entidades nuevas. <strong>2026 rompe esa tendencia:</strong> hasta entonces repetían dos o tres entidades por convocatoria, y en 2026 lo hacen 10 de las 36 beneficiarias (28 %). Repiten: en 2024, Ayto. de Artesa de Lleida, Ayto. de Granada y Diputación de Cuenca; en 2025, Ayto. de El Carpio de Tajo y Ayto. de Elda; en 2026, Aytos. de Caspe, Caudiel, Cuevas del Almanzora, Elda, Llucmajor, Oropesa y Corchuela y Ronda, Consell Comarcal de l'Alt Empordà, Mancomunidad de Servicios de la Sagra Baja y Mancomunidad Siberia.
+                    <span aria-hidden="true">*</span>
+                    <span id="nota-recurrencia">Cada año consiguen subvención mayoritariamente entidades locales nuevas; solo unas pocas repiten.</span>
+                    Repiten: en 2024, Ayto. de Artesa de Lleida, Ayto. de Granada y Diputación de Cuenca; en 2025, Ayto. de El Carpio de Tajo y Ayto. de Elda; en 2026, Aytos. de Caspe, Caudiel, Cuevas del Almanzora, Elda, Llucmajor, Oropesa y Corchuela y Ronda, Consell Comarcal de l'Alt Empordà, Mancomunidad de Servicios de la Sagra Baja y Mancomunidad Siberia.
                 </p>
 
                 <!-- ─────────────────────────────────────────────────
@@ -172,7 +199,7 @@
                         <div>
                             <p class="card-grafico__titulo">Mapa por CCAA</p>
                             <p class="card-grafico__subtitulo" id="subtitulo-mapa-ccaa">
-                                Importes concedidos a entidades locales por comunidad autónoma (2023–2026). Pasa el cursor por una comunidad para ver su importe total y número de concesiones, y haz clic para ver el top 10 de municipios.
+                                Importes concedidos a entidades locales por comunidad autónoma, en todas las convocatorias. Pasa el cursor por una comunidad para ver su importe total y número de concesiones, y haz clic para ver el top 10 de municipios.
                             </p>
                         </div>
                     </div>
@@ -218,19 +245,25 @@
                         </div>
                     </div>
 
-                    <!-- Tramos de importe concedido -->
+                    <!-- Rangos de importe concedido.
+                         Se llamaba «Tramos de importe» hasta que entró la gráfica
+                         de tramos de POBLACIÓN. Dos cosas distintas con el mismo
+                         nombre en la misma página se confunden solas: aquí son
+                         euros, allí habitantes. Los ids se quedan como están: el
+                         nombre interno no se ve y renombrarlos es tocar cuatro
+                         ficheros para nada. -->
                     <div class="card-grafico">
                         <div class="card-grafico__cabecera">
                             <div>
-                                <p class="card-grafico__titulo">Tramos de importe concedido</p>
+                                <p class="card-grafico__titulo">Rangos de importe concedido</p>
                                 <p class="card-grafico__subtitulo">
-                                    Nº de concesiones a EELL por tramos de importe
+                                    Nº de concesiones a EELL por rango de importe
                                 </p>
                             </div>
 
                             <button class="btn-descargar-png" id="btn-dl-tramos"
                                     style="display:none;"
-                                    aria-label="Descargar gráfico de tramos de importe como PNG">
+                                    aria-label="Descargar gráfico de rangos de importe como PNG">
                                 ↓ PNG
                             </button>
                         </div>
@@ -241,7 +274,7 @@
                         <div class="chart-container" id="grafico-tramos-container">
                             <p class="estado-carga" id="tramos-pendiente">Cargando...</p>
                             <canvas id="grafico-tramos" role="img" style="display:none;"
-                                aria-label="Gráfico de tramos de importe concedido EELL"></canvas>
+                                aria-label="Gráfico de rangos de importe concedido EELL"></canvas>
                         </div>
                     </div>
 
@@ -254,101 +287,115 @@
                      ───────────────────────────────────────────────── -->
                 <div class="grid-2 mb-lg">
 
-                    <!-- Top 5 CCAA por importe concedido -->
+                    <!-- Ranking CCAA: importe y nº de ayuntamientos EN LA MISMA tarjeta.
+                         Antes eran dos listas separadas, una por cada magnitud, y el
+                         hallazgo —que no coinciden: una comunidad lidera en dinero y
+                         otra en número de ayuntamientos— había que deducirlo mirando
+                         las dos y comparando. Juntas se ve en la misma fila.
+                         Lista y nota las genera estadisticas-eell.js desde por_ccaa. -->
                     <div class="card-grafico">
                         <div class="card-grafico__cabecera">
                             <div>
-                                <p class="card-grafico__titulo">Top 5 CCAA con importes subvención</p>
+                                <p class="card-grafico__titulo">Ranking por comunidad autónoma</p>
                                 <p class="card-grafico__subtitulo">
-                                    Máximos importes totales concedidos por comunidad autónoma
+                                    Importe concedido y número de ayuntamientos beneficiados
                                 </p>
                             </div>
                         </div>
-                        <!--
-                            Lista generada por estadisticas-eell.js usando
-                            por_ccaa[].importe_total (top 5 ordenado desc).
-                            Cada ítem muestra posición, nombre, barra proporcional e importe.
-                        -->
-                        <p class="ranking-pendiente" id="top5-ccaa-pendiente">Cargando...</p>
-                        <ol class="top5-lista" id="top5-ccaa-lista"
+                        <p class="ranking-pendiente" id="ranking-ccaa-pendiente">Cargando...</p>
+                        <ol class="top5-lista" id="ranking-ccaa-lista"
                             style="display:none;"
-                            aria-label="Top 5 comunidades autónomas por importe EELL concedido">
+                            aria-label="Comunidades autónomas por importe EELL concedido y número de ayuntamientos beneficiados">
                             <!-- Se rellena desde estadisticas-eell.js -->
                         </ol>
+                        <p class="nota-grafica" id="ranking-ccaa-nota"></p>
                     </div>
 
-                    <!-- Top 5 CCAA por número de concesiones acumuladas -->
+                    <!-- Tamaño del municipio.
+                         El tramo lo asigna la resolución según la población y SOLO
+                         existe desde 2025; el subtítulo dice de qué años habla y lo
+                         pone el JS, que no se escriba a mano. Las dos series van en
+                         porcentaje para que sean comparables entre sí: lo que
+                         contesta a «¿el dinero va a los pueblos grandes?» no es el
+                         reparto de cada una, es la diferencia entre las dos. -->
                     <div class="card-grafico">
                         <div class="card-grafico__cabecera">
                             <div>
-                                <p class="card-grafico__titulo">Top 5 CCAA con más ayuntamientos</p>
-                                <p class="card-grafico__subtitulo">
-                                    Comunidades con más ayuntamientos beneficiados con subvenciones
+                                <p class="card-grafico__titulo">¿A qué tamaño de municipio va?</p>
+                                <p class="card-grafico__subtitulo" id="tramos-poblacion-sub">
+                                    Reparto de concesiones e importe según la población del municipio
                                 </p>
                             </div>
+
+                            <button class="btn-descargar-png" id="btn-dl-tramos-poblacion"
+                                    style="display:none;"
+                                    aria-label="Descargar gráfico de reparto por tamaño de municipio como PNG">
+                                ↓ PNG
+                            </button>
                         </div>
-                        <!--
-                            Lista generada por estadisticas-eell.js usando
-                            por_ccaa[].num_concesiones (top 5 ordenado desc).
-                            Muestra posición, nombre, barra proporcional y número de concesiones.
-                            Complementa la vista de importe: una CCAA puede tener muchas
-                            concesiones pequeñas y no aparecer en el top 5 por importe.
-                        -->
-                        <p class="ranking-pendiente" id="top5-concesiones-pendiente">Cargando...</p>
-                        <ol class="top5-lista" id="top5-concesiones-lista"
-                            style="display:none;"
-                            aria-label="Top 5 comunidades autónomas por número de concesiones EELL">
-                            <!-- Se rellena desde estadisticas-eell.js -->
-                        </ol>
+                        <div class="chart-container" id="grafico-tramos-poblacion-container">
+                            <p class="estado-carga" id="tramos-poblacion-pendiente">
+                                Cargando...
+                            </p>
+                            <canvas id="grafico-tramos-poblacion" role="img" style="display:none;"
+                                aria-label="Gráfico de barras con el porcentaje de concesiones y de importe que recibe cada tramo de población municipal"></canvas>
+                        </div>
                     </div>
 
-                </div><!-- /fila 4 top5 -->
+                </div><!-- /fila 4 ranking CCAA y tamaño de municipio -->
 
 
                 <!-- ─────────────────────────────────────────────────
-                     FILA 5: EXCLUSIONES — EVOLUCIÓN Y CAUSAS
+                     FILA 5: QUIÉN SE QUEDA FUERA — EVOLUCIÓN Y CAUSAS
                      Complementa al buscador de exclusiones (buscador.html):
                      aquí el análisis agregado, allí el detalle por entidad.
+                     La primera gráfica NO se pinta desde /estadisticas/eell:
+                     necesita los tres estados y esos solo los da el endpoint
+                     general (cargarTotalesPorAnio en el JS).
                      ───────────────────────────────────────────────── -->
                 <div class="grid-2 mb-lg">
 
-                    <!-- Exclusiones por año -->
+                    <!-- Quién se queda sin ayuda, por año -->
                     <div class="card-grafico card-grafico--exclusiones">
                         <div class="card-grafico__cabecera">
                             <div>
-                                <p class="card-grafico__titulo">Exclusiones por año</p>
+                                <p class="card-grafico__titulo">Quién se queda sin ayuda</p>
                                 <p class="card-grafico__subtitulo">
-                                    Nº de solicitudes EELL excluidas en cada convocatoria
+                                    Solicitudes EELL no concedidas en cada convocatoria, por
+                                    motivo: inadmitidas, desistidas y admitidas sin presupuesto
                                 </p>
                             </div>
 
                             <button class="btn-descargar-png" id="btn-dl-exclusiones-anio"
                                     style="display:none;"
-                                    aria-label="Descargar gráfico de exclusiones por año como PNG">
+                                    aria-label="Descargar gráfico de solicitudes no concedidas por año como PNG">
                                 ↓ PNG
                             </button>
                         </div>
-                        <div class="chart-container" id="grafico-exclusiones-anio-container">
+                        <div class="chart-container chart-container--alto" id="grafico-exclusiones-anio-container">
                             <p class="estado-carga" id="exclusiones-anio-pendiente">
                                 Cargando...
                             </p>
                             <canvas id="grafico-exclusiones-anio" role="img" style="display:none;"
-                                aria-label="Gráfico de solicitudes EELL excluidas por año"></canvas>
+                                aria-label="Gráfico de barras agrupadas con las solicitudes EELL no concedidas en cada convocatoria, separadas en inadmitidas, desistidas y admitidas sin presupuesto"></canvas>
                         </div>
                     </div>
 
-                    <!-- Causas más frecuentes (último año) -->
+                    <!-- Causas más frecuentes, por familia y de todos los años -->
                     <div class="card-grafico card-grafico--exclusiones">
                         <div class="card-grafico__cabecera">
                             <div>
                                 <p class="card-grafico__titulo">Causas de exclusión más frecuentes</p>
                                 <!--
-                                    El año lo pone estadisticas-eell.js: cada convocatoria
-                                    usa su propia numeración de causas, así que la gráfica
-                                    muestra SOLO el último año (no son mezclables).
+                                    El rango de años lo pone estadisticas-eell.js. La
+                                    gráfica agrupa los códigos de las cuatro convocatorias
+                                    por FAMILIA (el requisito que falla), porque las
+                                    numeraciones no son mezclables entre años: 2024 usa
+                                    letras. Las familias vienen del catálogo
+                                    data/final/causas_exclusion.json.
                                 -->
                                 <p class="card-grafico__subtitulo" id="causas-frecuentes-sub">
-                                    Top de causas de la última convocatoria
+                                    Solicitudes que tumba cada requisito
                                 </p>
                             </div>
 
@@ -358,16 +405,16 @@
                                 ↓ PNG
                             </button>
                         </div>
-                        <div class="chart-container" id="grafico-causas-frecuentes-container">
+                        <div class="chart-container chart-container--alto" id="grafico-causas-frecuentes-container">
                             <p class="estado-carga" id="causas-frecuentes-pendiente">
                                 Cargando...
                             </p>
                             <canvas id="grafico-causas-frecuentes" role="img" style="display:none;"
-                                aria-label="Gráfico de causas de exclusión más frecuentes EELL"></canvas>
+                                aria-label="Gráfico de barras horizontales con los requisitos que más solicitudes EELL tumban, sumando todas las convocatorias"></canvas>
                         </div>
                     </div>
 
-                </div><!-- /fila 5 exclusiones -->
+                </div><!-- /fila 5 quién se queda fuera -->
 
                 <!-- ─────────────────────────────────────────────────
                      FILA 5B: EL MÍNIMO DE 10.000 €
@@ -512,11 +559,11 @@
                         </summary>
                         <div class="justif__cuerpo">
                             <ol class="justif__lista">
-                                    <li><span class="justif__exp">EXP2023008825</span> Icod de los Vinos</li>
-                                    <li><span class="justif__exp">EXP2023008995</span> Granada<span class="justif__ok">justificó tras el requerimiento</span></li>
-                                    <li><span class="justif__exp">EXP2023009029</span> Montoliu de Lleida</li>
-                                    <li><span class="justif__exp">EXP2023009089</span> Puigverd de Lérida<span class="justif__ok">justificó tras el requerimiento</span></li>
-                                    <li><span class="justif__exp">EXP2023009485</span> Langreo</li>
+                                    <li><span class="justif__exp">EXP2023/008825</span> Icod de los Vinos</li>
+                                    <li><span class="justif__exp">EXP2023/008995</span> Granada<span class="justif__ok">justificó tras el requerimiento</span></li>
+                                    <li><span class="justif__exp">EXP2023/009029</span> Montoliu de Lleida</li>
+                                    <li><span class="justif__exp">EXP2023/009089</span> Puigverd de Lérida<span class="justif__ok">justificó tras el requerimiento</span></li>
+                                    <li><span class="justif__exp">EXP2023/009485</span> Langreo</li>
                             </ol>
                             <p class="card-grafico__nota card-grafico__nota--xs">
                                 Tras el requerimiento presentaron la justificación los
@@ -694,6 +741,7 @@
     <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha384-cxOPjt7s7Iz04uaHJceBmS+qpjv2JkIHNVcuOrM+YHwZOmJGBXI00mdUXEq65HTH" crossorigin="anonymous" defer onerror="this.onerror=null; var s=document.createElement('script'); s.src='/assets/vendor/leaflet.js'; s.defer=true; document.head.appendChild(s);"></script>
     <script src="js/mapa-ccaa.js" defer></script>
     <script src="js/modal-ccaa.js" defer></script>
+    <script src="js/captura-png.js" defer></script>
     <script src="js/estadisticas-eell.js" defer></script>
 
 </body>

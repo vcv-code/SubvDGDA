@@ -132,6 +132,10 @@ class EstadisticasOut(BaseModel):
 class TopBeneficiarioEpa(BaseModel):
     nombre:  str
     importe: float
+    # Nº de convocatorias en las que esa entidad ha recibido ayuda. Solo se
+    # rellena en el acumulado (`top_acumulado`): dentro de `por_anio` siempre
+    # valdría 1 y no diría nada.
+    convocatorias: int = 0
 
 class EpaAnio(BaseModel):
     anio:              int
@@ -199,6 +203,14 @@ class EstadisticasEpaOut(BaseModel):
     nuevas_entidades:      int
     distribucion_importes: list[RangoImporte]
     por_anio:              list[EpaAnio]
+    # Top por importe sumando TODAS las convocatorias. Va aparte de
+    # `por_anio[].top_beneficiarios`, que es el top de un solo año: los
+    # importes EPA están topados (ningún año pasa de ~8.200 €), así que el top
+    # anual sale casi plano y con empates, mientras que el acumulado es el que
+    # revela quién ha conseguido la ayuda una y otra vez. No se puede deducir
+    # en el frontend sumando los tops anuales: quien nunca entra en un top 10
+    # pero cobra los cinco años se quedaría fuera.
+    top_acumulado:         list[TopBeneficiarioEpa] = []
     exclusiones:           ExclusionesStats = ExclusionesStats()
 
 

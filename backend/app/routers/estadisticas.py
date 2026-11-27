@@ -363,6 +363,27 @@ def get_estadisticas_epas(response: Response, db: Session = Depends(get_db)):
         for label, low, high in RANGOS
     ]
 
+    # Top por importe acumulado en todas las convocatorias. Se calcula sobre
+    # `rows` (todas las concesiones), no sumando los tops anuales: una entidad
+    # que cobra los cinco años sin destacar en ninguno no aparecería en ningún
+    # top 10 anual y es justo la que interesa ver aquí.
+    acum_total: dict[int, dict] = {}
+    for r in rows:
+        ficha = acum_total.setdefault(
+            r.id_benef, {"nombre": r.nombre, "importe": 0.0, "anios": set()}
+        )
+        ficha["importe"] += float(r.importe)
+        ficha["anios"].add(r.anio_convocatoria)
+
+    top_acumulado = [
+        TopBeneficiarioEpa(
+            nombre        = f["nombre"],
+            importe       = round(f["importe"], 2),
+            convocatorias = len(f["anios"]),
+        )
+        for f in sorted(acum_total.values(), key=lambda x: x["importe"], reverse=True)[:10]
+    ]
+
     # Solicitudes presentadas y concedidas por año. Va aparte de la consulta
     # principal porque aquella parte de `concesiones` y aquí hacen falta TODAS
     # las solicitudes, concedidas o no: sin el denominador no hay tasa.
@@ -422,6 +443,7 @@ def get_estadisticas_epas(response: Response, db: Session = Depends(get_db)):
         nuevas_entidades     = nuevas_entidades,
         distribucion_importes= distribucion,
         por_anio             = anios_out,
+        top_acumulado        = top_acumulado,
         exclusiones          = _stats_exclusiones(db, "epa"),
     )
 

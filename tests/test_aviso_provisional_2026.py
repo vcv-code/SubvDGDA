@@ -28,6 +28,8 @@ El último test es el que convierte el recordatorio en algo que no se puede pasa
 por alto: no mira el calendario, mira los datos.
 """
 import json
+import re
+from datetime import date
 from pathlib import Path
 
 import pytest
@@ -102,10 +104,61 @@ def test_el_aviso_deja_claro_que_es_provisional(tipo):
     _solo_mientras_el_aviso_siga_puesto(tipo)
     texto = _pagina(tipo).lower()
     assert "provisional" in texto
-    assert "alegar" in texto, (
+    # «alegar» o «alegaciones»: lo que importa es que se advierta, no el verbo.
+    assert "alegar" in texto or "alegacion" in texto or "alegación" in texto, (
         f"El aviso de {tipo.upper()} no advierte de que las cifras pueden cambiar "
         "por alegaciones; tal como queda, se lee como una resolución firme."
     )
+
+
+@pytest.mark.parametrize("tipo", sorted(AVISOS))
+def test_el_aviso_no_anuncia_un_plazo_que_ya_venció(tipo):
+    """Este sí mira el calendario, y a propósito.
+
+    El aviso de EPA anunciaba el plazo de alegaciones en presente —«el plazo
+    vence el miércoles 18 de noviembre de 2026»— y siguió diciéndolo en
+    producción nueve días después de vencer. Ningún otro test lo cazó porque
+    todos los de este fichero miran los datos, no la fecha, y los datos no
+    habían cambiado: la convocatoria seguía sin resolver.
+
+    La regla es la que falla sola: si el texto da una fecha de vencimiento y
+    esa fecha ya pasó, no puede estar en presente. Redactado en pasado («el
+    plazo terminó el…») no hay nada que mantener.
+    """
+    _solo_mientras_el_aviso_siga_puesto(tipo)
+
+    # Hay que quitar las etiquetas ANTES de buscar. En el original la fecha iba
+    # dentro de un <strong> que empezaba entre «vence el» y el día de la
+    # semana, y un patrón pensado para texto corrido no la veía: la primera
+    # versión de este test daba verde contra el texto que había fallado.
+    # Primero los COMENTARIOS y luego las etiquetas, en ese orden.
+    #
+    # El comentario de mantenimiento de la página cita el texto antiguo
+    # —«vence el 18 de noviembre»— para explicar por qué hubo que cambiarlo.
+    # Hoy no molesta porque ese comentario no lleva ningún «>» dentro y el
+    # patrón de etiquetas se lo lleva entero por casualidad. En cuanto alguien
+    # escriba ahí un «>», el comentario dejaría de desaparecer y este test
+    # fallaría con la página perfectamente bien.
+    html = re.sub(r"<!--[\s\S]*?-->", " ", _pagina(tipo))
+    texto = re.sub(r"<[^>]+>", " ", html)
+    texto = re.sub(r"\s+", " ", texto)
+
+    MESES = {m: i for i, m in enumerate(
+        ["enero", "febrero", "marzo", "abril", "mayo", "junio", "julio",
+         "agosto", "septiembre", "octubre", "noviembre", "diciembre"], 1)}
+
+    patron = re.compile(
+        r"(?:vence|termina|finaliza|acaba) el "
+        r"(?:lunes |martes |miércoles |jueves |viernes |sábado |domingo )?"
+        r"(\d{1,2}) de (" + "|".join(MESES) + r") de (\d{4})",
+        re.IGNORECASE)
+
+    for dia, mes, anio in patron.findall(texto):
+        fecha = date(int(anio), MESES[mes.lower()], int(dia))
+        assert fecha >= date.today(), (
+            f"El aviso de {tipo.upper()} anuncia en presente un plazo que venció "
+            f"el {fecha.isoformat()}. Hay que pasarlo a pasado."
+        )
 
 
 @pytest.mark.parametrize("tipo", sorted(AVISOS))
