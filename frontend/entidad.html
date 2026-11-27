@@ -58,6 +58,14 @@
                     Historial completo de solicitudes de la entidad seleccionada.
                 </p>
 
+                <!--
+                    Todo lo que entra en la imagen descargable va dentro de
+                    #ficha-captura: la tarjeta de datos, la leyenda de tramos, la
+                    tabla y el desglose de agrupación. Los botones quedan FUERA a
+                    propósito, o saldrían dibujados dentro del PNG.
+                -->
+                <div id="ficha-captura">
+
                 <!-- Datos principales -->
                 <div id="entidad-info" class="tarjeta" style="margin-bottom: 2rem;">
                     <h2 id="entidad-nombre">Entidad</h2>
@@ -103,14 +111,17 @@
                 <!-- Tabla de solicitudes (historial) -->
                 <div id="entidad-tabla-wrapper" class="tabla-wrapper" style="display:none;">
                     <table>
+                        <!--
+                            La cabecera la escribe entidad.js. Dos columnas son
+                            condicionales: la de importe solo si alguna solicitud lleva
+                            importe, y la de motivo solo si alguna lleva causa. Una
+                            entidad a la que nunca le han concedido nada tenía una
+                            columna de guiones y el motivo apretado bajo el estado;
+                            ahora el motivo ocupa ese sitio. Si hay años con dinero y
+                            años con motivo, salen las dos.
+                        -->
                         <thead>
-                            <tr>
-                                <th scope="col">Año</th>
-                                <th scope="col">Tipo</th>
-                                <th scope="col">Estado</th>
-                                <th scope="col">Importe (€)</th>
-                                <th scope="col">Expediente</th>
-                            </tr>
+                            <tr id="entidad-tabla-head"></tr>
                         </thead>
                         <tbody id="entidad-tabla-body"></tbody>
                     </table>
@@ -142,9 +153,25 @@
                     </div>
                 </div>
 
-                <button onclick="history.length > 1 ? history.back() : window.location.href='buscador.html'" class="btn btn-secundario" style="margin-top:2rem;">
-                    ← Volver al buscador
-                </button>
+                </div><!-- /#ficha-captura -->
+
+                <div class="ficha-acciones">
+                    <button onclick="history.length > 1 ? history.back() : window.location.href='buscador.html'" class="btn btn-secundario">
+                        ← Volver al buscador
+                    </button>
+
+                    <!--
+                        Empieza oculto: entidad.js avisa con el evento `ficha-lista`
+                        cuando ya hay algo que fotografiar. Un botón de descarga
+                        visible mientras la página carga descarga una ficha vacía.
+                    -->
+                    <button type="button" id="btn-descargar-png" class="btn btn-secundario" hidden>
+                        ↓ Descargar PNG
+                    </button>
+                </div>
+
+                <!-- Mensaje de la descarga (errores). Vacío mientras no haga falta. -->
+                <p id="png-aviso" class="estado-error" role="status" hidden></p>
 
             </div>
         </section>
@@ -218,6 +245,17 @@
 
     <script src="js/navbar.js" defer></script>
     <script src="js/scroll-arriba.js" defer></script>
+    <!-- Traduce el código de causa a su motivo; lo usan la ficha
+         rápida del buscador y la ficha completa. -->
+    <script src="js/causas.js" defer></script>
+    <!--
+        ficha-png.js va ANTES que entidad.js a propósito: se queda escuchando el
+        evento `ficha-lista` que entidad.js dispara al acabar de pintar. Si se
+        cargara después y el evento llegara primero, el botón de descarga no
+        aparecería nunca y no habría ningún error que lo delatara.
+    -->
+    <script src="js/captura-png.js" defer></script>
+    <script src="js/ficha-png.js" defer></script>
     <script src="js/entidad.js" defer></script>
 </body>
 </html>

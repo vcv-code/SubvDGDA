@@ -93,7 +93,7 @@
 
 
     <main id="contenido-principal" class="fondo-crema">
-        <section class="seccion" aria-labelledby="buscador-titulo">
+        <section class="seccion" id="buscador" aria-labelledby="buscador-titulo">
             <div class="contenedor">
 
                 <!-- Cabecera de la sección -->
@@ -166,18 +166,19 @@
                         
                         <!-- Filtro por año -->
                         <!--
-                            Las convocatorias van de 2021 a 2025.
-                            La opción vacía ("Todos") no filtra por año.
+                            Los años los rellena rellenarSelectAnios() en
+                            solicitudes.js, a partir de GET /estadisticas/.
+                            Aquí estaban escritos a mano, de 2021 a 2025, y al
+                            cargar la convocatoria de 2026 el buscador dejó de
+                            poder filtrarla: los datos estaban en la base y la
+                            API los servía, pero no había opción que elegir.
+                            La opción vacía ("Todos") no filtra por año y es la
+                            única que se queda fija.
                         -->
                         <div class="form-grupo">
                             <label for="filtro-anio">Año</label>
                             <select id="filtro-anio" class="form-control">
                                 <option value="">Todos</option>
-                                <option value="2025">2025</option>
-                                <option value="2024">2024</option>
-                                <option value="2023">2023</option>
-                                <option value="2022">2022</option>
-                                <option value="2021">2021</option>
                             </select>
                         </div>
 
@@ -512,14 +513,13 @@
                                 autocomplete="off">
                         </div>
 
-                        <!-- Año: EELL solo tiene convocatorias desde 2023 -->
+                        <!-- Año: lo rellena rellenarSelectAnios(), filtrando por
+                             entidades locales, que es de lo único que trata esta
+                             tabla. Antes iba escrito a mano desde 2023. -->
                         <div class="form-grupo">
                             <label for="exc-filtro-anio">Año</label>
                             <select id="exc-filtro-anio" class="form-control">
                                 <option value="">Todos</option>
-                                <option value="2025">2025</option>
-                                <option value="2024">2024</option>
-                                <option value="2023">2023</option>
                             </select>
                         </div>
 
@@ -536,6 +536,12 @@
                                 <option value="Castilla-La Mancha">Castilla-La Mancha</option>
                                 <option value="Castilla y León">Castilla y León</option>
                                 <option value="Cataluña">Cataluña</option>
+                                <!-- Ceuta y Melilla faltaban, y no era inocuo: hay una
+                                     solicitud excluida en Ceuta que no se podía filtrar. El
+                                     desplegable de arriba sí las tenía, así que los dos
+                                     buscadores daban universos distintos. -->
+                                <option value="Ciudad Autónoma de Ceuta">Ceuta</option>
+                                <option value="Ciudad Autónoma de Melilla">Melilla</option>
                                 <option value="Extremadura">Extremadura</option>
                                 <option value="Galicia">Galicia</option>
                                 <option value="La Rioja">La Rioja</option>
@@ -592,6 +598,16 @@
                             </button>
                         </div>
                     </div>
+
+                    <!-- Aviso de las desistidas. Lo rellena exclusiones.js y nace
+                         oculto: solo aparece cuando la convocatoria filtrada tiene
+                         desistidas, que no caben en esta tabla.
+
+                         Hace falta porque desde 2026 hay una causa —no subsanar tras
+                         el requerimiento— que le toca a los dos estados: 11 excluidas
+                         y 45 desistidas. Quien mire solo esta tabla contaría once
+                         cuando fueron cincuenta y seis. -->
+                    <p class="aviso-desistidas" id="exc-aviso-desistidas" hidden></p>
 
                     <div class="tabla-wrapper" id="exc-tabla-wrapper" style="display:none;">
                         <table aria-label="Entidades locales excluidas">
@@ -785,14 +801,15 @@
                     <!-- ensanchaban el modal y con él toda la página.        -->
                     <div class="modal-historico-tabla-scroll">
                     <table class="modal-historico-tabla" aria-label="Histórico de solicitudes de la entidad">
+                        <!--
+                            La cabecera la escribe modal-entidad.js, no está aquí fija: la
+                            columna de importe solo aparece si alguna solicitud de esa
+                            entidad lleva importe. A la mayoría no le han concedido nada
+                            nunca, y entonces era una columna entera de guiones.
+                            Los anchos viven en styles.css (.modal-historico-tabla .col-*).
+                        -->
                         <thead>
-                            <tr>
-                                <th scope="col" style="width:10%; text-align:center;">Año</th>
-                                <th scope="col" style="width:30%;">Expediente</th>
-                                <th scope="col" style="width:10%; text-align:center;">Tipo</th>
-                                <th scope="col" style="width:25%;">Estado</th>
-                                <th scope="col" style="width:25%; text-align:center;">Importe</th>
-                            </tr>
+                            <tr id="modal-tabla-head"></tr>
                         </thead>
                         <tbody id="modal-tabla-body"></tbody>
                     </table>
@@ -858,6 +875,9 @@
 
     <script src="js/navbar.js" defer></script>
     <script src="js/scroll-arriba.js" defer></script>
+    <!-- Traduce el código de causa a su motivo; lo usan la ficha
+         rápida del buscador y la ficha completa. -->
+    <script src="js/causas.js" defer></script>
     <script src="js/modal-entidad.js" defer></script>
     <script src="js/solicitudes.js" defer></script>
     <script src="js/exclusiones.js" defer></script>

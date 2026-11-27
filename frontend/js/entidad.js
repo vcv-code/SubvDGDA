@@ -51,6 +51,13 @@ function badgeEstadoHtml(estado) {
 async function cargarHistorial(cif) {
     document.getElementById('spinner').style.display = 'block';
     try {
+        // La leyenda de causas sale a la vez que el historial —son dos
+        // peticiones independientes— pero se espera antes de pintar: sin ella
+        // el motivo saldría como «Causa 6», que no dice nada.
+        const leyendaLista = typeof window.leyendaCausas === 'function'
+            ? window.leyendaCausas()
+            : Promise.resolve();
+
         const url = `/solicitudes/?cif=${encodeURIComponent(cif)}`;
         const resp = await fetch(url);
 
@@ -95,6 +102,35 @@ async function cargarHistorial(cif) {
         }
 
         // Pintar tabla
+        await leyendaLista;   // sin ella, el motivo saldría como «Causa 6»
+
+        // Qué columnas tienen algo que contar para ESTA entidad.
+        //
+        // La de importe sobra en la mayoría de fichas: a casi ninguna entidad
+        // le han concedido nada, y era una columna entera de guiones. Que no
+        // hubo dinero ya lo dice la etiqueta de estado.
+        //
+        // La de motivo ocupa ese hueco. Antes el motivo colgaba debajo del
+        // estado, en letra pequeña y partido en cuatro líneas, mientras al
+        // lado sobraba una columna vacía. Si la entidad tiene años con dinero
+        // y años con motivo, salen las dos: no son excluyentes.
+        const hayImporte = solicitudes.some(
+            s => s.importe !== null && s.importe !== undefined
+        );
+        const hayCausa = typeof window.textoCausa === 'function'
+            && solicitudes.some(s => window.textoCausa(s));
+
+        const cabecera = document.getElementById('entidad-tabla-head');
+        if (cabecera) {
+            cabecera.innerHTML = `
+                <th scope="col">Año</th>
+                <th scope="col">Tipo</th>
+                <th scope="col">Estado</th>
+                ${hayImporte ? '<th scope="col">Importe (€)</th>' : ''}
+                ${hayCausa   ? '<th scope="col">Motivo</th>'         : ''}
+                <th scope="col">Expediente</th>`;
+        }
+
         solicitudes.forEach(s => {
             const tr = document.createElement("tr");
 
@@ -102,9 +138,13 @@ async function cargarHistorial(cif) {
             const tipo = s.convocatoria.tipo_convoc.toUpperCase();
             const estado = s.estado;
 
-            const importe = s.importe !== null
+            // La comprobación tiene que ser la MISMA que la de `hayImporte`, o
+            // la columna y la celda discrepan. Con solo `!== null`, un campo
+            // ausente pasaba el filtro y `parseFloat(undefined)` imprimía
+            // «NaN €» tan tranquilo: un importe inventado con pinta de dato.
+            const importe = (s.importe !== null && s.importe !== undefined)
                 ? new Intl.NumberFormat("es-ES", { maximumFractionDigits: 2 })
-                    .format(parseFloat(s.importe)) + " €"
+                    .format(parseFloat(s.importe)) + " €"
                 : "—";
 
             const tramoBadge = s.tramo !== null && s.tramo !== undefined
@@ -113,15 +153,24 @@ async function cargarHistorial(cif) {
 
             const expediente = s.num_expediente || "—";
 
+            // El motivo, en su celda. Se escapa en causas.js, que es donde se
+            // escapa también el del modal: dos funciones de escapar distintas
+            // es la manera de que un día una se quede sin escapar.
+            const motivo = typeof window.causaCelda === 'function'
+                ? window.causaCelda(s)
+                : '—';
+
             // `data-label` no es decorativo: en móvil la tabla se convierte en
             // tarjetas y el CSS pinta ese atributo como etiqueta a la izquierda
             // de cada valor. Sin él queda un hueco vacío y el dato suelto a la
-            // derecha, que es como se veía antes.
+            // derecha, que es como se veía antes. Tiene que seguir a la
+            // cabecera: una columna que no se pinta no lleva celda.
             tr.innerHTML = `
                 <td data-label="Año">${anio}</td>
                 <td data-label="Tipo">${tipo}</td>
                 <td data-label="Estado">${badgeEstadoHtml(estado)}</td>
-                <td data-label="Importe">${importe}${tramoBadge}</td>
+                ${hayImporte ? `<td data-label="Importe">${importe}${tramoBadge}</td>` : ''}
+                ${hayCausa   ? `<td data-label="Motivo" class="celda-motivo">${motivo}</td>` : ''}
                 <td data-label="Expediente">${expediente}</td>
             `;
 
@@ -140,6 +189,15 @@ async function cargarHistorial(cif) {
         if (leyenda && solicitudes.some(s => s.tramo !== null && s.tramo !== undefined)) {
             leyenda.style.display = '';
         }
+
+        // Ya hay ficha que fotografiar: ficha-png.js saca su botón.
+        //
+        // Va por evento y no llamando a la otra función para que la descarga
+        // siga siendo opcional: si ficha-png.js no está o falla, aquí no se
+        // entera nadie y la ficha se pinta igual. Se avisa al final del todo,
+        // cuando la tabla ya tiene filas, porque un botón que ofrece guardar
+        // una página vacía guarda una página vacía.
+        document.dispatchEvent(new CustomEvent('ficha-lista'));
 
     } catch (err) {
         cargando.style.display = "none";
