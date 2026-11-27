@@ -21,7 +21,11 @@ CSS = Path("frontend/css/styles.css").read_text(encoding="utf-8")
 
 
 def _bloque():
-    ini = HTML.index('<!-- /fila 5 exclusiones -->')
+    # Se ancla en el COMIENZO de la fila 6, no en el final de la fila 5: con el
+    # ancla anterior, cualquier bloque nuevo intercalado entre las dos entraba
+    # en esta porción y hacía fallar tests que no tenían nada que ver. Pasó al
+    # añadir el bloque del mínimo de 10.000 €.
+    ini = HTML.index('FILA 6: JUSTIFICACIÓN DE LAS AYUDAS')
     return HTML[ini:HTML.index('<!-- /fila 6 justificación -->')]
 
 

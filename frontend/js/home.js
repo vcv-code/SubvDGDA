@@ -721,9 +721,15 @@ function poblarUmbrales(umbrales) {
  * SE RETIRA al cargar los datos de 2026. No hace falta acordarse:
  * `tests/test_aviso_provisional_2026.py` falla si sigue aquí.
  */
+// Solo hace falta una entrada mientras la convocatoria siga sin resolución
+// definitiva: en cuanto tiene fecha de resolución desaparece de GET /avisos/ y
+// su banner no se pinta. La de EELL 2026 se retiró el 26-11-2026, al cargar su
+// definitiva; la de EPA 2026 sigue porque la suya no ha salido.
+//
+// Ojo al redactar aquí: hay un test que busca la clave entre comillas en este
+// fichero para comprobar que la entrada se ha retirado de verdad. Escribir la
+// clave en un comentario, aunque sea para decir que ya no está, lo hace fallar.
 const DOCS_PROVISIONALES = {
-    'eell-2026': 'Ya hay <strong>propuesta de resolución provisional</strong>: '
-               + '<a href="estadisticas-eell.html#aviso-provisional-2026">ver las cifras</a>.',
     'epa-2026':  'Ya hay <strong>propuesta de resolución provisional</strong>: '
                + '<a href="estadisticas-epas.html#aviso-provisional-epa-2026">ver las cifras</a>.'
 };
@@ -765,10 +771,12 @@ async function cargarAvisos() {
                         <strong>${tipo} — Convocatoria ${aviso.anio_convocatoria}${publicacion}${plazo}</strong>
                         <!-- «cuando podamos obtenerlos», no «cuando se publique la
                              resolución»: la frase anterior daba por hecho que la resolución
-                             trae los listados completos, y no siempre es así. En 2026 se
-                             apunta a que solo se publiquen las concedidas, con lo que el
-                             resto habría que pedirlo por transparencia. Mejor no prometer
-                             una fecha que no depende de nosotras. -->
+                             trae los listados completos, y no siempre es así. Se temía que
+                             en 2026 solo se publicaran las concedidas, obligando a pedir el
+                             resto por transparencia; al final la definitiva de EELL 2026 sí
+                             trajo los cuatro anexos completos (1.142 solicitudes). Aun así
+                             la frase se queda: no depende de nosotras y el año que viene
+                             puede volver a cambiar. -->
                         <p>${provisional ? provisional + ' ' : ''}Los datos estarán disponibles cuando podamos obtenerlos tras la resolución.</p>
                     </div>
                 </div>`;

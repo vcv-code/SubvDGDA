@@ -67,11 +67,31 @@ def _registros_2026(tipo):
 
 
 # ── Lo que vale para los dos avisos ──────────────────────────────────────
+def _solo_mientras_el_aviso_siga_puesto(tipo):
+    """Los tests que describen el CONTENIDO del aviso solo valen mientras el
+    aviso deba existir, o sea mientras su convocatoria no esté en el análisis.
+
+    Cuando la línea ya tiene datos de 2026 el aviso se retira a mano, y
+    entonces estos tests dejan de aplicar: lo que hay que exigir es justo lo
+    contrario, y de eso se encarga
+    `test_el_aviso_desaparece_cuando_2026_entra_en_el_analisis`, que es el que
+    vigila la transición en los dos sentidos.
+
+    Se usa skip y no un borrado del test porque las dos líneas no van a la vez:
+    EELL 2026 se cargó el 26-11-2026 y EPA 2026 sigue pendiente, así que estas
+    comprobaciones siguen protegiendo el aviso que queda en pie.
+    """
+    if _registros_2026(tipo):
+        pytest.skip(
+            f"el aviso de {tipo.upper()} ya se retiró porque 2026 está cargado; "
+            "lo que se comprueba ahora es que NO esté")
+
 
 @pytest.mark.parametrize("tipo", sorted(AVISOS))
 def test_el_aviso_enlaza_el_documento_oficial(tipo):
     """Nunca a la copia de `data/raw/`: no se sirve por web, y conviene que la
     gente llegue a la fuente original."""
+    _solo_mientras_el_aviso_siga_puesto(tipo)
     _, _, _, url = AVISOS[tipo]
     assert url in _pagina(tipo), f"El aviso de {tipo.upper()} ha perdido su enlace oficial."
 
@@ -79,6 +99,7 @@ def test_el_aviso_enlaza_el_documento_oficial(tipo):
 @pytest.mark.parametrize("tipo", sorted(AVISOS))
 def test_el_aviso_deja_claro_que_es_provisional(tipo):
     """Sin esto, las cifras se leen como un dato cerrado. No lo son."""
+    _solo_mientras_el_aviso_siga_puesto(tipo)
     texto = _pagina(tipo).lower()
     assert "provisional" in texto
     assert "alegar" in texto, (
@@ -89,12 +110,14 @@ def test_el_aviso_deja_claro_que_es_provisional(tipo):
 
 @pytest.mark.parametrize("tipo", sorted(AVISOS))
 def test_el_aviso_avisa_de_que_hay_que_retirarlo_a_mano(tipo):
+    _solo_mientras_el_aviso_siga_puesto(tipo)
     assert "MANTENIMIENTO" in _pagina(tipo)
 
 
 @pytest.mark.parametrize("tipo", sorted(AVISOS))
 def test_la_portada_menciona_el_aviso_y_el_ancla_cuadra(tipo):
     """Un ancla mal escrita lleva al principio de la página sin dar error."""
+    _solo_mientras_el_aviso_siga_puesto(tipo)
     _, ancla, clave, _ = AVISOS[tipo]
     js = _home_js()
     assert f"'{clave}'" in js, f"El banner de la portada ha perdido la mención de {tipo.upper()}."
@@ -139,6 +162,7 @@ def test_el_plazo_de_eell_no_se_da_como_fecha_cerrada():
     individual y no pública. Según el día sale el 23 o el 26 de octubre, y los
     festivos autonómicos pueden moverlo. Si alguien lo "limpia" a una fecha
     cerrada, la web afirma algo que el documento no dice."""
+    _solo_mientras_el_aviso_siga_puesto("eell")
     plano = " ".join(_pagina("eell").split())
     assert "diez días" in plano and "hábiles" in plano
     assert "en torno al" in plano, (

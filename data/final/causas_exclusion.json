@@ -1,7 +1,7 @@
 {
   "_meta": {
     "descripcion": "Catálogo de causas de exclusión por (tipo, año). Datos de referencia históricos e inmutables, revisados manualmente a partir de las resoluciones oficiales (BOE/DGDA). Se usan como fuente canónica porque las fuentes originales tienen huecos y erratas. La causa por entidad se guarda como código; este catálogo resuelve código -> motivo.",
-    "notas": "EELL 2025 sigue la numeración del ANEXO III oficial (1-41), no la tabla resumen 1-25. Corregidas dos erratas de la fuente oficial: 'Ley 38/2033' -> '38/2003' (EELL 2023 cód. 16 y 2024 cód. J) y 'cuplimentada' -> 'cumplimentada' (EPA 2025 cód. 13)."
+    "notas": "EELL 2025 sigue la numeración del ANEXO III oficial (1-41), no la tabla resumen 1-25. Corregidas dos erratas de la fuente oficial: 'Ley 38/2033' -> '38/2003' (EELL 2023 cód. 16 y 2024 cód. J) y 'cuplimentada' -> 'cumplimentada' (EPA 2025 cód. 13). EELL 2026 NO trae lista numerada: su resolución escribe la causa en prosa dentro de la fila de cada entidad, así que la numeración 1-6 es propia de este proyecto, ordenada por la disposición citada. Los 157 textos del documento se reducen a esas 6 causas; la variación restante es la disposición concreta y erratas de la fuente (4.1ª por 4.1º, 'quinta.5,a)', 'Cumplimiento' por 'Incumplimiento' en la causa 1). El campo texto_resolucion guarda la frase que identifica cada causa y es lo que usa normalizar_causa_exclusion.py."
   },
   "epa": {
     "2021": {
@@ -158,6 +158,14 @@
       "39": { "motivo": "Agrupaciones de municipios: Al menos una entidad no presenta la Declaración Responsable de ayudas solicitadas o percibidas de otras Administraciones o entidades." },
       "40": { "motivo": "Agrupaciones de municipios: Al menos una entidad no presenta la Declaración Responsable de no tener deudas por reintegro." },
       "41": { "motivo": "Agrupaciones de municipios: Al menos una entidad no presenta la Declaración Responsable de no estar incursa en las prohibiciones para obtener la condición de beneficiaria." }
+    },
+    "2026": {
+      "1": { "motivo": "No reunir la entidad la condición de beneficiaria conforme a los requisitos exigidos.", "articulo": "segunda.3", "texto_resolucion": "por no reunir la entidad la condición de beneficiaria conforme a los requisitos exigidos" },
+      "2": { "motivo": "Solicitar una cuantía inferior al mínimo establecido (10.000 €).", "articulo": "tercera.3", "texto_resolucion": "por solicitar una cuantía inferior al mínimo establecido (10.000 €)" },
+      "3": { "motivo": "Solicitar una cuantía superior al máximo permitido (80.000 €).", "articulo": "tercera.3", "texto_resolucion": "por solicitar una cuantía superior al máximo permitido (80.000 €)" },
+      "4": { "motivo": "Participar la entidad en más de una solicitud, individual y en agrupación.", "articulo": "quinta.1", "texto_resolucion": "por participar la entidad en más de una solicitud (individual y agrupación)" },
+      "5": { "motivo": "Solicitud presentada fuera del plazo establecido.", "articulo": "quinta.2", "texto_resolucion": "por presentar la solicitud fuera del plazo de presentación establecido" },
+      "6": { "motivo": "No acreditar los requisitos exigidos tras el requerimiento de subsanación.", "articulo": "quinta.4, 5 y 6", "texto_resolucion": "por no acreditar los requisitos exigidos tras el requerimiento de subsanación" }
     }
   }
 }

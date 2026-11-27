@@ -85,6 +85,7 @@ _TITULO = {
     (2023, "eell"): "Subvenciones a entidades locales para protección animal 2023",
     (2024, "eell"): "Subvenciones a entidades locales para protección animal 2024",
     (2025, "eell"): "Subvenciones a entidades locales para protección animal 2025",
+    (2026, "eell"): "Subvenciones a entidades locales para protección animal 2026",
 }
 
 # Periodo subvencionable de cada convocatoria: qué gastos financia.
@@ -122,10 +123,12 @@ _PERIODO_SUBVENCIONABLE = {
     (2024, "eell"): (12, "2025", None),
     # «... entre el 1 de enero de 2026 y el 31 de diciembre del año 2026 ...»
     (2025, "eell"): (12, "2026", None),
-    # La de 2026 no declara ventana de gasto en su extracto. Por la pauta de los
-    # años anteriores debería financiar 2027, pero eso es deducción, no fuente:
-    # se deja en blanco hasta que el BOE lo diga.
-    (2026, "eell"): (12, None, None),
+    # «El plazo de ejecución de los proyectos subvencionados comprenderá del
+    # 1 de enero al 31 de diciembre de 2027» (resuelvo SEXTO de la resolución
+    # definitiva, 24-11-2026). Hasta que salió ese documento esto estaba en
+    # blanco a propósito: la pauta de los años anteriores apuntaba a 2027, pero
+    # el extracto del BOE no lo decía y una deducción no es una fuente.
+    (2026, "eell"): (12, "2027", None),
 }
 
 # Compatibilidad: la duración en meses sale de la tabla de arriba.
@@ -143,8 +146,20 @@ _FECHAS = {
     (2023, "eell"): ("2023-05-19", "2024-01-11"),
     (2024, "eell"): ("2024-05-31", "2024-11-20"),
     (2025, "eell"): ("2025-03-27", "2025-12-31"),
-    (2026, "eell"): ("2026-04-08", None),
+    # La definitiva de 2026 NO va al BOE: su resuelvo NOVENO manda publicarla en
+    # la BDNS y en el portal del Ministerio, y dice que eso sustituye a la
+    # notificación individual. Así que aquí la fecha de resolución no puede ser
+    # la del BOE como en los años anteriores: es la de publicación en la BDNS,
+    # el `datPublicacion` del documento «Resolucion de concesión» que devuelve
+    # GET /bdnstrans/api/convocatorias?vpd=GE&numConv=897468. Coincide con la
+    # de firma del PDF (24-11-2026 a las 15:16).
+    (2026, "eell"): ("2026-04-08", "2026-11-24"),
 }
+
+# Ojo con la fecha de convocatoria de 2026: el extracto se titula «Resolución de
+# 7 de abril de 2026» y aquí consta el 8. No es una errata — el 8 es la fecha de
+# recepción en la BDNS (`fechaRecepcion`), que es el criterio que se usa en todos
+# los años. Quien compare la cita legal con la web verá un día de diferencia.
 
 
 # ──────────────────────────────────────────────
@@ -532,16 +547,46 @@ def main():
             cargar_causas_exclusion(cursor)
 
             print("[7/7] Fechas de resolución conocidas...")
+            # Este paso existe para las convocatorias que ya estaban en la BD
+            # antes de tener resolución: las inserta el cron al descubrirlas en
+            # BDNS, con fecha_resolucion a NULL, y el paso [1/7] no las toca
+            # porque solo inserta las que faltan. El UPDATE lleva el
+            # `IS NULL`, así que no pisa una fecha puesta a mano desde el panel.
+            #
+            # Aquí había una tercera copia de estas fechas, escrita a mano junto
+            # a `_FECHAS` y a la tabla del cron. Se deriva de `_FECHAS` para que
+            # añadir un año nuevo no exija acordarse de dos sitios: el síntoma
+            # habría sido una convocatoria ya resuelta saliendo en el banner
+            # como pendiente.
             resoluciones = [
-                ("epa",  2021, "2022-01-14"),
-                ("epa",  2022, "2022-12-23"),
-                ("epa",  2023, "2023-11-20"),
-                ("epa",  2024, "2024-11-14"),
-                ("epa",  2025, "2025-12-30"),
-                ("eell", 2023, "2024-01-11"),
-                ("eell", 2024, "2024-11-20"),
-                ("eell", 2025, "2025-12-31"),
+                (tipo, anio, fecha_resol)
+                for (anio, tipo), (_, fecha_resol) in sorted(_FECHAS.items())
+                if fecha_resol
             ]
+            print(f"  {len(resoluciones)} convocatorias con fecha de resolución conocida")
+
+            # Mismo motivo que las fechas, y el mismo despiste: el paso [1/7]
+            # solo INSERTA, así que una convocatoria que ya estaba en la BD
+            # —las que descubre el cron— se queda con el periodo que supiera el
+            # cron cuando la creó. La de EELL 2026 entró sin año financiado
+            # porque entonces no se sabía; al salir su resolución definitiva se
+            # supo (2027) y en la BD seguía saliendo «—».
+            #
+            # Se sincroniza siempre, no solo cuando está a NULL: el caso que
+            # interesa es justo ese, que el dato cambie al conocerse. El periodo
+            # no se edita desde el panel, así que aquí no se pisa nada escrito
+            # a mano.
+            periodos = 0
+            for (anio, tipo), (meses, p_anio, p_matiz) in sorted(_PERIODO_SUBVENCIONABLE.items()):
+                cursor.execute(
+                    "UPDATE convocatorias SET periodo_meses=%s, periodo_anio=%s, periodo_matiz=%s "
+                    "WHERE tipo_convoc=%s AND anio_convocatoria=%s AND NOT ("
+                    "  periodo_meses <=> %s AND periodo_anio <=> %s AND periodo_matiz <=> %s)",
+                    (meses, p_anio, p_matiz, tipo, anio, meses, p_anio, p_matiz),
+                )
+                periodos += cursor.rowcount
+            print(f"  {periodos} convocatoria(s) con el periodo subvencionable actualizado")
+
             for tipo, anio, fecha in resoluciones:
                 cursor.execute(
                     "UPDATE convocatorias SET fecha_resolucion=%s "

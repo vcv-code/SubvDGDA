@@ -38,11 +38,11 @@
     <link rel="canonical" href="https://subvencionesdgda.org/estadisticas-eell.html">
     <title>Estadísticas EELL — Subvenciones Bienestar Animal</title>
     <meta name="description"
-          content="Análisis de subvenciones a entidades locales (EELL): distribución geográfica, top provincias y concentración de importes 2023–2025.">
+          content="Análisis de subvenciones a entidades locales (EELL): distribución geográfica, top provincias y concentración de importes 2023–2026.">
 
     <link rel="icon" href="assets/img/logo.png" type="image/png">
     <meta property="og:title" content="Estadísticas EELL — Subvenciones Bienestar Animal">
-    <meta property="og:description" content="Análisis de subvenciones concedidas a ayuntamientos (EELL) 2023–2025. Distribución geográfica y comparativas.">
+    <meta property="og:description" content="Análisis de subvenciones concedidas a ayuntamientos (EELL) 2023–2026. Distribución geográfica y comparativas.">
     <meta property="og:type" content="website">
     <meta property="og:image" content="assets/img/logo.png">
 
@@ -104,7 +104,7 @@
                         Estadísticas EELL
                     </h1>
                     <p class="bloque-subtitulo">
-                        Análisis de subvenciones concedidas a entidades locales (2023–2025).
+                        Análisis de subvenciones concedidas a entidades locales (2023–2026).
                         Datos de BDNS y DGDA.
                     </p>
                     <p class="bloque-actualizacion">
@@ -114,47 +114,6 @@
                     </p>
                 </div>
 
-
-                <!-- Aviso de la convocatoria 2026, todavía en trámite.
-                     MANTENIMIENTO — HAY QUE TOCARLO A MANO cuando salga la
-                     resolución definitiva (se espera ~dic 2026/ene 2027):
-                     retirar este bloque y cargar 2026 en la base de datos.
-                     Detalle del documento y de lo que se espera que cambie en
-                     data/raw/eell/2026/README.md.
-
-                     Por qué una URL escrita aquí y no un dato de la API: no es
-                     un dato de la base de datos, es un documento externo
-                     puntual. La propuesta provisional NO se publica en el BOE
-                     (art. 13.4 de la Orden DSA/1352/2022, solo en el portal del
-                     Ministerio) y desaparece de ahí en cuanto sale la
-                     definitiva; por eso hay copia propia en data/raw/eell/2026/
-                     y por eso este enlace tiene fecha de caducidad.
-                     ───────────────────────────────────────────────── -->
-                <div class="aviso-banner aviso-banner--verde" id="aviso-provisional-2026">
-                    <span class="aviso-banner__icono" aria-hidden="true">📄</span>
-                    <div class="aviso-banner__texto">
-                        <strong>Convocatoria 2026: ya hay propuesta provisional</strong>
-                        <p>
-                            Las cifras de esta página llegan hasta 2025. La convocatoria de
-                            2026 sigue en trámite: el 8 de octubre de 2026 el Ministerio
-                            publicó la propuesta de resolución provisional, que propone
-                            <strong>35 entidades beneficiarias</strong> de 1.142 solicitudes
-                            registradas, con una puntuación mínima de 81 puntos en el tramo 1
-                            y 80 en los tramos 2 y 3.
-                            <a href="https://www.dsca.gob.es/sites/default/files/derechos-sociales/derechos-animales/docs/report_propuesta_provisional_concesi%C3%B3n_COLONIAS_FELINAS_26.pdf"
-                               target="_blank" rel="noopener noreferrer">Consultar la
-                                propuesta provisional (PDF, 2,7 MB)</a>.
-                            Es provisional: las entidades tienen <strong>diez días
-                            hábiles</strong> desde su notificación para alegar, y las
-                            propuestas como beneficiarias para aceptar o renunciar. Contado
-                            desde la firma del documento, el 8 de octubre, el plazo vence
-                            <strong>en torno al 23 de octubre de 2026</strong> —la fecha exacta
-                            depende de cuándo se notificó a cada entidad, que no es un dato
-                            público—. Estos datos se incorporarán al análisis cuando se
-                            publique la resolución definitiva.
-                        </p>
-                    </div>
-                </div>
 
                 <!-- ─────────────────────────────────────────────────
                      FILA 1: KPIs
@@ -177,7 +136,7 @@
                     <div class="card-kpi">
                         <span class="card-kpi__label">Ratio de exclusión</span>
                         <span class="card-kpi__numero" id="kpi-ratio-exclusion">—</span>
-                        <span class="card-kpi__tag">Excluidas / total presentadas</span>
+                        <span class="card-kpi__tag">Excluidas y desistidas / total</span>
                     </div>
 
                     <div class="card-kpi">
@@ -190,11 +149,15 @@
 
                 <!-- Nota del asterisco del KPI "Entidades que repiten".
                      Nombres FIJOS (decisión de la usuaria): ACTUALIZAR A MANO
-                     cuando salgan las resoluciones EELL 2026 (~dic 2026/ene 2027):
-                     añadir el año y sus aytos recurrentes, y el "X de Y (Z %)".
-                     El número del KPI sí es dinámico (poblarRecurrencia). -->
+                     cada vez que salga una resolución definitiva nueva —añadir
+                     el año y sus entidades recurrentes, y el "X de Y (Z %)"—.
+                     El número del KPI sí es dinámico (poblarRecurrencia), así
+                     que si se cambian los datos y no esta frase, el número y la
+                     lista quedan descuadrados. Pasó al cargar 2026: el KPI
+                     saltó de 5 a 14 con la frase todavía diciendo 5.
+                     Última actualización: EELL 2026 (26-11-2026). -->
                 <p class="nota-asterisco">
-                    <span aria-hidden="true">*</span> De las 150 entidades locales que han recibido ayuda (155 concesiones en total, 2023–2025), solo 5 (3 %) lo han conseguido en más de una convocatoria: cada año consiguen subvención mayoritariamente entidades nuevas. Repiten: en 2024, Ayto. de Artesa de Lleida, Ayto. de Granada y Diputación de Cuenca; en 2025, Ayto. de El Carpio de Tajo y Ayto. de Elda.
+                    <span aria-hidden="true">*</span> De las 176 entidades locales que han recibido ayuda (191 concesiones en total, 2023–2026), 14 (8 %) lo han conseguido en más de una convocatoria: cada año consiguen subvención mayoritariamente entidades nuevas. <strong>2026 rompe esa tendencia:</strong> hasta entonces repetían dos o tres entidades por convocatoria, y en 2026 lo hacen 10 de las 36 beneficiarias (28 %). Repiten: en 2024, Ayto. de Artesa de Lleida, Ayto. de Granada y Diputación de Cuenca; en 2025, Ayto. de El Carpio de Tajo y Ayto. de Elda; en 2026, Aytos. de Caspe, Caudiel, Cuevas del Almanzora, Elda, Llucmajor, Oropesa y Corchuela y Ronda, Consell Comarcal de l'Alt Empordà, Mancomunidad de Servicios de la Sagra Baja y Mancomunidad Siberia.
                 </p>
 
                 <!-- ─────────────────────────────────────────────────
@@ -209,7 +172,7 @@
                         <div>
                             <p class="card-grafico__titulo">Mapa por CCAA</p>
                             <p class="card-grafico__subtitulo" id="subtitulo-mapa-ccaa">
-                                Importes concedidos a entidades locales por comunidad autónoma (2023–2025). Pasa el cursor por una comunidad para ver su importe total y número de concesiones, y haz clic para ver el top 10 de municipios.
+                                Importes concedidos a entidades locales por comunidad autónoma (2023–2026). Pasa el cursor por una comunidad para ver su importe total y número de concesiones, y haz clic para ver el top 10 de municipios.
                             </p>
                         </div>
                     </div>
@@ -405,6 +368,96 @@
                     </div>
 
                 </div><!-- /fila 5 exclusiones -->
+
+                <!-- ─────────────────────────────────────────────────
+                     FILA 5B: EL MÍNIMO DE 10.000 €
+                     Datos escritos a mano, de la resolución definitiva de
+                     EELL 2026 (data/raw/eell/2026/). No salen de la API: el
+                     desglose por causa de UN año concreto no lo sirve ningún
+                     endpoint, y la numeración de causas cambia cada
+                     convocatoria. Al llegar un año nuevo hay que revisarlo.
+                     ───────────────────────────────────────────────── -->
+                <div class="card-grafico mb-lg">
+                    <div class="card-grafico__cabecera">
+                        <div>
+                            <p class="card-grafico__titulo">
+                                El error más común: pedir menos del mínimo
+                            </p>
+                            <p class="card-grafico__subtitulo">
+                                Causas de inadmisión en la convocatoria de 2026
+                            </p>
+                        </div>
+                    </div>
+
+                    <p class="justif__texto">
+                        De las <strong>112 solicitudes inadmitidas</strong> en 2026,
+                        <strong>77 lo fueron por pedir menos de 10.000 €</strong>, que es el
+                        importe mínimo que la convocatoria admite. Son el
+                        <strong>69 %</strong> de las inadmisiones: la causa principal, y con
+                        mucha diferencia sobre las demás.
+                    </p>
+
+                    <p class="justif__texto">
+                        Merece la pena detenerse en lo que significa. No es un papel que falte
+                        ni un plazo que se pase: son ayuntamientos que pidieron
+                        <strong>menos dinero del permitido</strong> y se quedaron sin nada por
+                        ello. Si se le suman las 6 que pidieron más del máximo de 80.000 €,
+                        <strong>83 de las 112 inadmisiones —tres de cada cuatro— se deciden
+                        solo por la cantidad solicitada</strong>, antes de valorar el proyecto.
+                    </p>
+
+                    <ul class="justif__hallazgos">
+                        <li><strong>77</strong> por pedir menos del mínimo de 10.000 €.</li>
+                        <li><strong>12</strong> por presentar la solicitud fuera de plazo.</li>
+                        <li><strong>11</strong> por no completar la documentación tras el
+                            requerimiento de subsanación.</li>
+                        <li><strong>6</strong> por pedir más del máximo de 80.000 €.</li>
+                        <li><strong>3</strong> por no reunir la condición de entidad
+                            beneficiaria y <strong>3</strong> por concurrir a la vez de forma
+                            individual y en agrupación.</li>
+                    </ul>
+
+                    <p class="justif__texto">
+                        El mínimo y el máximo están en la disposición tercera.3 de la
+                        convocatoria. Para quien vaya a solicitarla, es el detalle que más
+                        solicitudes tumba: conviene comprobar la horquilla antes de calcular el
+                        proyecto, porque quedarse corto cuesta lo mismo que no presentarse.
+                    </p>
+                </div><!-- /fila 5B mínimo -->
+
+                <!-- ─────────────────────────────────────────────────
+                     FILA 5C: ADMITIDAS PERO SIN PRESUPUESTO
+                     Se rellena desde GET /estadisticas/ (el general, no el de
+                     eell: los totales por estado y los umbrales de corte solo
+                     están ahí). Nada escrito a mano: los recuentos, los
+                     porcentajes y la nota de corte salen de la API.
+                     ───────────────────────────────────────────────── -->
+                <div class="card-grafico mb-lg">
+                    <div class="card-grafico__cabecera">
+                        <div>
+                            <p class="card-grafico__titulo">
+                                Admitidas, pero sin presupuesto
+                            </p>
+                            <p class="card-grafico__subtitulo">
+                                Entidades que cumplían todo y se quedaron sin ayuda porque el
+                                crédito se agotó
+                            </p>
+                        </div>
+                    </div>
+
+                    <p class="justif__texto">
+                        No todas las que se quedan fuera lo hacen por un error. La mayoría
+                        presentó bien la solicitud, pasó la valoración y aun así no recibió
+                        nada: el dinero de la convocatoria se agota antes de llegar a ellas.
+                        Es el grupo más numeroso con diferencia, y el que no suele contarse.
+                    </p>
+
+                    <ul class="justif__hallazgos" id="sin-credito-lista">
+                        <li class="estado-carga">Cargando…</li>
+                    </ul>
+
+                    <p class="justif__texto" id="sin-credito-cierre"></p>
+                </div><!-- /fila 5C sin presupuesto -->
 
                 <!-- ─────────────────────────────────────────────────
                      FILA 6: JUSTIFICACIÓN DE LAS AYUDAS

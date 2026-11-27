@@ -10,6 +10,11 @@ el texto literal del motivo. Este paso deja todo homogéneo usando como fuente d
 verdad el catálogo data/final/causas_exclusion.json:
 
   - EPA 2021 (texto literal)  → se mapea el texto a su código (1..6).
+  - EELL 2026 (prosa)         → se identifica por la frase que el catálogo
+                                guarda en `texto_resolucion` y se sustituye por
+                                el código. Su resolución no publica lista
+                                numerada: escribe la causa entera en la fila de
+                                cada entidad, con variantes tipográficas.
   - Resto (códigos)           → se tokeniza y se valida contra el catálogo.
 
 Uso:
@@ -54,7 +59,7 @@ def _tokenizar(raw, codigos):
     return tokens
 
 
-def normalizar(raw, codigos, texto_a_codigo):
+def normalizar(raw, codigos, texto_a_codigo, frases=None):
     """Devuelve (causa_normalizada, tokens_no_resueltos)."""
     raw = str(raw).strip()
     if not raw:
@@ -64,6 +69,26 @@ def normalizar(raw, codigos, texto_a_codigo):
     clave = raw.rstrip(".").strip().lower()
     if clave in texto_a_codigo:
         return texto_a_codigo[clave], []
+
+    # Caso prosa (EELL 2026): la resolución no publica lista numerada de causas,
+    # escribe el motivo entero en la fila de cada entidad. Son frases largas
+    # —unos 200 caracteres, y la columna de la BD admite 100— y además el
+    # documento las escribe con variantes: «4.1ª» por «4.1º», «quinta.5,a)»,
+    # una coma de más, un espacio de más. Tokenizarlas no tiene sentido: no son
+    # códigos. Lo que las distingue es la frase final («por solicitar una
+    # cuantía inferior al mínimo...»), idéntica en todas las variantes de una
+    # misma causa, y es lo que el catálogo guarda en `texto_resolucion`.
+    #
+    # Se busca como subcadena, no por igualdad, justo para que las variantes de
+    # la disposición citada no impidan el match. Si una frase llegara a casar
+    # con dos códigos, se devuelve sin resolver en vez de elegir uno: un
+    # criterio ambiguo aquí se traduce en una exclusión mal etiquetada.
+    if frases:
+        hallados = sorted({c for c, frase in frases.items() if frase in clave})
+        if len(hallados) == 1:
+            return hallados[0], []
+        if len(hallados) > 1:
+            return raw, [f"ambiguo: casa con {', '.join(hallados)}"]
 
     # Caso códigos: tokenizar (guiado por catálogo), dedup conservando orden.
     ordenados = []
@@ -82,6 +107,7 @@ def main():
     # índices por (tipo, anio)
     idx_codigos = {}
     idx_texto = {}
+    idx_frases = {}
     for tipo, anios in catalogo.items():
         if tipo.startswith("_"):
             continue
@@ -89,6 +115,12 @@ def main():
             idx_codigos[(tipo, anio)] = set(mapa.keys())
             idx_texto[(tipo, anio)] = {
                 v["motivo"].rstrip(".").strip().lower(): k for k, v in mapa.items()
+            }
+            # Solo los años cuya resolución escribe la causa en prosa traen
+            # `texto_resolucion`. El resto deja este índice vacío y no cambia.
+            idx_frases[(tipo, anio)] = {
+                k: v["texto_resolucion"].strip().lower()
+                for k, v in mapa.items() if v.get("texto_resolucion")
             }
 
     total = cambiados = 0
@@ -101,7 +133,7 @@ def main():
         k = (r["tipo"], str(r["anio"]))
         codigos = idx_codigos.get(k, set())
         texto = idx_texto.get(k, {})
-        nueva, no_res = normalizar(raw, codigos, texto)
+        nueva, no_res = normalizar(raw, codigos, texto, idx_frases.get(k))
         if no_res:
             problemas.append((r["tipo"], r["anio"], r.get("cif"), raw, no_res))
         if nueva != raw:

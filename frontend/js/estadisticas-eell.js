@@ -145,6 +145,11 @@ async function cargarEstadisticasEell() {
         poblarGraficoExclusionesAnio(datos.exclusiones    || {});
         poblarGraficoCausasFrecuentes(datos.exclusiones   || {});
 
+        // Segunda llamada, al endpoint general: los totales por estado de cada
+        // año y los umbrales de corte NO están en /estadisticas/eell. Va aparte
+        // y sin bloquear: si falla, el resto de la página se queda igual.
+        cargarSinCredito();
+
         // Mapa CCAA (Leaflet). El modal de top municipios al hacer
         // clic vive en js/modal-ccaa.js (window.abrirModalCCAA). Se retrasa un
         // pelín para asegurar que Leaflet (defer) ya ha cargado.
@@ -161,6 +166,86 @@ async function cargarEstadisticasEell() {
         errorBox.style.display = 'block';
     } finally {
         spinner.style.display = 'none';
+    }
+}
+
+
+// ─────────────────────────────────────────────────────────────
+// FUNCIÓN: cargarSinCredito
+// ─────────────────────────────────────────────────────────────
+/**
+ * cargarSinCredito()
+ * Rellena el bloque «Admitidas, pero sin presupuesto» con los recuentos por
+ * estado de cada convocatoria EELL y la nota de corte.
+ *
+ * Usa GET /estadisticas/ y no /estadisticas/eell porque los totales por estado
+ * y los umbrales solo los sirve el general. Es una segunda llamada, pero el
+ * endpoint va con Cache-Control de una hora y la portada ya lo pide, así que
+ * normalmente sale de caché.
+ *
+ * Nada va escrito a mano: si un año cambia o se añade otro, este bloque se
+ * actualiza solo. Era justo lo que le faltaba a la página — las entidades
+ * admitidas que se quedan sin dinero son el grupo mayoritario y no aparecían
+ * en ningún sitio.
+ */
+async function cargarSinCredito() {
+    const lista  = document.getElementById('sin-credito-lista');
+    const cierre = document.getElementById('sin-credito-cierre');
+    if (!lista) return;
+
+    try {
+        const resp = await fetch(`${API_URL}/estadisticas/`);
+        if (!resp.ok) throw new Error(`Error ${resp.status}`);
+        const datos = await resp.json();
+
+        const anios = (datos.por_anio || [])
+            .filter(f => f.tipo === 'eell')
+            .sort((a, b) => a.anio - b.anio);
+        if (!anios.length) { lista.innerHTML = ''; return; }
+
+        // Umbral = puntuación más baja con la que se consiguió ayuda ese año.
+        const umbralPorAnio = {};
+        (datos.umbrales || [])
+            .filter(u => u.tipo === 'eell' && u.hubo_corte && u.umbral != null)
+            .forEach(u => { umbralPorAnio[u.anio] = u.umbral; });
+
+        const n = v => v.toLocaleString('es-ES');
+        lista.innerHTML = anios.map(f => {
+            const pct = f.total ? Math.round(100 * f.no_beneficiarias / f.total) : 0;
+            const umbral = umbralPorAnio[f.anio];
+            // La nota se omite si ese año no hubo corte, en vez de poner un
+            // guion: una celda vacía se lee como dato que falta.
+            const nota = umbral != null
+                ? ` Nota más baja que entró: <strong>${umbral.toLocaleString('es-ES')}</strong>.`
+                : '';
+            return `<li><strong>${f.anio}:</strong> de ${n(f.total)} solicitudes, `
+                 + `${n(f.concedidas)} recibieron ayuda y `
+                 + `<strong>${n(f.no_beneficiarias)} (${pct}&nbsp;%)</strong> se quedaron `
+                 + `sin presupuesto.${nota}</li>`;
+        }).join('');
+
+        if (cierre) {
+            const primero = anios[0];
+            const ultimo  = anios[anios.length - 1];
+            const pctIni = Math.round(100 * primero.no_beneficiarias / primero.total);
+            const pctFin = Math.round(100 * ultimo.no_beneficiarias / ultimo.total);
+            // Solo se afirma que crece si de verdad crece: si algún año cambia
+            // la tendencia, la frase se queda en la descripción y no miente.
+            const sube = pctFin > pctIni;
+            cierre.innerHTML = sube
+                ? `La proporción no deja de crecer: del <strong>${pctIni}&nbsp;%</strong> en `
+                + `${primero.anio} al <strong>${pctFin}&nbsp;%</strong> en ${ultimo.anio}. `
+                + 'Cada vez se presentan más entidades locales al mismo dinero, así que la '
+                + 'nota de corte sube y quedarse fuera depende menos de hacerlo mal que de '
+                + 'cuántas lo hagan bien. Ampliar el crédito es lo único que cambia esto.'
+                : `En ${ultimo.anio} se quedó sin presupuesto el <strong>${pctFin}&nbsp;%</strong> `
+                + `de las solicitudes, frente al <strong>${pctIni}&nbsp;%</strong> de ${primero.anio}.`;
+        }
+    } catch (error) {
+        console.error('Error al cargar las admitidas sin presupuesto:', error);
+        // El bloque se vacía en vez de quedarse en «Cargando…» para siempre.
+        lista.innerHTML = '';
+        if (cierre) cierre.textContent = '';
     }
 }
 
@@ -258,7 +343,7 @@ function poblarGraficoTopProvincias(topProvincias) {
 <p>Castilla-La Mancha encabeza el importe total concedido, mientras Andalucía lidera en número de ayuntamientos beneficiados. Sin embargo, los datos muestran que muchas ayudas relevantes recaen en municipios pequeños y medianos —especialmente mediante agrupaciones— y no únicamente en grandes capitales.</p>
 <p>De hecho, entre las entidades con mayores importes aparecen numerosos municipios de Tramo 1 y Tramo 2, así como agrupaciones municipales creadas para poder afrontar conjuntamente costes de gestión, esterilización o control de colonias felinas.</p>
 <p>Esto sugiere que factores como la capacidad técnica para presentar proyectos, el grado de implicación institucional o la voluntad política local influyen tanto o más que la población total a la hora de acceder a estas subvenciones.</p>
-<p><strong>Evolución 2023–2025.</strong> El reparto territorial ha cambiado mucho entre convocatorias. En 2023 las ayudas estaban muy repartidas (15 comunidades, con Castilla-La Mancha, Comunidad Valenciana, Región de Murcia y Canarias entre el 12&nbsp;% y el 18&nbsp;% cada una). En 2024 se concentraron drásticamente: solo 8 comunidades recibieron ayuda y dos —Castilla-La Mancha (41&nbsp;%) y Andalucía (32&nbsp;%)— acapararon casi tres cuartas partes del importe. En 2025 el reparto se reabre (de nuevo 15 comunidades), pero con Castilla-La Mancha (39&nbsp;%) y Andalucía (23&nbsp;%) consolidadas como líderes. En conjunto, las que más peso ganan son Castilla-La Mancha (+21 puntos) y Andalucía (+14), mientras que Región de Murcia (−13) y Canarias (−12), protagonistas en 2023, casi desaparecen.</p>
+<p><strong>Evolución 2023–2026.</strong> El reparto territorial ha cambiado mucho entre convocatorias. En 2023 las ayudas estaban muy repartidas (15 comunidades, con Castilla-La Mancha, Comunidad Valenciana, Región de Murcia y Canarias entre el 12&nbsp;% y el 18&nbsp;% cada una). En 2024 se concentraron drásticamente: solo 8 comunidades recibieron ayuda y dos —Castilla-La Mancha (41&nbsp;%) y Andalucía (32&nbsp;%)— acapararon casi tres cuartas partes del importe. En 2025 el reparto se reabre un poco (10 comunidades), con Castilla-La Mancha (39&nbsp;%) y Andalucía (23&nbsp;%) consolidadas como líderes. <strong>En 2026 el liderazgo cambia de manos:</strong> la Comunidad Valenciana concentra el 35&nbsp;% del importe —más del doble que la siguiente— y Castilla-La Mancha baja al 16&nbsp;%, con Andalucía en el 15&nbsp;%; reciben ayuda 13 comunidades. Comparando la primera convocatoria con la última, quien más peso gana es la Comunidad Valenciana (+20 puntos), seguida de Andalucía (+5), mientras que Región de Murcia (−10) y Canarias (−9), protagonistas en 2023, casi desaparecen. En el acumulado de las cuatro convocatorias Castilla-La Mancha sigue encabezando el importe (28&nbsp;%), por delante de Andalucía (20&nbsp;%) y la Comunidad Valenciana (17&nbsp;%).</p>
 <p>Puedes explorar esta distribución en el <strong>mapa por comunidad autónoma</strong> de esta misma página (con el top de municipios de cada una al hacer clic) y filtrar las ayudas por comunidad, provincia y municipio en el buscador.</p>
 `);
 }
@@ -313,10 +398,10 @@ function poblarGraficoTramos(distribucion) {
     });
     configurarDescarga(instancia, 'btn-dl-tramos', 'tramos-importe-eell.png');
     configurarModal(instancia, 'Tramos de importe concedido EELL', `
-<p>Las EELL manejan importes mucho mayores y más dispersos que las protectoras: van desde poco más de 3.000&nbsp;€ hasta cerca de 100.000&nbsp;€, con una media en torno a los 37.500&nbsp;€. La mayoría de las concesiones se concentra en los tramos intermedios (10.000–50.000&nbsp;€), mientras que los importes muy bajos y los muy altos son minoritarios.</p>
+<p>Las EELL manejan importes mucho mayores y más dispersos que las protectoras: van desde poco más de 3.000&nbsp;€ hasta cerca de 100.000&nbsp;€, con una media en torno a los 40.700&nbsp;€. La mayoría de las concesiones se concentra en los tramos intermedios (10.000–50.000&nbsp;€), mientras que los importes muy bajos y los muy altos son minoritarios.</p>
 <p>Esa dispersión no responde únicamente al tamaño de los municipios: buena parte de los importes más altos corresponde a municipios pequeños o medianos que se presentan en agrupación para asumir de forma conjunta costes veterinarios, campañas de esterilización o la gestión de colonias felinas.</p>
 <p>Aun así, un grupo reducido de entidades concentra una parte muy significativa del importe total concedido, lo que refleja desigualdades territoriales: mientras algunas comunidades y ayuntamientos participan activamente y tienen capacidad para acceder a las ayudas, otros territorios apenas aparecen, ya sea por falta de medios técnicos, escasa prioridad política o dificultades administrativas.</p>
-<p><strong>Evolución 2023–2025.</strong> El importe medio por concesión ha crecido de forma sostenida: unos 32.200&nbsp;€ en 2023, 35.200&nbsp;€ en 2024 y 48.800&nbsp;€ en 2025. A la vez baja el número de concesiones (60&nbsp;→&nbsp;55&nbsp;→&nbsp;40): cada año hay menos beneficiarias pero de mayor cuantía. El grueso, que en 2023–2024 estaba en los tramos de 10.000–50.000&nbsp;€, se desplaza en 2025 hacia importes más altos (el tramo de 50.000–75.000&nbsp;€ pasa a ser el más frecuente), en buena parte por el peso creciente de las agrupaciones de municipios, que concentran ayudas más grandes.</p>
+<p><strong>Evolución 2023–2026.</strong> El importe medio por concesión ha crecido de forma sostenida: unos 32.200&nbsp;€ en 2023, 35.200&nbsp;€ en 2024, 48.800&nbsp;€ en 2025 y 54.200&nbsp;€ en 2026. A la vez baja el número de concesiones (60&nbsp;→&nbsp;55&nbsp;→&nbsp;40&nbsp;→&nbsp;36): cada año hay menos beneficiarias pero de mayor cuantía. El grueso, que en 2023–2024 estaba en los tramos de 10.000–50.000&nbsp;€, se desplaza desde 2025 hacia importes más altos (el tramo de 50.000–75.000&nbsp;€ pasa a ser el más frecuente), en buena parte por el peso creciente de las agrupaciones de municipios, que concentran ayudas más grandes. En 2026 esa tendencia se afianza: no hay ninguna concesión por debajo de 10.000&nbsp;€ —la convocatoria fijó ese importe como mínimo— y las de 75.000&nbsp;€ o más suben a 8 de 36.</p>
 <p>El buscador público permite filtrar las ayudas por importe, comunidad, provincia y municipio, y el <strong>mapa por comunidad</strong> de esta página muestra cómo se reparten los fondos por territorio.</p>
 `);
 }
