@@ -266,6 +266,7 @@ Se usan tres variantes de tarjeta:
 
 - **`.card`** — tarjeta base: fondo blanco, sombra suave, bordes redondeados.
 - **`.card-metrica-verde`** — tarjeta de métrica: fondo verde suave, número grande y label encima.
+  - `__referencia` — segunda línea opcional bajo el subtítulo, en cursiva, para poner la cifra en escala. La usa el KPI de importe de la portada: «unos 34 céntimos por habitante en los seis años». No baja de 0.875rem (el suelo de tamaño del proyecto): se distingue por el estilo, no por el cuerpo.
 - **`.card-anio`** — tarjeta de convocatoria por año: año en grande, estado "Cerrada", líneas EPA/EELL con importe y enlace a resultados.
 
 ### 4.4 Badges de estado, agrupación y tramo
@@ -466,7 +467,7 @@ Botón flotante (`js/scroll-arriba.js` + clase `.btn-subir`) que permite regresa
 **Cambios en Issues 7C/7D:**
 - Favicon configurado con `<link rel="icon" href="assets/logo.png">`.
 - Metadatos Open Graph (`og:title`, `og:description`, `og:image`) añadidos en el `<head>`.
-- KPI "Entidades únicas" conectado con el dato real de la API (`datos.entidades_unicas`).
+- KPI "Entidades solicitantes" conectado con el dato real de la API (`datos.entidades_unicas`). **Son las que han solicitado, no las que han cobrado**: el recuento es `COUNT(DISTINCT id_benef)` sobre `solicitudes` sin filtrar por estado. La diferencia no es menor — 3.361 han pedido y 1.263 han recibido alguna vez — y el rótulo decía solo "Entidades únicas", que no distingue.
 - Botón hero renombrado a "Ir al buscador" enlazando a `buscador.html`.
 - Spinner de carga sobre las métricas.
 - Caja de error visual si el backend no responde.
@@ -580,8 +581,42 @@ La página también acepta parámetros en la URL al llegar desde enlaces externo
 **Contenido de la página (orden visual):**
 - Nombre de la entidad y CIF
 - Leyenda de tramos (oculta si ninguna solicitud tiene tramo)
-- Tabla de historial con: Año de convocatoria, Tipo (EPA/EELL), Estado (badge de color), Importe concedido + badge tramo, Número de expediente
+- Tabla de historial con columnas **variables según la entidad**: Año, Tipo (EPA/EELL), Estado (badge de color), *Importe concedido + badge tramo* — solo si alguna solicitud lleva importe —, *Motivo* — solo si alguna lleva causa de exclusión —, y Número de expediente.
+
+  La cabecera la escribe `entidad.js` en `#entidad-tabla-head`, no está fija en el HTML: con una cabecera fija y celdas condicionales la tabla acaba con más encabezados que columnas y los datos corridos una casilla, sin dar error en ninguna parte. Las dos condiciones (`hayImporte`, `hayCausa`) gobiernan cabecera y celdas a la vez.
+
+  La mayoría de entidades no ha recibido nunca nada, y su columna de importe era una fila tras otra de guiones; el motivo ocupa ahora ese hueco. Una entidad con años concedidos y años excluidos saca las dos columnas.
+
+  **El motivo no aparece en la ficha rápida del modal**, a propósito: es texto del catálogo oficial y en una columna de 25 % ocupa seis líneas, con lo que una fila pasa a medir lo que las otras tres juntas. El modal enseña *qué* pasó (el badge de estado) y la ficha completa enseña *por qué*.
 - Bloque `#agrupacion-detalle` (oculto por defecto, visible debajo de la tabla si hay agrupación)
+
+**Descarga en PNG (`js/ficha-png.js`):**
+
+Botón «↓ Descargar PNG» junto al de volver. Fotografía `#ficha-captura`, que
+envuelve la tarjeta de datos, la leyenda de tramos, la tabla y el desglose de
+agrupación. Los botones quedan **fuera** del envoltorio, o saldrían dibujados
+dentro de la imagen.
+
+- Empieza oculto y aparece con el evento `ficha-lista`, que `entidad.js`
+  dispara después de pintar las filas. `ficha-png.js` se carga **antes** que
+  `entidad.js` para que el oyente esté puesto cuando llegue el aviso.
+- La librería (html2canvas 1.4.1) se pide al pulsar, una vez por visita, y
+  desde `assets/vendor/`, no desde un CDN.
+- Antes de medir se pone la clase **`ficha-captura--en-foto`** sobre la zona y
+  se le añade el pie; las dos cosas se deshacen **siempre** en el `finally`. El
+  orden no es negociable: html2canvas fija el tamaño del lienzo con las
+  opciones y `onclone` llega demasiado tarde — con el pie añadido ahí, la
+  última línea salía partida por la mitad.
+- Se miden `scrollWidth` (tablas) y `scrollHeight` (zona, ya con el pie) y se
+  pasan como `width` y `height`.
+- El modo foto corrige tres cosas que html2canvas dibuja distinto: el scroll
+  horizontal de las tablas, los badges `inline-block` con `padding` vertical
+  —el texto se salía de la pastilla— y los márgenes entre párrafo y tabla,
+  que no sobreviven al dibujado y dejaban la tabla encima del texto.
+- Fondo blanco explícito y `scale: 2`.
+- El pie lleva la entidad, la fuente, el dominio y la fecha de consulta. No
+  está en la página de forma permanente: una imagen se reenvía sin ella.
+- Nombre del archivo: `ficha-<CIF>-<AAAA-MM-DD>.png`.
 
 **Bloque de desglose de agrupación (`#agrupacion-detalle`):**
 
@@ -787,7 +822,7 @@ Movimientos, iniciativas legales y casos recientes de relevancia pública:
 
 ### 5.6 Estadísticas EPAs — `estadisticas-epas.html` + `js/estadisticas-epas.js` (Issue 7D)
 
-**Propósito:** Análisis específico de las convocatorias de Entidades Protectoras de Animales: importe medio, mediana, beneficiarios únicos, nuevas entidades, distribución de importes por rangos, media vs mediana por año, nuevos vs recurrentes y top beneficiarios.
+**Propósito:** Análisis específico de las convocatorias de Entidades Protectoras de Animales: importe medio, mediana, beneficiarios únicos, nuevas entidades, distribución de importes por rangos, media vs mediana por año, nuevos vs recurrentes, top beneficiarios, quién se queda sin ayuda, causas de exclusión y admitidas sin presupuesto.
 
 **Estado:** Completamente implementada y conectada al backend. Endpoint `GET /estadisticas/epas` disponible.
 
@@ -803,7 +838,10 @@ Movimientos, iniciativas legales y casos recientes de relevancia pública:
 | Distribución de importes | `#grafico-distribucion-importes` | Canvas oculto + placeholder |
 | Media vs mediana por año | `#grafico-media-mediana` | Canvas oculto + placeholder |
 | Nuevos vs recurrentes | `#grafico-nuevos-recurrentes` | Canvas oculto + placeholder |
-| Top beneficiarios | `#grafico-top-beneficiarios` | Canvas oculto + placeholder |
+| Top beneficiarios | `#grafico-top-beneficiarios` | Barras horizontales con el importe **acumulado en todas las convocatorias**, y debajo de cada nombre en cuántas ha cobrado. Lee `top_acumulado`, no `por_anio[].top_beneficiarios` |
+| Quién se queda sin ayuda | `#grafico-exclusiones-anio` | Barras agrupadas: excluidas, desistidas y admitidas sin presupuesto. Se alimenta de `GET /estadisticas/`, no del endpoint de EPAs |
+| Causas de exclusión | `#grafico-causas-frecuentes` | Barras horizontales con los códigos del último año. **A diferencia de EELL, EPA no tiene familias asignadas** en `causas_exclusion.json`, así que sigue mostrando una sola convocatoria |
+| Admitidas sin presupuesto | `#sin-credito-lista` + `#sin-credito-cierre` | Lista por año con la nota de corte |
 
 **KPIs (pendientes de datos):**
 
@@ -821,7 +859,14 @@ Movimientos, iniciativas legales y casos recientes de relevancia pública:
 | `poblarGraficoDistribucion(distribucion)` | `bar` vertical | `grafico-distribucion-importes` | `[{rango, cantidad}]` |
 | `poblarGraficoMediaMediana(porAnio)` | `bar` agrupado, 2 datasets | `grafico-media-mediana` | `porAnio[].media`, `porAnio[].mediana` |
 | `poblarGraficoNuevosRecurrentes(porAnio)` | `bar` apilado (`stack: 'entidades'`) | `grafico-nuevos-recurrentes` | `porAnio[].nuevos`, `porAnio[].recurrentes` |
-| `poblarGraficoTopBeneficiarios(porAnio)` | `bar` horizontal (`indexAxis: 'y'`) | `grafico-top-beneficiarios` | `porAnio[último].top_beneficiarios` |
+| `poblarGraficoTopBeneficiarios(topAcumulado)` | `bar` horizontal (`indexAxis: 'y'`), eje desde 0 | `grafico-top-beneficiarios` | `datos.top_acumulado` |
+| `poblarGraficoFueraAnio(anios)` | `bar` agrupado, 3 datasets | `grafico-exclusiones-anio` | filas de `por_anio` de `GET /estadisticas/` |
+| `poblarGraficoCausasFrecuentes(exclusiones)` | `bar` horizontal | `grafico-causas-frecuentes` | `exclusiones.causas_frecuentes[]` |
+| `cargarTotalesPorAnio()` | — | `#sin-credito-lista` | `GET /estadisticas/` (una petición para la gráfica y el bloque) |
+
+> **La nota de corte de EPA va POR LÍNEA DE ACTUACIÓN.** Animales abandonados y colonias felinas se puntúan y se cortan por separado, con notas distintas (en 2025, 55 y 35). El umbral llega en `umbrales[].por_linea` y el campo `umbral` viene **siempre vacío** para EPA. Quien copie el bloque de EELL tal cual se queda sin ninguna nota de corte en toda la página, y sin error: simplemente no sale la frase. Lo vigila `tests/test_sin_credito_epa.py`.
+
+> **Y hasta 2023 no hubo corte ninguno:** toda protectora admitida cobraba (`hubo_corte: false`, `no_beneficiarias: 0`). Esos años se redactan aparte, diciéndolo con todas las letras, porque es el hallazgo del bloque y no un dato que falte.
 
 **Endpoint `GET /estadisticas/epas`:**
 
@@ -841,6 +886,9 @@ Movimientos, iniciativas legales y casos recientes de relevancia pública:
       "recurrentes":       number,
       "top_beneficiarios": [{ "nombre": string, "importe": number }, ...]
     }, ...
+  ],
+  "top_acumulado": [
+    { "nombre": string, "importe": number, "convocatorias": number }, ...
   ]
 }
 ```
@@ -852,12 +900,16 @@ Movimientos, iniciativas legales y casos recientes de relevancia pública:
 - `nuevos`/`recurrentes` por año se calculan comparando contra el primer año de concesión histórico de cada beneficiario.
 - Rangos de distribución (EPA): `< 2.000 €`, `2.000–4.000 €`, `4.000–6.000 €`, `6.000–8.000 €`, `8.000–10.000 €`. El rango `> 10.000 €` se eliminó al verificar que el importe máximo real en BD es exactamente 10.000 €; los 8 registros con ese importe se reclasificaron al rango anterior.
 - Colores de gráficos: tonos verdes (`verdeOscuro #2E7D32`, `verdeMedio #66BB6A`, `verdeClaro #A5D6A7`) para EPAs; el top beneficiarios usa azul.
+- **El top de beneficiarios suma todas las convocatorias, y hay razón.** Antes pintaba el top del último año mientras el subtítulo prometía «importe acumulado»: dos cosas distintas, y no de forma sutil —de los diez nombres del top de 2025 solo dos estaban en el acumulado—. Además el top de un año suelto no dice nada, porque el importe EPA está topado (ningún año pasa de unos 8.200 €) y en 2025 salían tres entidades empatadas en 7.793 €. En acumulado se ve lo que de verdad las distingue: ocho de las diez han cobrado en las cinco convocatorias. El campo `convocatorias` va solo en `top_acumulado`; dentro de `por_anio` valdría siempre 1.
+- **El eje de ese gráfico empieza en cero.** Estaba fijado a mano (`min: 7000`, `max: 8500`, a la medida de 2025): se rompe con cualquier otro reparto y, truncado, convertía 410 € de diferencia en barras muy desiguales.
+- **El rango de años de la cabecera lo escribe el JS** (`mostrarRangoAnios`), a partir de los años que vienen en los datos. Estaba escrito en el HTML («2021–2025») y envejece en silencio en cuanto entra una convocatoria. Las `<meta>` no pueden ser dinámicas para un rastreador, así que dicen «desde 2021», que no caduca.
+- **El texto del modal de causas se genera.** Nombraba 2025 a mano mientras la gráfica elige el año con `causas_anio`. El motivo oficial se recorta a 80 caracteres para la frase, no menos: a 62 se perdía la palabra «definitiva», que es justo lo que distingue dos causas distintas (tarjeta fiscal definitiva, 43, frente a provisional, 21).
 
 ---
 
 ### 5.7 Estadísticas EELL — `estadisticas-eell.html` + `js/estadisticas-eell.js` (Issue 7D)
 
-**Propósito:** Análisis específico de las convocatorias de Entidades de la Administración Local (ayuntamientos): % de ayuntamientos con ayuda, importe medio EELL, ratio de exclusión, entidades que repiten, top provincias por importe, tramos de importe concedido y top 5 CCAA. Estructura simétrica a `estadisticas-epas.html`.
+**Propósito:** Análisis específico de las convocatorias de Entidades de la Administración Local (ayuntamientos): % de ayuntamientos con ayuda, importe medio por municipio, solicitudes fuera por defecto formal, entidades que repiten, top provincias por importe, rangos de importe concedido, ranking de CCAA, reparto por tamaño de municipio, quién se queda sin ayuda, causas de exclusión por familia y admitidas sin presupuesto. Estructura simétrica a `estadisticas-epas.html`.
 
 **Estado:** Completamente implementada. El mapa choropleth CCAA se movió a `exclusivo.html` — ver sección 5.9.
 
@@ -868,19 +920,23 @@ Movimientos, iniciativas legales y casos recientes de relevancia pública:
 | Bloque | ID | Descripción |
 |---|---|---|
 | KPIs | `.grid-4` | 4 tarjetas de métricas EELL |
+| Mapa CCAA | `#mapa-ccaa` | Choropleth Leaflet, público (ver 5.9) |
 | Top provincias | `#grafico-top-provincias` | Barras horizontales por importe |
-| Tramos de importe | `#grafico-tramos` | Barras verticales: nº concesiones por tramo |
-| Top 5 CCAA por subvención | `#top5-ccaa-lista` | Lista top 5 por importe |
-| Top 5 CCAA por ayuntamientos | `#top5-concesiones-lista` | Lista top 5 por número de concesiones |
-| Recurrencia | KPI `#kpi-eell-repiten` + `.nota-asterisco` | El KPI "Entidades que repiten" lleva un asterisco que remite a una nota fija bajo los 4 KPIs (nombres de los aytos recurrentes) |
+| Rangos de importe | `#grafico-tramos` | Barras verticales: nº concesiones por rango de euros. Se llamaba «Tramos de importe» hasta que entró la de tramos de población; los ids internos no cambiaron |
+| Ranking CCAA | `#ranking-ccaa-lista` + `#ranking-ccaa-nota` | Una sola lista con importe **y** nº de ayuntamientos. Sustituye a las dos listas separadas `#top5-ccaa-lista` y `#top5-concesiones-lista`: el dato interesante es que los primeros puestos no coinciden, y con dos listas había que compararlas a ojo |
+| Tamaño de municipio | `#grafico-tramos-poblacion` | Dos barras por tramo de población (% de concesiones y % del importe). **Solo cubre las convocatorias con tramo**, de 2025 en adelante; el subtítulo lo dice desde `tramos_anios` |
+| Quién se queda sin ayuda | `#grafico-exclusiones-anio` | Barras agrupadas: inadmitidas, desistidas y admitidas sin presupuesto. Se alimenta de `GET /estadisticas/`, no del endpoint de EELL |
+| Causas por familia | `#grafico-causas-frecuentes` | Barras horizontales: las 10 familias con más solicitudes, sumando las cuatro convocatorias |
+| Admitidas sin presupuesto | `#sin-credito-lista` + `#sin-credito-cierre` | Lista por año con la nota de corte |
+| Recurrencia | KPI `#kpi-eell-repiten` + `.nota-asterisco` | El KPI "Entidades que repiten" lleva un asterisco que remite a la nota bajo los 4 KPIs. **Las cifras de esa nota las escribe el JS** (`#nota-recurrencia`); solo los **nombres** van a mano |
 
 **KPIs:**
 
 | ID | Label | Dato |
 |---|---|---|
-| `#kpi-pct-ayuntamientos` | % Ayuntamientos con ayuda | `datos.pct_ayuntamientos_con_ayuda` |
-| `#kpi-importe-medio-eell` | Importe medio EELL | `datos.importe_medio` |
-| `#kpi-ratio-exclusion` | Ratio de exclusión | `datos.ratio_exclusion` |
+| `#kpi-pct-ayuntamientos` | % Ayuntamientos con ayuda | `datos.pct_ayuntamientos_con_ayuda`. **Es sobre las que lo solicitaron**, no sobre el censo de municipios; el tag lo dice |
+| `#kpi-importe-medio-eell` | Importe medio por municipio | `datos.importe_medio_municipio`, con `municipios_beneficiados` en el tag. **No es `importe_medio`**, que es por concesión y cuenta una agrupación entera como una: 40.665 € frente a 24.894 € |
+| `#kpi-ratio-exclusion` | Fuera por un defecto formal | `datos.ratio_exclusion`, con las cifras absolutas en el tag (desde `GET /estadisticas/`). Se llamaba «Ratio de exclusión» y se leía como «cuántas se quedan sin ayuda», que es el 95 %, no el 22 % |
 | `#kpi-eell-repiten` | Entidades que repiten | `datos.entidades_repiten` / `datos.total_entidades` |
 
 **Funciones en `estadisticas-eell.js`:**
@@ -889,11 +945,19 @@ Movimientos, iniciativas legales y casos recientes de relevancia pública:
 |---|---|---|---|
 | `poblarGraficoTopProvincias` | `bar` horizontal | `#grafico-top-provincias` | `top_provincias[]` |
 | `poblarGraficoTramos` | `bar` vertical | `#grafico-tramos` | `distribucion_importes[]` |
-| `poblarTop5Ccaa` | Lista HTML | `#top5-ccaa-lista` | `por_ccaa[]` |
-| `poblarTop5Concesiones` | Lista HTML | `#top5-concesiones-lista` | `por_ccaa[]` |
-| `poblarRecurrencia` | KPI (nº + asterisco) | `#kpi-eell-repiten` | `entidades_repiten`, `total_entidades` (los nombres de los recurrentes van fijos en la nota HTML) |
+| `poblarRankingCcaa` | Lista HTML + nota | `#ranking-ccaa-lista` | `por_ccaa[]` (importe y nº en la misma fila) |
+| `poblarGraficoTramosPoblacion` | `bar` vertical, 2 series | `#grafico-tramos-poblacion` | `por_tramo[]`, `tramos_anios[]` |
+| `poblarGraficoFueraAnio` | `bar` agrupado, 3 series | `#grafico-exclusiones-anio` | filas de `por_anio` de `GET /estadisticas/` |
+| `poblarGraficoFamiliasCausas` | `bar` horizontal | `#grafico-causas-frecuentes` | `exclusiones.causas_familias[]`, `familias_anios[]` |
+| `cargarTotalesPorAnio` | — | `#sin-credito-lista` | `GET /estadisticas/` (una petición para la gráfica, el bloque y el tag del KPI) |
+| `poblarRecurrencia` | KPI (nº + asterisco) | `#kpi-eell-repiten` | `entidades_repiten`, `total_entidades` |
+| `poblarNotaRecurrencia` | Texto de la nota | `#nota-recurrencia` | `entidades_repiten`, `total_entidades`, `recurrencia_por_anio`, y el total de concesiones sumando `por_ccaa[].num_concesiones` |
 
-> **Nota:** `poblarRankingCcaa` fue eliminada — el ranking completo de CCAA se muestra en `exclusivo.html` junto al mapa.
+> **Dos endpoints en esta página, y no es un descuido.** `GET /estadisticas/eell` no trae los totales por estado ni las notas de corte, así que la gráfica de «quién se queda sin ayuda», el bloque de admitidas sin presupuesto y el tag del KPI de defecto formal salen de `GET /estadisticas/`. Es una segunda llamada, pero va con `Cache-Control` de una hora y la portada ya la pide. `cargarTotalesPorAnio` la hace una sola vez y reparte.
+
+> **Los colores de estado los lee del CSS.** `colorEstado('excluida', …)` saca el valor de `--estado-excluida`, que es donde lo definen los badges del buscador. Mismo color = mismo significado en toda la web, y un solo sitio donde cambiarlo. Los hexadecimales que quedan en el JS son solo respaldo por si la variable faltara.
+
+> **Nota histórica:** `poblarRankingCcaa` existió, se eliminó (el ranking pasó a `exclusivo.html` junto al mapa) y volvió en noviembre de 2026 con otra forma: ahora muestra las dos magnitudes en la misma lista y vive en la página pública.
 
 **Endpoint `GET /estadisticas/eell`:**
 
@@ -931,6 +995,9 @@ Movimientos, iniciativas legales y casos recientes de relevancia pública:
 - `concentracion.top_10_pct` = % del importe acaparado por el decil superior de beneficiarios por importe acumulado. Se sigue calculando aunque el donut se retiró en favor de los tramos de importe; `ccaa_top` idem (el KPI se sustituyó por el de recurrencia).
 - `distribucion_importes` = nº de concesiones por tramo de importe (5 tramos, de <10.000 € a ≥75.000 €).
 - `recurrencia_por_anio` / `entidades_repiten` = clasificación nuevas vs recurrentes según el primer año de concesión de cada beneficiario; `entidades_repiten` cuenta las beneficiarias presentes en más de un año.
+- **La nota del asterisco: cifras generadas, nombres a mano, y las dos cosas a propósito.** Las cifras estaban escritas en el HTML y se descuadraron del KPI al cargar 2026 (el KPI pasó a 14, la nota seguía diciendo 5), así que ahora salen de `poblarNotaRecurrencia` y no pueden discrepar. Los **nombres** siguen escritos a mano porque en la base están en mayúsculas y **sin acentos**: generarlos daría «Diputacion de Cuenca» y «Ayto. de el Carpio de Tajo». Se probó un formateador contra los catorce nombres reales y falla en dos, así que la decisión de mantenerlos a mano es la correcta y queda anotada en el HTML.
+- **La frase «rompe esa tendencia» solo se escribe si de verdad la rompe.** Se compara el porcentaje de recurrentes del último año con el máximo de los anteriores y hace falta superarlo en un 50 %. Se salta el primer año de la serie: en la primera convocatoria nadie puede repetir, y contar ese 0 % haría parecer excepcional cualquier año normal.
+- **El rango de años de la cabecera lo escribe el JS** (`mostrarRangoAnios`, la misma función que en EPAs), a partir de los años con solicitudes que da `GET /estadisticas/`.
 - Colores de gráficos: azul institucional (`#1565C0`, `#90CAF9`) para EELL.
 
 ---
@@ -1655,16 +1722,24 @@ Buscador de exclusiones (`exclusiones.js`, `crearFila()`), que crea las celdas c
 | `estadisticas-epas.html` | Media vs mediana | `btn-dl-media-mediana` | `media-mediana-epa.png` |
 | `estadisticas-epas.html` | Nuevos vs recurrentes | `btn-dl-nuevos` | `nuevos-recurrentes-epa.png` |
 | `estadisticas-epas.html` | Top beneficiarios | `btn-dl-top` | `top-beneficiarios-epa.png` |
+| `estadisticas-epas.html` | Quién se queda sin ayuda | `btn-dl-exclusiones-anio` | `quien-se-queda-fuera-epa.png` |
+| `estadisticas-epas.html` | Causas de exclusión | `btn-dl-causas-frecuentes` | `causas-exclusion-epa.png` |
 | `estadisticas-eell.html` | Top provincias | `btn-dl-provincias` | `top-provincias-eell.png` |
-| `estadisticas-eell.html` | Tramos de importe | `btn-dl-tramos` | `tramos-importe-eell.png` |
+| `estadisticas-eell.html` | Rangos de importe | `btn-dl-tramos` | `tramos-importe-eell.png` |
+| `estadisticas-eell.html` | Tamaño de municipio | `btn-dl-tramos-poblacion` | `tamano-municipio-eell.png` |
+| `estadisticas-eell.html` | Quién se queda sin ayuda | `btn-dl-exclusiones-anio` | `quien-se-queda-fuera-eell.png` |
+| `estadisticas-eell.html` | Causas por familia | `btn-dl-causas-frecuentes` | `causas-exclusion-eell.png` |
 
 **Gráficos sin botón de descarga (justificado):**
 
 | Elemento | Motivo |
 |---|---|
 | Ranking CCAA (`estadisticas-eell.html`) | Es una lista HTML generada por JS, no un `<canvas>` de Chart.js. `toBase64Image()` no aplica. |
-| Mapa CCAA (`estadisticas-eell.html`) | Pendiente de implementación técnica. |
+| Mapa CCAA (`estadisticas-eell.html`) | Leaflet pinta SVG sobre el DOM, no un `<canvas>` de Chart.js. |
+| Admitidas sin presupuesto (las dos páginas) | Es una lista HTML, no un gráfico. |
 | "Tasa de éxito global" (`index.html`) | Es texto plano, no un gráfico. |
+
+> **Los `id` de botón no siempre coinciden con el nombre visible.** `btn-dl-tramos` descarga ahora «Rangos de importe» y `btn-dl-exclusiones-anio` descarga «Quién se queda sin ayuda». Los nombres de las tarjetas cambiaron y los ids no: renombrarlos obligaba a tocar HTML, JS, tests y documentación a cambio de nada que se vea. Lo que sí se actualizó es el nombre del PNG, que ese sí lo ve quien lo descarga.
 
 **CSS — `.btn-descargar-png`:** Botón ghost (borde verde, fondo transparente) que en hover invierte a fondo verde + texto blanco. `flex-shrink: 0` evita que se comprima en el `card-grafico__cabecera` flex. `font-size: 0.72rem` para no competir visualmente con el título. El `:focus-visible` añade un halo verde de accesibilidad sin afectar a usuarios de ratón.
 
@@ -1674,27 +1749,113 @@ Buscador de exclusiones (`exclusiones.js`, `crearFila()`), que crea las celdas c
 **Sin nuevas dependencias.**  
 **Eliminado de "Pendientes":** El punto "Exportación de gráficos" de la sección 10.
 
-### 12.8 Badges de tendencia ↑/↓ en KPIs del home
+### 12.9 Fila inferior de la portada — una tarjeta partida en dos
 
-**Archivos modificados:** `index.html`, `js/home.js`, `css/styles.css` (sección 29 ya creada en 12.7)
+Ha pasado por tres formas y conviene saber por qué acabó así:
 
-**Problema resuelto:** Las tarjetas de métricas verdes del home mostraban solo el valor acumulado global sin ninguna referencia temporal. El usuario no podía saber si la cifra estaba creciendo o decayendo respecto al año anterior.
+| Forma | Problema |
+|-------|----------|
+| Dos tarjetas por **métrica** (los dos roscos en una, las cuatro cifras en otra) | Para entender a las protectoras había que cruzar de una tarjeta a otra acordándose del número |
+| Dos tarjetas por **línea** | Se leían bien, pero repetían entera la leyenda de los cuatro estados, que es idéntica |
+| **Una tarjeta partida** por una raya | La que se queda |
 
-**Solución técnica:** Dos nuevas funciones en `home.js` calculan la variación interanual a partir de los datos que ya devuelve `GET /estadisticas/` (campo `por_anio[]`):
+Cada mitad (`.roscos-dos__linea`) lleva lo suyo: rótulo de línea, botón PNG,
+año (`donut-<tipo>-anio` → "Convocatoria de 2025"), rosco con **sus dos
+porcentajes al lado en vertical** —verde arriba, rojo abajo (`.rosco-tasa`)—,
+su nota con las cifras absolutas y su enlace. Lo común va una sola vez abajo:
+la leyenda y el botón de conclusiones.
 
-- `mostrarTendencias(datos)`: extrae los dos últimos años disponibles de `por_anio[]`, suma `total` e `importe_total` por año (sumando todos los tipos: EPA + EELL), y delega en `mostrarTendencia()`.
-- `mostrarTendencia(id, actual, anterior, anioAnterior)`: calcula `((actual - anterior) / anterior) × 100`, aplica la clase CSS `.tendencia-badge--sube` (verde) o `.tendencia-badge--baja` (rojo), y escribe el texto `↑/↓ X,X % vs AAAA` en el `<span>` oculto.
+La raya es un `border-left` en la segunda mitad, no un elemento aparte: no hay
+nada que mantener alineado y en móvil se convierte sola en una línea
+horizontal cuando las mitades se apilan.
 
-Se llama desde `mostrarMetricas()` tras poblar los valores, garantizando que los badges solo aparecen cuando hay datos reales.
+**Descarga en PNG:** un solo botón para toda la tarjeta. Los botones
+«↓ PNG» de las gráficas usaban `chart.toBase64Image()`, que exporta el lienzo
+y nada más: la imagen salía impecable y era un rosco de colores sin título,
+sin leyenda y sin la nota de la convocatoria — ilegible justo fuera de la
+página, que es donde se reenvía. Ahora `configurarDescarga` fotografía el
+`.card-grafico` que contiene el gráfico, con `descargarTarjetaPng()` de
+`captura-png.js`, y la clase `captura-png--en-foto` esconde los botones
+mientras dura la foto. Por eso basta un botón: dos bajarían la misma imagen.
 
-**KPIs con badge:**
+`captura-png.js` tiene además el cargador compartido de html2canvas
+(`window.cargarHtml2canvas`), que usan tanto estos botones como la descarga de
+la ficha de entidad. Se carga en `index.html`, las dos páginas de
+estadísticas y `entidad.html`, siempre **antes** del script que lo usa.
 
-| Tarjeta | Campo `por_anio` | ID badge |
-|---|---|---|
-| Registros totales | suma `d.total` | `tendencia-registros` |
-| Importe Concedido | suma `d.importe_total` | `tendencia-importe` |
+**El año va en la misma línea que el rótulo de la línea** (`Protectoras (EPA)
+– Convocatoria de 2025`), en gris. El guion lo pone el CSS con
+`.roscos-dos__anio:not(:empty)::before`, no el JavaScript: si el rosco no llega
+a pintarse, el `<span>` se queda vacío y no sale un guion suelto colgando.
+
+**Tres cosas que fallan en silencio si se tocan:**
+
+- `configurarModal` cuelga su botón de la tarjeta entera, así que solo puede
+  llamarse **una vez**: dos llamadas ponen dos botones idénticos seguidos.
+- `configurarDescarga` sí va **dos veces**, una por instancia de Chart.js. Si
+  las dos cuelgan del mismo gráfico, el segundo botón no aparece y no hay
+  error: indistinguible de que aún no haya cargado.
+- Los porcentajes llevan `white-space: nowrap` y 1.9rem. Heredaban los 3.5rem
+  de cuando ocupában una tarjeta entera: en media columna "53 %" se partía en
+  dos líneas y estiraba la tarjeta, y "3,2 %" —más ancho— se salía por la
+  derecha. La columna de cifras se dimensiona por su contenido
+  (`flex: 0 0 auto`) y el rosco se queda el resto.
+
+**Lo que no cambia nunca:** las dos líneas no se mezclan en un rosco ni en un
+porcentaje único. Las protectoras conceden en torno a la mitad; los
+ayuntamientos, el 3 %. Promediar eso da un dato que no le pasa a ninguna.
+
+### 12.8 Badges de tendencia ↑/↓ en KPIs del home — RETIRADOS
+
+**Estado:** los dos badges de la portada se retiraron, junto con
+`mostrarTendencias()` y `mostrarTendencia()` de `home.js`. La sección se
+conserva porque la idea es buena y volverá a proponerse.
+
+**Qué eran:** dos pastillas bajo los KPIs de "Registros totales" e "Importe
+concedido" con la variación respecto al año anterior, del estilo
+*«↓ 13,2 % vs 2025 (solo EELL)»*.
+
+**Por qué se fueron, que no fue por un fallo de cálculo.** El cálculo llegó a
+estar fino: comparába solo los tipos de convocatoria presentes en ambos años,
+avisaba con una coletilla cuando la comparación era parcial y trataba aparte el
+0 % para que no saliera en verde con flecha de subida. El problema es que la
+cifra no significa lo que el lector entiende:
+
+- El **importe** de un año lo marca el crédito de la convocatoria, no la
+  demanda. Que baje no dice nada sobre las ayudas.
+- Los **registros** dependen de cuándo se resuelve cada línea. Mientras falte
+  una por resolver, se compara una línea contra dos — de ahí la coletilla
+  «(solo EELL)», que era la propia pastilla admitiendo que no comparaba lo
+  mismo.
+- Era el único elemento rojo de la portada: lo primero que transmitía la
+  página era una alarma por algo que no es un hallazgo.
+
+La comparación entre años sigue estando donde sí se sostiene: en
+"Convocatorias y resoluciones" y en las gráficas por año, con cada año pintado
+con lo que tiene. Y `estadisticas-epas.js` conserva su propio badge para la
+**tasa de concesión**, que sí es comparable de un año a otro: es una
+proporción, no un volumen que dependa del crédito.
+
+**Referencia de escala del KPI de importe:** bajo el subtítulo de "Importe concedido" va un `<span id="importe-por-habitante">` que `referenciaDeEscala(datos.por_anio)` rellena con dos referencias — el importe por habitante y la parte que supone del gasto del Estado: *«Unos 6 céntimos por habitante al año, el 0,0005 % del gasto del Estado»*. Nace de que un importe de ocho cifras sin referencia se lee como un dineral.
+
+Detalles que importan:
+
+- La frase se genera entera. **Las dos cifras son anuales**, mientras que el número grande de arriba es el total del periodo: no se dividen una por otra a ojo.
+- La media anual se calcula **solo sobre los años cerrados** (`aniosIncompletos()`). 2026 todavía solo trae EELL, y contarlo como año entero rebajaría la media de 6,0 a 5,6 céntimos — en la dirección que le conviene a la frase, que es justo por lo que no se hace.
+- Por eso la función suma el importe de `por_anio` en vez de recibir `importe_global` ya sumado: necesita poder dejar fuera el año abierto.
+- El porcentaje sale igual por año que sobre todo el periodo (los años se cancelan en la división), y se redondea a **una cifra significativa**: el cuarto decimal depende del agregado presupuestario elegido.
+- Si no quedan años cerrados o no hay importe devuelve `''` y el span se oculta con el atributo `hidden`.
+- Constantes externas, ambas documentadas con su fuente en `home.js`: `POBLACION_ESPANA` (INE, 1-ene-2026) y `GASTO_ESTADO_ANUAL` (gasto consolidado de los PGE de 2023, prorrogados desde entonces).
 
 **KPI sin badge:** "Entidades únicas" — el campo `datos.entidades_unicas` es un escalar global del schema `EstadisticasOut`; no tiene desglose por año en la respuesta del endpoint, por lo que no es posible calcular la variación. El span no se añade al HTML de esa tarjeta para evitar confusión.
+
+**Desglose por tipo de entidad:** debajo del número va `<span id="entidades-desglose">`, que `home.js` rellena con `entidades_unicas_epa` y `entidades_unicas_eell` — *«1339 protectoras · 2022 entidades locales»*. Las dos cifras suman el total de la tarjeta.
+
+- **No se puede deducir de `por_anio`**: ahí una entidad que haya pedido tres años seguidos aparece tres veces, y la suma daría un número mayor que el propio total. El backend lo cuenta aparte, agrupando por `Beneficiario.tipo_benef`.
+- Se agrupa por el tipo de la **entidad** (`asociacion` / `entidad_local`), no por el tipo de convocatoria: lo que se cuenta son entidades.
+- Si faltan los dos campos se deja el texto de respaldo del HTML, que no lleva cifras.
+- **No hay término de comparación, y es deliberado.** Se probó una tercera línea con «España tiene más de 8.000 municipios» y se retiró: no existe *un* denominador, existen varios y dan resultados distintos. de las 2022 entidades locales, 62 son mancomunidades, diputaciones, comarcas, cabildos o entidades locales menores, así que «X de los 8132 municipios» compararía cosas distintas — y si el denominador se toma en serio (municipios más ~1.000 mancomunidades, 41 diputaciones, 11 cabildos, ~81 comarcas y ~3.670 EATIM) pasa de 12.900, con lo que la proporción cae de una de cada cuatro a una de cada seis. Separar unas de otras exige clasificar por el nombre, y el intento de hacerlo por el CIF falló: los municipios creados después (Balanegra, Montecorto, Valderrubio…) no siguen el patrón `P-provincia-municipio-00`.
+- Con las protectoras no es que sea difícil, es que **no hay censo oficial**: las estimaciones publicadas van de 1.350 a 2.000, un margen del 48 % dentro del cual cae nuestra propia cifra. Cualquier porcentaje sería ruido con aspecto de dato.
 
 **Comportamiento defensivo:**
 - Si `por_anio` está vacío → no se muestran badges (no hay datos).

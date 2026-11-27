@@ -106,6 +106,120 @@ function formatearImporte(numero) {
 }
 
 
+/**
+ * Población de España a 1 de enero de 2026: 49.596.499 habitantes.
+ * Fuente: INE, Estadística Continua de Población (serie revisada en la nota
+ * del tercer trimestre de 2026, publicada el 12-11-2026).
+ *
+ * MANTENIMIENTO: es un dato externo y por eso está escrito a mano, como las
+ * cifras de sector de metodo-cer.html. No hace falta corregirlo cada año: la
+ * población crece en torno al 0,5 % anual y la referencia que calcula —unos
+ * 34 céntimos por habitante— no se mueve mientras España siga entre 49 y 50
+ * millones. Revisarlo solo si cambia de orden de magnitud.
+ */
+const POBLACION_ESPANA = 49_596_499;
+
+/**
+ * Gasto consolidado de los Presupuestos Generales del Estado: 583.543 millones
+ * de euros. Son los de 2023, los últimos aprobados, y siguen prorrogados en
+ * 2024, 2025 y 2026, así que son también los vigentes.
+ * Fuente: Ministerio de Hacienda, presentación del proyecto de PGE 2023.
+ *
+ * MANTENIMIENTO: el porcentaje que sale de aquí se redondea a UNA cifra
+ * significativa a propósito. No es pudor: con 500.000 millones daría 0,0006 %
+ * y con 700.000 daría 0,0004 %, o sea que el cuarto decimal depende de qué
+ * agregado presupuestario se elija, y hay varios. Una cifra significativa es
+ * lo que el dato aguanta. No añadir decimales.
+ */
+const GASTO_ESTADO_ANUAL = 583_543_000_000;
+
+/* Aquí vivió `MUNICIPIOS_ESPANA`, para poner debajo de la tarjeta de entidades
+   únicas un «España tiene más de 8.000 municipios». Se retiró, y conviene saber
+   por qué antes de que la idea vuelva, porque es buena idea y vuelve.
+
+   NO HAY UN DENOMINADOR, HAY VARIOS.
+
+   · Para las 2.022 entidades locales: si se divide entre los 8.132 municipios
+     sale una de cada cuatro, pero entre esas 2.022 hay mancomunidades,
+     diputaciones, comarcas, cabildos y entidades locales menores, que no son
+     municipios. Si el denominador se toma en serio —municipios más las ~1.000
+     mancomunidades, 41 diputaciones, 11 cabildos, ~81 comarcas y ~3.670
+     EATIM— pasa de 12.900 y sale una de cada seis. Las dos cuentas son
+     defendibles y dan cosas distintas, y la línea no decía cuál era.
+
+   · Para las 1.339 protectoras es peor: no hay censo oficial. Las
+     estimaciones publicadas van de 1.350 a 2.000, un margen del 48 %, y
+     nuestra propia cifra cae dentro de ese margen. Cualquier porcentaje que
+     saliera de ahí sería ruido con aspecto de dato.
+
+   La tarjeta se queda con las dos cifras exactas, que suman el número grande
+   de arriba, y sin proporción. */
+
+/* Aquí vivió `NUMERO_EN_LETRA`, para escribir «en los seis años» en vez de
+   «en los 6 años». Sobra desde que la referencia es anual y no nombra el
+   periodo. Se retira en vez de dejarlo por si acaso: una constante que no usa
+   nadie se acaba usando mal. */
+
+/**
+ * referenciaDeEscala(porAnio)
+ * Pone el importe total en escala, de las dos únicas formas que significan
+ * algo: entre la gente que lo paga y dentro de lo que gasta el Estado.
+ *
+ * Por qué existe
+ * --------------
+ * «16,8 M€» sin nada al lado se lee como un dineral, y esa lectura no es la
+ * que permiten los datos: son seis años, dos líneas de ayuda y toda España.
+ * La tarjeta no opina, solo da la referencia que falta para leer el número.
+ *
+ * Por qué descarta los años incompletos
+ * -------------------------------------
+ * Decir «al año» obliga a dividir, y dividir mal aquí tiene una dirección
+ * concreta: 2026 todavía solo trae entidades locales, así que repartir seis
+ * años de dinero entre seis años cuando uno va a medias rebaja la cifra
+ * (5,6 céntimos en vez de 6,0). Rebajarla es justo lo que le conviene a la
+ * frase, y por eso no se hace: se usan solo los años cerrados, con el mismo
+ * `aniosIncompletos` que ya evita que la gráfica de importes dibuje una caída
+ * que no ha ocurrido. Hoy las dos cuentas redondean igual; el día que no lo
+ * hagan, esta es la buena.
+ *
+ * Por eso el importe se suma de `porAnio` y no se recibe ya sumado: hay que
+ * poder dejar fuera el año que no está cerrado.
+ *
+ * El porcentaje sale igual se mire por año o sobre todo el periodo: los años
+ * están arriba y abajo de la división y se cancelan.
+ *
+ * @param   {Array}  porAnio - datos.por_anio (año, tipo, importe_total).
+ * @returns {string} Frase lista para pintar, o '' si no hay con qué calcularla.
+ */
+function referenciaDeEscala(porAnio) {
+    const incompletos = aniosIncompletos(porAnio);
+    const completos   = aniosDe(porAnio).filter(a => !incompletos.has(a));
+    if (!completos.length) return '';
+
+    const importe = (porAnio || [])
+        .filter(d => completos.includes(d.anio))
+        .reduce((total, d) => total + (d.importe_total || 0), 0);
+    if (!importe) return '';
+
+    const eurosAnio = importe / completos.length / POBLACION_ESPANA;
+
+    // Por debajo de un euro se dice en céntimos: «0,06 €» es una cantidad que
+    // hay que traducir mentalmente, «6 céntimos» no.
+    const cantidad = eurosAnio < 1
+        ? `${Math.round(eurosAnio * 100)} céntimos`
+        : `${new Intl.NumberFormat('es-ES', {
+              minimumFractionDigits: 2, maximumFractionDigits: 2,
+          }).format(eurosAnio)} €`;
+
+    // Una sola cifra significativa: ver el comentario de GASTO_ESTADO_ANUAL.
+    const pct = new Intl.NumberFormat('es-ES', { maximumSignificantDigits: 1 })
+        .format(importe / (completos.length * GASTO_ESTADO_ANUAL) * 100);
+
+    return `Unos ${cantidad} por habitante al año, `
+         + `el ${pct} % del gasto del Estado`;
+}
+
+
 // ─────────────────────────────────────────────────────────────
 // FUNCIÓN PRINCIPAL: cargarDatos
 // Hace una única petición a /estadisticas/ y con esa respuesta
@@ -187,7 +301,7 @@ async function cargarDatos() {
  * mostrarMetricas(datos)
  * Rellena las tres tarjetas verdes con los totales globales.
  *
- * Tarjeta 1 → Registros totales      (datos.total_registros)
+ * Tarjeta 1 → Solicitudes presentadas (datos.total_registros)
  * Tarjeta 2 → Importe concedido      (datos.importe_global)
  * Tarjeta 3 → Entidades únicas       (datos.entidades_unicas — pendiente backend)
  *
@@ -197,13 +311,58 @@ function mostrarMetricas(datos) {
     // Ocultamos el spinner de carga
     document.getElementById('metricas-carga').style.display = 'none';
 
-    // Tarjeta 1: Registros totales
+    // Tarjeta 1: solicitudes presentadas (una fila por solicitud)
     document.getElementById('total-solicitudes').textContent =
         formatearNumero(datos.total_registros);
 
-    // Tarjeta 2: Importe total concedido
+    // Desglose por línea de ayuda. Aquí SÍ vale sumar `por_anio`, al revés que
+    // en la tarjeta de entidades: se cuentan solicitudes, no entidades, y que
+    // una entidad repita año no estorba — son solicitudes distintas.
+    const porAnioSol = datos.por_anio || [];
+    const sumaTipo = tipo => porAnioSol
+        .filter(d => d.tipo === tipo)
+        .reduce((total, d) => total + (d.total || 0), 0);
+    const solEpa  = sumaTipo('epa');
+    const solEell = sumaTipo('eell');
+
+    const desgloseSol = document.getElementById('solicitudes-desglose');
+    if (desgloseSol && solEpa && solEell) {
+        desgloseSol.textContent = `${formatearNumero(solEpa)} de protectoras y `
+                                + `${formatearNumero(solEell)} de entidades locales`;
+    }
+
+    // Cuántas de esas solicitudes acabaron en dinero. Es el dato que da sentido
+    // al número grande: siete mil y pico solicitudes no dicen nada hasta que se
+    // sabe cuántas llegan a algo.
+    //
+    // EL PERIODO NO ES ADORNO. Sin «desde 2021», quien divida 2659 entre 7538
+    // se lleva un 35 % y lo lee como la tasa de hoy. No lo es: en los primeros
+    // años las protectoras cobraban casi todas porque no había corte por
+    // presupuesto —empieza en 2024—, y eso tira la media hacia arriba. Las
+    // tasas de hoy, 53 % y 3,2 %, están en la tarjeta de los roscos, que dice
+    // «en la última convocatoria resuelta».
+    //
+    // El año sale de los datos: el día que entre una convocatoria anterior,
+    // la frase se corrige sola.
+    const refSol = document.getElementById('solicitudes-referencia');
+    const aniosSol = aniosDe(porAnioSol);
+    if (refSol && datos.total_concedidas && aniosSol.length) {
+        refSol.textContent = `${formatearNumero(datos.total_concedidas)} `
+                           + `acabaron en concesión desde ${aniosSol[0]}`;
+        refSol.hidden = false;
+    }
+
+    // Tarjeta 2: Importe total concedido, con su referencia de escala debajo.
     document.getElementById('importe-total').textContent =
         formatearImporte(datos.importe_global);
+
+    const refImporte = document.getElementById('importe-por-habitante');
+    if (refImporte) {
+        const texto = referenciaDeEscala(datos.por_anio);
+        refImporte.textContent = texto;
+        // `hidden` y no un style en línea: los estilos viven en styles.css.
+        refImporte.hidden = !texto;
+    }
 
     // Tarjeta 3: Entidades únicas
     // El campo 'entidades_unicas' está disponible en GET /estadisticas/
@@ -213,126 +372,76 @@ function mostrarMetricas(datos) {
             ? formatearNumero(datos.entidades_unicas)
             : '—';
 
+    // Desglose por tipo de entidad, debajo del número.
+    //
+    // No se puede sacar de `por_anio`: ahí una entidad que haya pedido tres
+    // años seguidos aparece tres veces, y lo que cuenta la tarjeta es cuántas
+    // distintas han pasado por aquí. Lo manda el backend ya resuelto.
+    //
+    // Si faltan los dos campos se deja el texto de respaldo del HTML, que no
+    // lleva cifras: una tarjeta que se queda sin dato no debe inventarse uno.
+    const desglose = document.getElementById('entidades-desglose');
+    const nEpa  = datos.entidades_unicas_epa;
+    const nEell = datos.entidades_unicas_eell;
+    if (desglose && nEpa && nEell) {
+        desglose.textContent = `${formatearNumero(nEpa)} protectoras y `
+                             + `${formatearNumero(nEell)} entidades locales`;
+    }
+
+    // Cuántas han llegado a cobrar. Es el dato que faltaba para leer el
+    // número grande: «entidades solicitantes» se entiende sin esfuerzo como
+    // «entidades que reciben», y son menos de la mitad.
+    //
+    // No se calcula aquí una proporción a propósito: 1.263 sobre 3.361 es el
+    // 37,6 %, que no es «una de cada tres» ni «dos de cada cinco». Puestas las
+    // dos cifras, el lector compara sin que la página redondee por él.
+    const refEntidades = document.getElementById('entidades-referencia');
+    const nConAyuda = datos.entidades_con_ayuda;
+    if (refEntidades && nConAyuda) {
+        refEntidades.textContent =
+            `${formatearNumero(nConAyuda)} han recibido ayuda alguna vez`;
+        refEntidades.hidden = false;
+    }
+
+
     // Mostramos las tarjetas (estaban en display:none)
     document.getElementById('card-total').style.display     = '';
     document.getElementById('card-importe').style.display   = '';
     document.getElementById('card-entidades').style.display = '';
 
-    // Badges de tendencia año-sobre-año (no toca el backend)
-    mostrarTendencias(datos);
 }
 
 
-// ─────────────────────────────────────────────────────────────
-// BADGES DE TENDENCIA AÑO-SOBRE-AÑO (Task 2.3)
-// ─────────────────────────────────────────────────────────────
+/* AQUÍ VIVIERON LOS BADGES DE TENDENCIA DE LA PORTADA
 
-/**
- * mostrarTendencias(datos)
- * Calcula la variación % entre el último año y el penúltimo disponibles
- * en datos.por_anio y actualiza los badges de los KPIs "Registros totales"
- * e "Importe Concedido".
- *
- * No toca el backend: todos los cálculos se hacen sobre los datos que
- * ya devuelve GET /estadisticas/.
- *
- * ¿Por qué solo esos dos KPIs?
- *   · Registros totales → suma d.total de todos los tipos por año.
- *   · Importe Concedido → suma d.importe_total de todos los tipos por año.
- *   · Entidades únicas → es un escalar global (datos.entidades_unicas),
- *     sin desglose anual en el schema; no se puede calcular tendencia.
- *
- * @param {Object} datos - Objeto completo de /estadisticas/
- */
-function mostrarTendencias(datos) {
-    const porAnio = datos.por_anio || [];
-    if (!porAnio.length) return;
+   Dos pastillas bajo los KPIs con la variación respecto al año anterior:
+   «↓ 13,2 % vs 2025 (solo EELL)» en registros y otra igual en el importe. Se
+   retiraron las dos, y conviene saber por qué antes de volver a ponerlas.
 
-    // Obtener años únicos ordenados ascendentemente
-    const anios = [...new Set(porAnio.map(d => d.anio))].sort((a, b) => a - b);
-    if (anios.length < 2) return;   // Necesitamos al menos 2 años para comparar
+   El problema no era el cálculo —llegó a estar bien afinado: comparaba solo
+   los tipos de convocatoria presentes en ambos años, avisaba con una coletilla
+   cuando la comparación era parcial y trataba aparte el 0 % para que no saliera
+   en verde con flecha de subida—. El problema es que la cifra no significa lo
+   que el lector entiende:
 
-    const anioActual   = anios[anios.length - 1];
-    const anioAnterior = anios[anios.length - 2];
+   · El importe de un año lo marca el crédito de la convocatoria, no la
+     demanda. Que baje no dice nada sobre las ayudas.
+   · Los registros de un año dependen de cuándo se resuelve cada línea. Y
+     mientras falte por resolver una de las dos, la comparación es entre una
+     línea y dos —de ahí la coletilla «(solo EELL)», que era la propia pastilla
+     admitiendo que no comparaba lo mismo—.
 
-    // Las dos líneas no se resuelven a la vez, así que el último año puede
-    // tener solo una. Comparar entonces el total del año contra el total del
-    // anterior es comparar una línea contra dos: al cargar EELL 2026 el badge
-    // marcaba «↓ 47 % vs 2025», que se lee como un recorte de las ayudas
-    // cuando lo único que pasa es que la convocatoria de protectoras todavía
-    // no estaba resuelta.
-    //
-    // Se comparan solo los tipos presentes en AMBOS años, y si eso deja fuera
-    // alguno se dice en el propio badge. Es preferible un dato con coletilla a
-    // un porcentaje limpio que induce a error en la portada.
-    const tiposDe = anio => new Set(porAnio.filter(d => d.anio === anio).map(d => d.tipo));
-    const tiposActual   = tiposDe(anioActual);
-    const tiposAnterior = tiposDe(anioAnterior);
-    const comunes = [...tiposActual].filter(t => tiposAnterior.has(t));
-    if (!comunes.length) return;
+   Encima era el único elemento rojo de la portada, de modo que lo primero que
+   transmitía la página era una alarma por algo que no es un hallazgo.
 
-    const ETIQUETA = { epa: 'EPA', eell: 'EELL' };
-    const parcial = comunes.length < tiposActual.size || comunes.length < tiposAnterior.size;
-    const nota = parcial
-        ? ` (solo ${comunes.map(t => ETIQUETA[t] || t.toUpperCase()).join(' y ')})`
-        : '';
+   Lo que sí tiene sentido está debajo, en «Convocatorias y resoluciones» y en
+   las gráficas por año, donde cada año se ve con lo que tiene.
 
-    // Suma de un campo numérico para los tipos comparables de un año dado
-    const sumar = (anio, campo) =>
-        porAnio
-            .filter(d => d.anio === anio && comunes.includes(d.tipo))
-            .reduce((suma, d) => suma + (d[campo] || 0), 0);
+   La maquinaria no se ha perdido: `estadisticas-epas.js` conserva la suya para
+   la tasa de concesión, que sí es comparable de un año a otro. Aquí se borra en
+   vez de dejarla apagada porque una función que no usa nadie se acaba usando
+   mal. */
 
-    mostrarTendencia(
-        'tendencia-registros',
-        sumar(anioActual,   'total'),
-        sumar(anioAnterior, 'total'),
-        anioAnterior,
-        nota
-    );
-
-    mostrarTendencia(
-        'tendencia-importe',
-        sumar(anioActual,   'importe_total'),
-        sumar(anioAnterior, 'importe_total'),
-        anioAnterior,
-        nota
-    );
-}
-
-/**
- * mostrarTendencia(id, actual, anterior, anioAnterior)
- * Rellena un badge <span> con la variación % y aplica la clase
- * de color correcta (verde sube, rojo baja).
- *
- * @param {string} id           - ID del <span> en el HTML.
- * @param {number} actual       - Valor del año más reciente.
- * @param {number} anterior     - Valor del año de comparación.
- * @param {number} anioAnterior - Año de comparación (para el texto del badge).
- * @param {string} [nota]       - Coletilla cuando la comparación no cubre
- *                                todas las líneas, p. ej. " (solo EELL)".
- */
-function mostrarTendencia(id, actual, anterior, anioAnterior, nota = '') {
-    const el = document.getElementById(id);
-    if (!el || !anterior) return;
-
-    const pct = ((actual - anterior) / anterior) * 100;
-
-    // El caso «igual» se trata aparte: con `pct >= 0` un 0,0 % salía como
-    // subida y en verde. No es una hipótesis, pasa — el crédito de las
-    // entidades locales fue idéntico en 2025 y 2026.
-    if (Math.abs(pct) < 0.05) {
-        el.className   = 'tendencia-badge tendencia-badge--igual';
-        el.textContent = `= sin variación vs ${anioAnterior}${nota}`;
-        el.style.display = 'inline-flex';
-        return;
-    }
-
-    const sube = pct > 0;
-    el.className   = `tendencia-badge ${sube ? 'tendencia-badge--sube' : 'tendencia-badge--baja'}`;
-    el.textContent = `${sube ? '↑' : '↓'} ${Math.abs(pct).toFixed(1)} % vs ${anioAnterior}${nota}`;
-    el.style.display = 'inline-flex';
-}
 
 
 // ─────────────────────────────────────────────────────────────
@@ -365,8 +474,8 @@ function mostrarErrores() {
 /**
  * configurarDescarga(instanciaChart, btnId, nombreArchivo)
  * Muestra el botón de descarga de una tarjeta de gráfico y le
- * añade el listener que llama a chart.toBase64Image() (Chart.js 4.x)
- * para generar un PNG y descargarlo mediante un <a> temporal.
+ * añade el listener que fotografía la TARJETA entera con html2canvas
+ * (ver captura-png.js) y la descarga.
  *
  * @param {Chart}  instanciaChart  - Instancia de Chart.js ya creada.
  * @param {string} btnId           - ID del <button> en el HTML.
@@ -376,12 +485,25 @@ function configurarDescarga(instanciaChart, btnId, nombreArchivo) {
     const btn = document.getElementById(btnId);
     if (!btn) return;
     btn.style.display = 'inline-flex';
-    btn.addEventListener('click', () => {
-        const url = instanciaChart.toBase64Image('image/png', 1);
-        const a   = document.createElement('a');
-        a.href     = url;
-        a.download = nombreArchivo;
-        a.click();
+    btn.addEventListener('click', async () => {
+        // Se fotografía la TARJETA, no el lienzo. `toBase64Image()` exportaba
+        // solo el gráfico: un rosco de colores sin título, sin leyenda y sin
+        // la nota que dice de qué convocatoria es. Y una imagen se reenvía
+        // justo fuera de la página que la explicaba.
+        const tarjeta = instanciaChart.canvas.closest('.card-grafico');
+        if (!tarjeta || typeof window.descargarTarjetaPng !== 'function') return;
+
+        const texto = btn.textContent;
+        btn.disabled = true;
+        btn.textContent = '…';
+        try {
+            await window.descargarTarjetaPng(tarjeta, nombreArchivo);
+        } catch (err) {
+            console.error('No se pudo generar la imagen:', err);
+        } finally {
+            btn.disabled = false;
+            btn.textContent = texto;
+        }
     });
 }
 
@@ -409,9 +531,6 @@ function formatearMillones(n) {
    de recuentos usan ahora `formatearNumero`, que no redondea. */
 
 
-// ─────────────────────────────────────────────────────────────
-// AÑOS INCOMPLETOS
-// ─────────────────────────────────────────────────────────────
 /**
  * aniosIncompletos(porAnio)
  * Años a los que les falta alguna convocatoria que el año anterior sí tenía.
@@ -611,8 +730,10 @@ function crearGraficoDonut(datos) {
         const fila = ultimaDe(tipo);
         if (!fila) return null;
 
+        // Frase entera y no el año pelado: ahora el rótulo va solo encima del
+        // rosco, sin el título «Protectoras (EPA)» al lado que le daba contexto.
         const etAnio = document.getElementById(anioId);
-        if (etAnio) etAnio.textContent = fila.anio;
+        if (etAnio) etAnio.textContent = `Convocatoria de ${fila.anio}`;
 
         const datosRosco = [fila.concedidas, fila.no_beneficiarias,
                             fila.excluidas, fila.desistidas];
@@ -658,21 +779,30 @@ function crearGraficoDonut(datos) {
         });
     };
 
+    // Las dos líneas comparten tarjeta otra vez, así que las conclusiones
+    // vuelven a ser una sola: con los dos roscos a la vista, el texto puede
+    // compararlos, que es justo lo que explica cada uno. Las descargas SÍ son
+    // dos, porque son dos gráficos distintos.
     pintar('home-grafico-donut-eell', 'eell', 'donut-eell-anio');
-    // El botón de descarga PNG cuelga de una sola instancia; se le da la de
-    // protectoras, que es la primera de las dos.
-    const instancia = pintar('home-grafico-donut', 'epa', 'donut-epa-anio');
-    if (!instancia) return;
-    configurarDescarga(instancia, 'btn-dl-donut', 'distribucion-estados.png');
-    configurarModal(instancia, 'Distribución por estado', `
+    const instEpa  = pintar('home-grafico-donut', 'epa', 'donut-epa-anio');
+
+    if (!instEpa) return;
+    // Un solo botón: lo que se descarga es la tarjeta entera, con los dos
+    // roscos, la leyenda y las notas. Dos botones bajarían la misma imagen.
+    configurarDescarga(instEpa, 'btn-dl-roscos', 'distribucion-y-tasa-de-concesion.png');
+
+    // El botón de conclusiones lo cuelga `configurarModal` de la tarjeta
+    // entera, así que solo puede llamarse UNA vez o salen dos botones iguales.
+    configurarModal(instEpa, 'Distribución por estado y tasa de concesión', `
 <p>Cada rosco es la <strong>última convocatoria resuelta</strong> de su línea, no la suma de todos los años. Acumulando se mezclan regímenes distintos: en protectoras, hasta 2023 no había corte por presupuesto —cobraban todas las que cumplían— y el corte no empieza hasta 2024, así que las primeras convocatorias compensan a las últimas y esconden el cambio.</p>
 <p>Los dos repartos son casi opuestos. En las <strong>protectoras</strong> el trozo verde sigue siendo el mayor, pero ya solo algo más de la mitad, y un tercio del rosco son entidades que cumplían y se quedaron sin dinero. En las <strong>entidades locales</strong> el trozo grande es directamente el naranja: ayuntamientos con puntuación válida que quedan fuera porque el crédito se agota antes de llegar a ellos.</p>
-<p>Juntarlos en un solo rosco daba un reparto intermedio que no le pasa a ninguna de las dos líneas. La evolución año a año está en la gráfica de arriba.</p>
+<p>El porcentaje que hay junto a cada rosco es ese mismo trozo verde dicho en números. La distancia entre los dos es la razón de que las líneas no se promedien nunca: un único dato conjunto no le pasa a ninguna de las dos, y la evolución año a año está en la gráfica de arriba.</p>
 <p>Esto refleja que la demanda real de recursos para protección animal es estructuralmente muy superior a los fondos disponibles cada año.</p>
 <p>La gráfica también muestra otro problema importante: una parte de las solicitudes queda excluida o desistida por cuestiones burocráticas, documentación o plazos. Muchas protectoras y pequeños ayuntamientos funcionan con voluntariado, escasos recursos administrativos y una carga de trabajo enorme, por lo que afrontar procedimientos complejos y cambiantes resulta especialmente difícil.</p>
 <p>Aunque desde la administración se ofrecen charlas y apoyo técnico —algo positivo y necesario—, los requisitos y criterios suelen modificarse con frecuencia y no siempre simplifican el proceso.</p>
 <p>En la práctica, la protección animal sigue dependiendo en gran medida del esfuerzo económico y humano de asociaciones, ayuntamientos y voluntariado que sostienen servicios de interés público con recursos muy limitados.</p>
 `);
+
 }
 
 
@@ -798,7 +928,6 @@ function mostrarTasaExito(datos) {
     // locales a «3 %» se come justo la parte que impresiona.
     const fmt = (p) => (p < 10 ? p.toFixed(1).replace('.', ',') : Math.round(p)) + ' %';
 
-    let notaAnios = [];
     [['epa', 'tasa-epa'], ['eell', 'tasa-eell']].forEach(([tipo, prefijo]) => {
         const elExito   = document.getElementById(`${prefijo}-exito`);
         const elFracaso = document.getElementById(`${prefijo}-fracaso`);
@@ -815,14 +944,17 @@ function mostrarTasaExito(datos) {
         elExito.textContent = fmt(pct);
         if (elFracaso) elFracaso.textContent = fmt(100 - pct);
         if (elAnio) elAnio.textContent = `convocatoria de ${fila.anio}`;
-        notaAnios.push(`${ETIQUETA_TIPO[tipo] || tipo}: ${formatearNumero(fila.concedidas)} de ${formatearNumero(fila.total)}`);
-    });
 
-    const pie = document.getElementById('tasa-kpi-pie');
-    if (pie) {
-        pie.textContent = `${notaAnios.join(' · ')}. «No concedidas» incluye las que `
-                        + 'se quedaron sin presupuesto, las excluidas y las desistidas.';
-    }
+        // Una nota por tarjeta. Antes era una sola con las dos líneas separadas
+        // por un punto, porque las cuatro cifras compartían tarjeta.
+        const pie = document.getElementById(`${prefijo}-pie`);
+        if (pie) {
+            pie.textContent =
+                `${formatearNumero(fila.concedidas)} concedidas de `
+                + `${formatearNumero(fila.total)} solicitudes. «No concedidas» incluye `
+                + 'las que se quedaron sin presupuesto, las excluidas y las desistidas.';
+        }
+    });
 }
 
 

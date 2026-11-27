@@ -229,6 +229,31 @@ def get_estadisticas(response: Response, db: Session = Depends(get_db)):
 
     entidades_unicas = db.query(func.count(distinct(Solicitud.id_benef))).scalar()
 
+    # El mismo recuento repartido por tipo de entidad, para la portada.
+    #
+    # Se cuenta por `tipo_benef` y no por el tipo de convocatoria porque es la
+    # entidad lo que se quiere contar, no la convocatoria a la que fue. Y se
+    # consulta aparte en vez de deducirlo de `por_anio`: ahí una entidad que
+    # haya pedido tres años seguidos aparece tres veces, y lo que se busca es
+    # cuántas distintas han pasado por aquí, sin importar el año.
+    por_tipo = dict(
+        db.query(Beneficiario.tipo_benef, func.count(distinct(Solicitud.id_benef)))
+          .join(Solicitud, Solicitud.id_benef == Beneficiario.id_benef)
+          .group_by(Beneficiario.tipo_benef)
+          .all()
+    )
+    entidades_unicas_epa  = por_tipo.get("asociacion", 0)
+    entidades_unicas_eell = por_tipo.get("entidad_local", 0)
+
+    # Las que han cobrado alguna vez, en cualquier año. La diferencia con el
+    # total no es un matiz: han pedido 3.361 y han cobrado 1.263, así que una
+    # portada que no lo diga triplica el alcance real de estas ayudas.
+    entidades_con_ayuda = (
+        db.query(func.count(distinct(Solicitud.id_benef)))
+          .filter(Solicitud.estado == "concedida")
+          .scalar()
+    )
+
     # ── Umbrales de puntuación (corte de concesión por año) ──
     # "Hubo corte" cuando existen no_beneficiarias: entidades admitidas que se
     # quedaron sin subvención por puntuación (presupuesto agotado). Si no las
@@ -285,6 +310,9 @@ def get_estadisticas(response: Response, db: Session = Depends(get_db)):
         total_concedidas = sum(f.concedidas for f in filas),
         importe_global   = sum(float(f.importe_total) for f in filas),
         entidades_unicas = entidades_unicas,
+        entidades_unicas_epa  = entidades_unicas_epa,
+        entidades_unicas_eell = entidades_unicas_eell,
+        entidades_con_ayuda   = entidades_con_ayuda,
         umbrales         = umbrales,
     )
 

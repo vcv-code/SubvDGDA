@@ -122,6 +122,16 @@ class EstadisticasOut(BaseModel):
     total_concedidas: int
     importe_global:   float
     entidades_unicas: int
+    # El mismo recuento, repartido por línea de ayuda. No se puede deducir de
+    # `por_anio` sumando: una entidad que haya pedido tres años seguidos cuenta
+    # tres veces ahí y una sola aquí. Por defecto 0 para que una respuesta
+    # antigua en caché no rompa al cliente.
+    entidades_unicas_epa:  int = 0
+    entidades_unicas_eell: int = 0
+    # Cuántas de esas entidades han llegado a cobrar alguna vez, en cualquier
+    # año. No es un subconjunto deducible de lo anterior: una entidad puede
+    # haber pedido cinco veces y haber cobrado una.
+    entidades_con_ayuda:   int = 0
     umbrales:         list[UmbralAnio] = []
 
 

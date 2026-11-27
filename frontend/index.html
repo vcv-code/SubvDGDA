@@ -277,26 +277,83 @@
                         Esto evita que aparezcan vacías durante la carga.
                     -->
                     <div class="card-metrica-verde" id="card-total" style="display:none;">
-                        <span class="card-metrica-verde__label">Registros totales</span>
+                        <span class="card-metrica-verde__label">Solicitudes presentadas</span>
                         <span class="card-metrica-verde__numero" id="total-solicitudes">—</span>
-                        <span class="card-metrica-verde__subtitulo">Convocatorias y concesiones (EPA + EELL)</span>
-                        <span class="tendencia-badge" id="tendencia-registros"
-                              style="display:none;" aria-live="polite"></span>
-                    </div>
+                        <!--
+                            Decía «Convocatorias y concesiones (EPA + EELL)» y era falso:
+                            el número es el total de SOLICITUDES. Convocatorias hay 10 y
+                            concesiones 2.659, no 7.538. No deshacer esto sin mirar qué
+                            cuenta `total_registros` en el backend: suma `por_anio[].total`,
+                            que es una fila por solicitud.
 
-                    <div class="card-metrica-verde" id="card-importe" style="display:none;">
-                        <span class="card-metrica-verde__label">Importe concedido (EPA + EELL)</span>
-                        <span class="card-metrica-verde__numero" id="importe-total">—</span>
-                        <span class="card-metrica-verde__subtitulo">Suma de todos los años disponibles</span>
-                        <span class="tendencia-badge" id="tendencia-importe"
-                              style="display:none;" aria-live="polite"></span>
+                            El desglose lo escribe home.js sumando `por_anio` por tipo —
+                            aquí sí vale sumar, porque se cuentan solicitudes y no
+                            entidades: que una repita año no estorba, son solicitudes
+                            distintas. El texto de respaldo no lleva cifras y conserva las
+                            siglas, para que si la API falla al menos se sepa qué son las
+                            dos líneas.
+                        -->
+                        <span class="card-metrica-verde__subtitulo" id="solicitudes-desglose">De protectoras (EPA) y entidades locales (EELL)</span>
+                        <span class="card-metrica-verde__referencia" id="solicitudes-referencia" hidden></span>
+                        <!--
+                            Aquí estaba el badge «↓ 13,2 % vs 2025 (solo EELL)». Se
+                            retiró junto con el del importe, y por lo mismo: medía
+                            algo que no significa lo que parece. Ver home.js.
+                        -->
                     </div>
 
                     <div class="card-metrica-verde" id="card-entidades" style="display:none;">
-                        <span class="card-metrica-verde__label">Entidades únicas</span>
+                        <!--
+                            «Entidades únicas» no decía si eran las que piden o las que
+                            cobran, y la diferencia es enorme: han solicitado 3.361 y han
+                            recibido ayuda alguna vez 1.263. El recuento es de las que
+                            SOLICITAN (`COUNT(DISTINCT id_benef)` sobre `solicitudes`,
+                            sin filtrar por estado), y la etiqueta lo dice ahora.
+                        -->
+                        <span class="card-metrica-verde__label">Entidades solicitantes</span>
                         <span class="card-metrica-verde__numero" id="total-entidades">—</span>
-                        <span class="card-metrica-verde__subtitulo">Protectoras y administraciones solicitantes</span>
+                        <!--
+                            El desglose lo escribe home.js. El texto de aquí es el de
+                            respaldo si la API no trae el reparto, y por eso no lleva
+                            ninguna cifra: si no se ha calculado, no se afirma.
+                        -->
+                        <span class="card-metrica-verde__subtitulo" id="entidades-desglose">Protectoras y administraciones solicitantes</span>
                         <span class="card-metrica-verde__subtitulo">sin duplicados entre años</span>
+                        <!--
+                            Tercera línea, en el mismo estilo de referencia que la
+                            tarjeta del importe: cuántas de esas entidades han llegado a
+                            cobrar. La escribe home.js.
+
+                            OJO con lo que aquí NO va: se probó un término de
+                            comparación («España tiene más de 8.000 municipios») y se
+                            retiró porque no hay UN denominador. Antes de volver a
+                            ponerlo, leer el comentario largo de home.js.
+                        -->
+                        <span class="card-metrica-verde__referencia" id="entidades-referencia" hidden></span>
+                    </div>
+
+                    <div class="card-metrica-verde" id="card-importe" style="display:none;">
+                        <span class="card-metrica-verde__label">Importe total concedido</span>
+                        <span class="card-metrica-verde__numero" id="importe-total">—</span>
+                        <span class="card-metrica-verde__subtitulo">EELL + EPAs</span>
+                        <!--
+                            Referencia de escala. Un importe de ocho cifras puesto solo se
+                            lee como un dineral, y es justo la lectura contraria a la que
+                            permiten los datos: repartido entre quienes lo financian son
+                            céntimos, y dentro de lo que gasta el Estado no llega a una
+                            diezmilésima. El texto lo calcula home.js (referenciaDeEscala),
+                            así que no hay ninguna cifra escrita aquí a mano. OJO: las dos
+                            cifras son ANUALES y el número grande de arriba es el total del
+                            periodo. No se divide una por otra a ojo.
+                        -->
+                        <span class="card-metrica-verde__referencia" id="importe-por-habitante" hidden></span>
+                        <!--
+                            Esta tarjeta no lleva badge de tendencia, a diferencia de la de
+                            registros. El importe de un año depende del crédito de la
+                            convocatoria, no de la demanda, y mientras falte por resolver
+                            una de las dos líneas la variación compara cosas distintas.
+                            La referencia de escala de aquí arriba dice más y no caduca.
+                        -->
                     </div>
 
                 </div>
@@ -486,118 +543,126 @@
 
                 </div>
 
-                <!-- Fila 2: rosco distribución + tasa de éxito -->
-                <div class="grid-2">
+                <!--
+                    Fila 2: UNA tarjeta con las dos líneas separadas por una raya.
 
-                    <div class="card-grafico">
-                        <div class="card-grafico__cabecera">
-                            <div>
-                                <h3 class="card-grafico__titulo">Distribución por estado</h3>
-                                <p class="card-grafico__subtitulo">Qué pasa con cada solicitud en la última convocatoria resuelta</p>
-                            </div>
-                            <button class="btn-descargar-png" id="btn-dl-donut"
-                                    style="display:none;"
-                                    aria-label="Descargar gráfico de distribución como PNG">
-                                ↓ PNG
-                            </button>
+                    Ha pasado por tres formas y conviene saber por qué acabó así.
+                    Primero eran dos tarjetas por MÉTRICA —una con los dos roscos y
+                    otra con las cuatro cifras— y para entender a las protectoras
+                    había que cruzar de una a otra acordándose del número. Luego, dos
+                    tarjetas por LÍNEA, que se leían bien pero repetían la leyenda de
+                    los cuatro estados entera, dos veces, cuando es idéntica.
+
+                    Ahora es una sola tarjeta partida por la mitad: cada lado es una
+                    línea completa —rótulo, año, rosco, sus dos porcentajes, sus
+                    cifras absolutas y su enlace— y lo que de verdad es común va una
+                    sola vez abajo: la leyenda y las conclusiones.
+
+                    Lo que no cambia nunca: las dos líneas no se mezclan en un rosco
+                    ni en un porcentaje único. Las protectoras son mayoría de
+                    registros y conceden en torno a la mitad; los ayuntamientos, el
+                    3 %. Promediar eso da un dato que no le pasa a ninguna.
+                -->
+                <div class="card-grafico">
+                    <!--
+                        Un solo botón de descarga, aunque haya dos roscos: lo que se
+                        fotografía es la TARJETA entera, así que dos botones bajarían
+                        exactamente la misma imagen. Y la tarjeta entera es justo lo
+                        que hace falta: un rosco suelto, sin título ni leyenda, no se
+                        entiende fuera de la página.
+                    -->
+                    <div class="card-grafico__cabecera">
+                        <div>
+                            <h3 class="card-grafico__titulo">Distribución por estado y tasa de concesión</h3>
+                            <p class="card-grafico__subtitulo">Qué pasa con cada solicitud en la última convocatoria resuelta de cada línea</p>
                         </div>
-                        <!-- Dos roscos y no uno. Juntos, las protectoras —que son
-                             mayoría de registros y casi todas concedidas— teñían
-                             de verde el conjunto y tapaban que en los ayuntamientos
-                             el trozo grande es el naranja de quien se queda sin
-                             presupuesto. Son dos repartos casi opuestos y mezclarlos
-                             no describía ninguno. -->
-                        <div class="donut-par">
-                            <figure class="donut-par__item">
-                                <figcaption class="donut-par__titulo">Protectoras (EPA) <span class="donut-par__anio" id="donut-epa-anio"></span></figcaption>
-                                <div class="chart-container chart-container--donut">
+                        <button class="btn-descargar-png" id="btn-dl-roscos"
+                                style="display:none;"
+                                aria-label="Descargar como PNG la tarjeta de distribución y tasa de concesión">
+                            ↓ PNG
+                        </button>
+                    </div>
+
+                    <div class="roscos-dos">
+                        <div class="roscos-dos__linea">
+                            <div class="roscos-dos__cabecera">
+                                <p class="roscos-dos__titulo">Protectoras (EPA)<span class="roscos-dos__anio" id="donut-epa-anio"></span></p>
+                            </div>
+
+                            <div class="rosco-tasa">
+                                <div class="chart-container chart-container--donut rosco-tasa__grafico">
                                     <canvas id="home-grafico-donut" role="img"
                                         aria-label="Gráfico de donut: distribución por estado de las solicitudes de protectoras"></canvas>
                                 </div>
-                            </figure>
-                            <figure class="donut-par__item">
-                                <figcaption class="donut-par__titulo">Entidades locales (EELL) <span class="donut-par__anio" id="donut-eell-anio"></span></figcaption>
-                                <div class="chart-container chart-container--donut">
-                                    <canvas id="home-grafico-donut-eell" role="img"
-                                        aria-label="Gráfico de donut: distribución por estado de las solicitudes de entidades locales"></canvas>
-                                </div>
-                            </figure>
-                        </div>
-                        <div class="leyenda-estados leyenda-estados--vertical" id="home-leyenda-donut">
-                            <div class="leyenda-item">
-                                <span class="leyenda-item__color" aria-hidden="true" style="background-color:#2E7D32;"></span>
-                                <span><strong>Concedida:</strong> obtienen la subvención</span>
-                            </div>
-                            <div class="leyenda-item">
-                                <span class="leyenda-item__color" aria-hidden="true" style="background-color:#D97706;"></span>
-                                <span><strong>No beneficiaria:</strong> puntuación válida, pero sin presupuesto suficiente</span>
-                            </div>
-                            <div class="leyenda-item">
-                                <span class="leyenda-item__color" aria-hidden="true" style="background-color:#C62828;"></span>
-                                <span><strong>Excluida:</strong> sin puntuación por problemas en la documentación</span>
-                            </div>
-                            <div class="leyenda-item">
-                                <span class="leyenda-item__color" aria-hidden="true" style="background-color:#6B7280;"></span>
-                                <span><strong>Desistida:</strong> no completaron el trámite en plazo</span>
-                            </div>
-                        </div>
-                    </div>
-
-                    <!-- KPI tasa de éxito / fracaso + enlace a estadísticas -->
-                    <div class="card-grafico card-grafico--col">
-                        <div>
-                            <h3 class="card-grafico__titulo">Tasa de concesión</h3>
-                            <p class="card-grafico__subtitulo">En la última convocatoria resuelta de cada tipo de entidad</p>
-                        </div>
-
-                        <!-- Separado por línea A PROPÓSITO. Juntarlas daba un 35 %
-                             global que no describe a ninguna de las dos: las
-                             protectoras rondan el 74 % de concesión y los
-                             ayuntamientos el 5 %. Promediar eso oculta justo lo
-                             que hay que ver. -->
-                        <div class="tasa-kpi-doble">
-                            <div class="tasa-kpi-linea">
-                                <p class="tasa-kpi-linea__titulo">Protectoras (EPA) <span class="tasa-kpi-linea__anio" id="tasa-epa-anio"></span></p>
-                                <div class="tasa-kpi-grid">
-                                    <div class="tasa-kpi-item">
+                                <div class="rosco-tasa__cifras">
+                                    <div class="rosco-tasa__item">
                                         <p class="card-grafico__numero card-grafico__numero--exito" id="tasa-epa-exito">—</p>
                                         <p class="card-grafico__nota">concedidas</p>
                                     </div>
-                                    <div class="tasa-kpi-item">
+                                    <div class="rosco-tasa__item">
                                         <p class="card-grafico__numero card-grafico__numero--fracaso" id="tasa-epa-fracaso">—</p>
                                         <p class="card-grafico__nota">no concedidas</p>
                                     </div>
                                 </div>
                             </div>
 
-                            <div class="tasa-kpi-linea">
-                                <p class="tasa-kpi-linea__titulo">Entidades locales (EELL) <span class="tasa-kpi-linea__anio" id="tasa-eell-anio"></span></p>
-                                <div class="tasa-kpi-grid">
-                                    <div class="tasa-kpi-item">
+                            <p class="card-grafico__nota card-grafico__nota--xs" id="tasa-epa-pie"></p>
+
+                            <a href="estadisticas-epas.html" class="link-estadistica">
+                                → Estadísticas EPAs
+                            </a>
+                        </div>
+
+                        <div class="roscos-dos__linea">
+                            <div class="roscos-dos__cabecera">
+                                <p class="roscos-dos__titulo">Entidades locales (EELL)<span class="roscos-dos__anio" id="donut-eell-anio"></span></p>
+                            </div>
+
+                            <div class="rosco-tasa">
+                                <div class="chart-container chart-container--donut rosco-tasa__grafico">
+                                    <canvas id="home-grafico-donut-eell" role="img"
+                                        aria-label="Gráfico de donut: distribución por estado de las solicitudes de entidades locales"></canvas>
+                                </div>
+                                <div class="rosco-tasa__cifras">
+                                    <div class="rosco-tasa__item">
                                         <p class="card-grafico__numero card-grafico__numero--exito" id="tasa-eell-exito">—</p>
                                         <p class="card-grafico__nota">concedidas</p>
                                     </div>
-                                    <div class="tasa-kpi-item">
+                                    <div class="rosco-tasa__item">
                                         <p class="card-grafico__numero card-grafico__numero--fracaso" id="tasa-eell-fracaso">—</p>
                                         <p class="card-grafico__nota">no concedidas</p>
                                     </div>
                                 </div>
                             </div>
 
-                            <p class="card-grafico__nota card-grafico__nota--xs" id="tasa-kpi-pie"></p>
-                        </div>
+                            <p class="card-grafico__nota card-grafico__nota--xs" id="tasa-eell-pie"></p>
 
-                        <div class="card-grafico__pie">
-                            <a href="estadisticas-epas.html" class="link-estadistica">
-                                → Estadísticas EPAs
-                            </a>
                             <a href="estadisticas-eell.html" class="link-estadistica">
                                 → Estadísticas EELL
                             </a>
                         </div>
                     </div>
 
-
+                    <!-- Una sola vez: es idéntica para las dos líneas. En pantalla
+                         ancha va a dos columnas; en móvil, a una. -->
+                    <div class="leyenda-estados leyenda-estados--vertical leyenda-estados--dos-columnas">
+                        <div class="leyenda-item">
+                            <span class="leyenda-item__color" aria-hidden="true" style="background-color:#2E7D32;"></span>
+                            <span><strong>Concedida:</strong> obtienen la subvención</span>
+                        </div>
+                        <div class="leyenda-item">
+                            <span class="leyenda-item__color" aria-hidden="true" style="background-color:#D97706;"></span>
+                            <span><strong>No beneficiaria:</strong> puntuación válida, pero sin presupuesto suficiente</span>
+                        </div>
+                        <div class="leyenda-item">
+                            <span class="leyenda-item__color" aria-hidden="true" style="background-color:#C62828;"></span>
+                            <span><strong>Excluida:</strong> sin puntuación por problemas en la documentación</span>
+                        </div>
+                        <div class="leyenda-item">
+                            <span class="leyenda-item__color" aria-hidden="true" style="background-color:#6B7280;"></span>
+                            <span><strong>Desistida:</strong> no completaron el trámite en plazo</span>
+                        </div>
+                    </div>
                 </div>
             </div>
         </section>
@@ -899,6 +964,7 @@
     <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js" integrity="sha384-e6nUZLBkQ86NJ6TVVKAeSaK8jWa3NhkYWZFomE39AvDbQWeie9PlQqM3pmYW5d1g" crossorigin="anonymous" defer onerror="this.onerror=null; var s=document.createElement('script'); s.src='/assets/vendor/chart.umd.min.js'; s.defer=true; document.head.appendChild(s);"></script>
     <script src="js/modal-grafica.js" defer></script>
     <script src="js/resumen-tabla.js" defer></script>
+    <script src="js/captura-png.js" defer></script>
     <script src="js/home.js" defer></script>
 
 </body>

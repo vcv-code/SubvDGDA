@@ -1200,6 +1200,23 @@ table tbody tr:hover {
     line-height: 1.4;
 }
 
+/*
+ * .card-metrica-verde__referencia
+ * Segunda línea bajo el subtítulo, para poner una cifra grande en escala
+ * («unos 34 céntimos por habitante»). Va en cursiva y no más pequeña que el
+ * subtítulo: 0.875rem es el suelo de tamaño del proyecto, y por debajo el
+ * texto deja de leerse cómodamente. Se distingue por el estilo, no por el
+ * cuerpo. Tampoco lleva opacidad: rebajar #616161 sobre blanco lo deja al
+ * borde del contraste mínimo de WCAG AA.
+ */
+.card-metrica-verde__referencia {
+    font-size: 0.875rem;
+    font-style: italic;
+    color: var(--color-gris-texto);
+    line-height: 1.4;
+    margin-top: 2px;
+}
+
 
 /* ============================================================
    15b. TARJETAS DE CONVOCATORIAS POR AÑO
@@ -2361,43 +2378,202 @@ canvas {
     height: 200px;
 }
 
+/* Variante alta, para las dos gráficas de la fila de exclusiones.
+   La de quién se queda fuera lleva ahora leyenda (tres series) y la de
+   familias de causas tiene diez barras horizontales con el nombre del
+   requisito al lado: en 280 px las etiquetas se pisan y la leyenda come
+   la mitad del dibujo. Van las dos con la misma altura porque comparten
+   fila: en un grid de dos columnas, subir solo una deja a la otra con un
+   hueco en blanco debajo. */
+.chart-container--alto {
+    height: 360px;
+}
+
 /* Los dos roscos, uno al lado del otro dentro de la misma tarjeta. En móvil
    se apilan, que de lado quedarían demasiado pequeños para distinguir los
    trozos finos (excluidas y desistidas son porciones muy estrechas). */
-.donut-par {
+
+/*
+ * .rosco-tasa — el rosco de una línea con sus dos porcentajes al lado.
+ *
+ * Antes había dos tarjetas: una con los dos roscos y otra con las cuatro
+ * cifras. Para entender a las protectoras había que cruzar de una a otra y
+ * acordarse del número. Ahora cada tarjeta es una línea de ayuda completa, y
+ * el rosco y su tasa se leen de un vistazo: son el mismo dato contado de dos
+ * maneras —el verde del rosco Y el porcentaje verde son lo mismo—, y puestos
+ * juntos se explican solos.
+ */
+.rosco-tasa {
     display: flex;
-    gap: var(--espacio-md);
-    align-items: flex-start;
+    align-items: center;
+    /* Centrado y con poco hueco: el rosco y sus cifras son el mismo dato y
+       tienen que leerse como un bloque. Con el rosco estirándose a todo lo
+       que sobraba, el donut quedaba centrado en su mitad y los números en la
+       otra punta, con un vacío en medio que los separaba visualmente. */
+    justify-content: center;
+    gap: var(--espacio-sm);
+    /* Aire bajo el rótulo de la línea: el rosco empieza en el borde de su
+       contenedor y sin esto queda pegado al texto de encima. */
+    margin-top: .5rem;
 }
 
-.donut-par__item {
-    flex: 1 1 0;
+.rosco-tasa__grafico {
+    /* Se queda lo que sobre. Antes pedía un 55 % fijo y entonces las cifras
+       tenían que caber en el 45 % restante: con `nowrap`, un «3,2 %» —más
+       ancho que un «53 %»— se salía por la derecha de la tarjeta. */
+    /* Hasta 230px y sin estirarse más: así el donut no se separa de sus
+       cifras. Puede encoger, que es lo que hace falta en pantallas estrechas. */
+    flex: 0 1 230px;
     min-width: 0;
+}
+
+/* En vertical y con el verde arriba: de arriba abajo se lee «de cada cien
+   solicitudes, estas consiguen y estas no». En horizontal los dos números
+   compiten y no se ve cuál es cuál sin leer la etiqueta. */
+.rosco-tasa__cifras {
+    /* Ocupa exactamente lo que miden sus números, ni más ni menos. */
+    flex: 0 0 auto;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    gap: var(--espacio-md);
+    min-width: 0;
+}
+
+/*
+ * Los dos porcentajes, dentro de su media tarjeta.
+ *
+ * Heredaban los 3.5rem de `.card-grafico__numero`, que venían de cuando
+ * ocupaban una tarjeta entera para ellos solos. En media columna «el 53 %» no
+ * cabía y se partía en dos líneas —el número arriba y el símbolo debajo—, lo
+ * que además estiraba la tarjeta a lo alto. El `nowrap` es tan importante como
+ * el tamaño: sin él vuelve a partirse en cuanto alguien toque el ancho.
+ */
+/* Aquí vivió `.tasa-kpi-item .card-grafico__numero { font-size: 5.5rem }`,
+   de cuando las cuatro cifras ocupaban una tarjeta entera. Se quedó sin
+   marcado al rehacer la fila, pero seguía en el fichero MÁS ABAJO que esta
+   regla y con la misma especificidad, así que ganaba: bajar aquí el tamaño no
+   hacía absolutamente nada y el síntoma era «no se nota», no un error.
+   Con ella se fueron `.donut-par*`, `.tasa-kpi-doble`, `.tasa-kpi-grid` y
+   `.tasa-kpi-linea__titulo`, huérfanas de la misma remodelación. */
+.rosco-tasa__item {
+    text-align: center;
+}
+
+.rosco-tasa__cifras .card-grafico__numero {
+    font-size: 2.2rem;
+    line-height: 1.15;
+    white-space: nowrap;
+}
+
+/*
+ * .roscos-dos — una tarjeta, dos líneas de ayuda separadas por una raya.
+ *
+ * La raya es un `border-left` en la segunda mitad y no un elemento aparte: así
+ * no hay nada que mantener alineado y en móvil se convierte sola en una línea
+ * horizontal, que es como debe separarlas cuando van apiladas.
+ */
+.roscos-dos {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: var(--espacio-lg);
+    margin-bottom: var(--espacio-md);
+}
+
+.roscos-dos__linea + .roscos-dos__linea {
+    border-left: 1px solid var(--color-gris-medio);
+    padding-left: var(--espacio-lg);
+}
+
+.roscos-dos__cabecera {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--espacio-sm);
+}
+
+.roscos-dos__titulo {
+    font-size: 0.95rem;
+    font-weight: 700;
+    color: var(--color-negro);
     margin: 0;
 }
 
-.donut-par__titulo {
-    text-align: center;
-    font-size: 0.875rem;
-    font-weight: 600;
-    color: var(--color-gris-texto);
-    margin-bottom: .25rem;
+@media (max-width: 760px) {
+    .roscos-dos {
+        grid-template-columns: 1fr;
+    }
+    .roscos-dos__linea + .roscos-dos__linea {
+        border-left: none;
+        border-top: 1px solid var(--color-gris-medio);
+        padding-left: 0;
+        padding-top: var(--espacio-lg);
+    }
 }
 
-/* El año de la convocatoria, junto al rótulo. Va en peso normal para que se
-   lea como una precisión y no como parte del nombre de la línea; sin él, el
-   rosco parece el total histórico y no lo es. */
-.donut-par__anio,
-.tasa-kpi-linea__anio {
+/*
+ * El año, a continuación del rótulo de la línea y en gris: es una precisión
+ * sobre de qué convocatoria hablan las cifras, no parte del nombre.
+ *
+ * El guion lo pone el CSS y no el JavaScript, con `:not(:empty)`: si el rosco
+ * no llega a pintarse el `<span>` se queda vacío y entonces no sale un guion
+ * suelto colgando del rótulo.
+ */
+.roscos-dos__anio {
     font-weight: 400;
     color: var(--color-gris-texto);
 }
 
+.roscos-dos__anio:not(:empty)::before {
+    content: "\2013\00a0";
+    margin-left: .35rem;
+}
+
+/* En móvil el rosco se queda sin ancho útil si comparte fila: las dos mitades
+   pasan a una sola columna y el rosco recupera su tamaño. */
 @media (max-width: 600px) {
-    .donut-par {
+    .rosco-tasa {
         flex-direction: column;
+        align-items: stretch;
+    }
+    .rosco-tasa__cifras {
+        flex-direction: row;
+        justify-content: space-around;
     }
 }
+
+
+
+
+/* Aquí estuvo `.modal-tabla__causa`, el motivo colgado bajo el badge de estado.
+   Se probó primero en la tabla de resultados (filas de alturas distintas) y
+   después en la ficha rápida del modal, donde pasó lo mismo: un motivo del
+   catálogo ocupa seis líneas en una columna de 25%. El motivo tiene ahora
+   columna propia en la ficha completa: ver `.celda-motivo`. */
+
+/* Aviso de las desistidas que la tabla de exclusiones no muestra. No es una
+   alerta de error: es una aclaración de alcance, así que va en el tono neutro
+   de las notas y no en rojo. */
+.aviso-desistidas {
+    margin: 0 0 var(--espacio-md);
+    padding: .6rem .85rem;
+    border-left: 3px solid var(--color-verde-btn);
+    background: var(--color-gris-claro);
+    font-size: 0.875rem;
+    line-height: 1.45;
+    color: var(--color-gris-texto);
+}
+
+.aviso-desistidas a {
+    color: var(--color-azul);
+    text-decoration: underline;
+}
+
+.aviso-desistidas a:hover,
+.aviso-desistidas a:focus-visible {
+    text-decoration: none;
+}
+
 
 /* En móvil estrecho los gráficos reducen altura para no dominar el viewport */
 @media (max-width: 480px) {
@@ -2421,6 +2597,23 @@ canvas {
     flex-direction: column;
     align-items: flex-start;
     justify-content: flex-start;
+}
+
+/*
+ * .leyenda-estados--dos-columnas — solo donde la leyenda es ancha y va sola.
+ *
+ * Cuatro estados en una columna dejaban media tarjeta vacía a la derecha. Va
+ * con `min-width` y no con `max-width` a propósito: el reparto en dos columnas
+ * es la excepción para pantallas anchas, y el móvil se queda con la columna
+ * única, que es donde cada texto necesita la línea entera.
+ */
+@media (min-width: 600px) {
+    .leyenda-estados--dos-columnas {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: var(--espacio-xs) var(--espacio-lg);
+        justify-content: start;
+    }
 }
 
 .leyenda-item {
@@ -3459,6 +3652,33 @@ canvas {
     flex-shrink: 0;
 }
 
+/* Segundo valor de la fila: el nº de ayuntamientos, junto al importe.
+   Va debajo y en gris para que la columna de la derecha siga leyéndose como
+   una sola —el importe manda, que es por lo que está ordenada la lista—. */
+.top5-lista__valor-doble {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 2px;
+    flex-shrink: 0;
+}
+
+.top5-lista__secundario {
+    font-size: 0.78rem;
+    font-weight: 600;
+    color: var(--color-gris-texto);
+    white-space: nowrap;
+}
+
+/* Nota corta bajo una gráfica o una lista, para el hallazgo que el dibujo
+   deja ver pero no dice. Más pegada que .nota-asterisco, que cierra bloque. */
+.nota-grafica {
+    margin: var(--espacio-sm) 0 0;
+    font-size: 0.85rem;
+    color: var(--color-gris-texto);
+    line-height: 1.5;
+}
+
 
 /* ------------------------------------------------------------
    Nota al pie con asterisco (KPI de recurrencia EELL, importe 2021 en
@@ -4113,8 +4333,13 @@ details[open] .admin-resueltas__summary::before { content: '▼ '; }
     display: inline-flex;
     justify-content: center;
     align-items: center;
+    /* `inline-flex` no basta: la tarjeta es un contenedor flex en columna y
+       sin esto el botón se estira de lado a lado, dejando la pregunta perdida
+       en medio de una pastilla vacía. */
+    align-self: center;
+    max-width: 100%;
     margin-top: auto;
-    padding: 0.45rem 0.95rem;
+    padding: 0.45rem 1.5rem;
     background: var(--color-fondo-verde);
     border: 1px solid var(--color-foco);
     border-radius: 20px;
@@ -4976,66 +5201,19 @@ details[open] .admin-resueltas__summary::before { content: '▼ '; }
 }
 
 /* Variante de card-grafico con layout flex columna */
-.card-grafico--col {
-    display: flex;
-    flex-direction: column;
-    justify-content: space-between;
-}
 
 /* Grid lado a lado para las dos tasas (éxito / fracaso) */
-.tasa-kpi-grid {
-    display: flex;
-    gap: 3rem;
-    justify-content: center;
-    align-items: center;
-    flex: 1;
-    padding: var(--espacio-md) 0;
-}
 
-.tasa-kpi-item {
-    text-align: center;
-}
 
-.tasa-kpi-item .card-grafico__numero {
-    font-size: 5.5rem;
-    line-height: 1;
-}
 
 /* Las dos líneas, una debajo de otra. Antes había un solo par de cifras con
    EPA y EELL mezcladas; al separarlas caben cuatro números en la misma tarjeta
    —sobraba sitio— y cada tasa dice algo cierto de su convocatoria. */
-.tasa-kpi-doble {
-    display: flex;
-    flex-direction: column;
-    gap: var(--espacio-md);
-    flex: 1;
-    justify-content: center;
-    padding: var(--espacio-sm) 0;
-}
 
-.tasa-kpi-linea__titulo {
-    margin: 0 0 .15rem;
-    text-align: center;
-    font-size: 0.875rem;
-    font-weight: 600;
-    color: var(--color-gris-texto);
-}
 
 /* Con cuatro cifras en la tarjeta, 5,5rem no cabe sin apretar. */
-.tasa-kpi-doble .tasa-kpi-grid {
-    padding: 0;
-    gap: 2.5rem;
-}
 
-.tasa-kpi-doble .tasa-kpi-item .card-grafico__numero {
-    font-size: 3.25rem;
-}
 
-@media (max-width: 600px) {
-    .tasa-kpi-doble .tasa-kpi-item .card-grafico__numero {
-        font-size: 2.5rem;
-    }
-}
 
 .card-grafico__numero--exito   { color: #2E7D32; }   /* = badge Concedida */
 .card-grafico__numero--fracaso { color: #C62828; }   /* = badge Excluida  */
@@ -5259,6 +5437,192 @@ details[open] .admin-resueltas__summary::before { content: '▼ '; }
 
 .modal-historico-tabla tbody tr:last-child td {
     border-bottom: none;
+}
+
+/*
+ * Anchos y alineado de la tabla del modal.
+ *
+ * Estaban en atributos `style` dentro de buscador.html, y de ahí no servían:
+ * la cabecera la escribe ahora modal-entidad.js, porque la columna de importe
+ * es condicional. La regla del proyecto es que los estilos vivan aquí, y esta
+ * vez además hacía falta: hay dos repartos distintos según haya columna de
+ * importe o no, y eso no se puede escribir en una plantilla de JavaScript sin
+ * volver a meter estilos en línea.
+ */
+.modal-historico-tabla .col-anio   { width: 10%; text-align: center; }
+.modal-historico-tabla .col-exp    { width: 30%; }
+.modal-historico-tabla .col-tipo   { width: 10%; text-align: center; }
+.modal-historico-tabla .col-estado { width: 25%; }
+.modal-historico-tabla .col-importe{ width: 25%; text-align: center; font-variant-numeric: tabular-nums; }
+
+/* Sin columna de importe sobra un cuarto de la tabla. Se lo lleva casi todo el
+   expediente, que es el dato largo; el estado solo tiene que caber un badge. */
+.modal-historico-tabla--sin-importe .col-exp    { width: 45%; }
+.modal-historico-tabla--sin-importe .col-estado { width: 35%; }
+
+/*
+ * .celda-motivo — el motivo de la exclusión en la ficha completa.
+ *
+ * Es texto de catalogo, largo y en prosa, metido entre columnas que son todas
+ * cortas. Sin un ancho máximo se queda en una sola línea y empuja al
+ * expediente fuera de la pantalla; sin `min-width` se estrecha hasta partir
+ * cada palabra en dos. El tamaño no baja de 0.875rem, que es el suelo del
+ * proyecto: antes esto vivía en letra pequeña debajo del estado.
+ */
+.celda-motivo {
+    max-width: 22rem;
+    min-width: 12rem;
+    font-size: 0.875rem;
+    color: var(--color-gris-texto);
+    line-height: 1.4;
+}
+
+/*
+ * Botonera de la ficha de entidad: volver y descargar la imagen.
+ *
+ * El margen superior estaba en un `style` del botón de volver; al añadirse un
+ * segundo botón tenía que repetirse, y repetir un estilo en línea es la forma
+ * de que acaben siendo distintos. `wrap` porque en móvil los dos no caben en
+ * una línea y el segundo se salía de la pantalla.
+ */
+.ficha-acciones {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--espacio-sm);
+    margin-top: 2rem;
+}
+
+/*
+ * Pie de la imagen descargable. No existe en la página: lo añade ficha-png.js
+ * a la copia que fotografía, porque una imagen se reenvía sin su página y sin
+ * esto nadie sabe de dónde salen los datos ni de cuándo son. Está definido
+ * aquí, y no en línea desde el JavaScript, por la misma razón que todo lo
+ * demás: los estilos viven en este fichero.
+ */
+/*
+ * MODO FOTO DE TARJETAS — mientras captura-png.js fotografía una tarjeta.
+ *
+ * Lo esencial es esconder los botones: un PNG con un «↓ PNG» y un «¿Qué
+ * conclusiones se sacan?» dibujados dentro es absurdo, y nadie lo mira dos
+ * veces porque la imagen sale bien de todo lo demás. El aire a los lados es
+ * para que el texto no quede pegado al borde del papel.
+ */
+.captura-png--en-foto {
+    padding: var(--espacio-md);
+}
+
+.captura-png--en-foto .btn-descargar-png,
+.captura-png--en-foto .card-grafico__trigger {
+    display: none !important;
+}
+
+/* Las bolitas de la leyenda quedaban por encima del texto. Es la misma causa
+   que en los badges de la ficha: html2canvas apoya la línea de texto más
+   abajo que el navegador, y un `align-items: center` que en pantalla cuadra,
+   en la foto no. Se baja la bolita en vez de subir el texto porque mover un
+   cuadrado de 12px es exacto y mover texto depende de la fuente. */
+.captura-png--en-foto .leyenda-item__color {
+    position: relative;
+    top: 3px;
+}
+
+/* En la foto hace falta más separación que en pantalla: html2canvas apoya el
+   texto más abajo, así que el rótulo baja y el rosco se le echa encima. */
+.captura-png--en-foto .rosco-tasa {
+    margin-top: 1.25rem;
+}
+
+/*
+ * MODO FOTO — reglas que solo valen mientras ficha-png.js está capturando.
+ *
+ * La clase se pone justo antes de medir y se quita siempre en el `finally`,
+ * así que no afecta a la página salvo durante ese instante. Todo lo que hay
+ * aquí existe porque html2canvas no dibuja igual que el navegador, y cada
+ * diferencia produce una imagen que sale **bien de todo lo demás**, que es lo
+ * que la hace peligrosa: nadie la mira dos veces.
+ */
+
+/* Las tablas hacen scroll horizontal cuando no caben, y una foto de algo con
+   scroll es una foto de la parte que se ve: faltaría la última columna. */
+.ficha-captura--en-foto .tabla-wrapper,
+.ficha-captura--en-foto .tabla-scroll {
+    overflow: visible;
+}
+
+/* LA CAUSA COMÚN DE TODO LO QUE SALE CORTADO POR ABAJO
+   html2canvas no coloca el texto donde lo pone el navegador: apoya la línea
+   base en el borde inferior de la caja de línea en vez de centrarla, así que
+   el texto baja aproximadamente lo que sobra de `line-height`. En una caja
+   justa eso corta las letras por debajo, y en un bloque de dos líneas empuja
+   la segunda fuera del papel.
+   El primer intento fue darle a los badges `height` y `line-height` iguales,
+   y fue empeorarlo: cuanto mayor es el `line-height`, más baja el texto.
+   Lo que funciona es lo contrario —`line-height: 1`, que no deja sobrante—
+   y poner el aire en forma de `padding`, que sí se respeta. */
+.ficha-captura--en-foto .badge {
+    display: inline-block;
+    height: auto;
+    line-height: 1;
+    /* Asimétrico a propósito, y AJUSTADO A OJO contra un PNG de verdad: no
+       hay fórmula que valga porque html2canvas no apoya la línea base donde
+       la apoya el navegador. Cuatro rondas mirando PNG de verdad: 4 y 8
+       dejaba el texto claramente bajo; 2 y 10, bajo; 0 y 13, casi; 0 y 15.
+       El único mando que queda es el de abajo —arriba ya está a cero— y es
+       monótono: más `padding-bottom` sube el texto respecto al centro.
+       La regla para retocarlo: para SUBIR el texto dentro de la pastilla hay
+       que quitar padding arriba y añadirlo abajo. Y conviene que abajo sobre
+       siempre, porque por ahí es por donde se corta. */
+    padding: 0 10px 15px;
+    vertical-align: middle;
+}
+
+.ficha-captura--en-foto .badge-tramo {
+    display: inline-block;
+    height: auto;
+    line-height: 1;
+    padding: 0 6px 11px;
+    vertical-align: middle;
+}
+
+/* Por lo mismo: el pie es el último elemento y su segunda línea se salía del
+   papel. El aire va de nuevo en `padding`, y la zona entera lleva un margen
+   inferior que se mide con ella —`scrollHeight` incluye el padding propio—. */
+/* La ficha ocupa el ancho entero de su columna, así que en la foto el texto
+   quedaba pegado al borde del papel. El aire va aquí y no en el ancho que se
+   pasa a html2canvas porque `scrollHeight` y `offsetWidth` ya incluyen el
+   padding del propio elemento (`box-sizing: border-box`), así que se mide
+   solo. Arriba menos que a los lados: la tarjeta de datos ya trae su borde. */
+.ficha-captura--en-foto {
+    padding: 1rem 1.5rem 1.5rem;
+}
+
+.ficha-captura--en-foto .ficha-captura__pie {
+    line-height: 1.3;
+    padding-bottom: .5rem;
+}
+
+/* El «Número de municipios: 11» salía cortado por la mitad, tapado por la
+   tabla de abajo: el margen inferior del párrafo no se respeta y la tabla se
+   dibuja encima. El mismo hueco en forma de `padding` sí se respeta, porque
+   forma parte de la caja del propio elemento. */
+.ficha-captura--en-foto .agrupacion-detalle p {
+    margin-bottom: 0;
+    padding-bottom: .6rem;
+}
+
+/* Por lo mismo, la leyenda de tramos: es un `flex` con `gap`, y el gap
+   vertical tampoco sobrevive al dibujado. */
+.ficha-captura--en-foto .leyenda-tramos__lista li {
+    padding-bottom: .2rem;
+}
+
+.ficha-captura__pie {
+    margin: 1.5rem 0 0;
+    padding-top: .75rem;
+    border-top: 1px solid var(--color-gris-medio);
+    font-size: 0.875rem;
+    line-height: 1.4;
+    color: var(--color-gris-texto);
 }
 
 .modal-tabla__expediente {
