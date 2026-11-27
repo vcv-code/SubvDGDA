@@ -2361,6 +2361,44 @@ canvas {
     height: 200px;
 }
 
+/* Los dos roscos, uno al lado del otro dentro de la misma tarjeta. En móvil
+   se apilan, que de lado quedarían demasiado pequeños para distinguir los
+   trozos finos (excluidas y desistidas son porciones muy estrechas). */
+.donut-par {
+    display: flex;
+    gap: var(--espacio-md);
+    align-items: flex-start;
+}
+
+.donut-par__item {
+    flex: 1 1 0;
+    min-width: 0;
+    margin: 0;
+}
+
+.donut-par__titulo {
+    text-align: center;
+    font-size: 0.875rem;
+    font-weight: 600;
+    color: var(--color-gris-texto);
+    margin-bottom: .25rem;
+}
+
+/* El año de la convocatoria, junto al rótulo. Va en peso normal para que se
+   lea como una precisión y no como parte del nombre de la línea; sin él, el
+   rosco parece el total histórico y no lo es. */
+.donut-par__anio,
+.tasa-kpi-linea__anio {
+    font-weight: 400;
+    color: var(--color-gris-texto);
+}
+
+@media (max-width: 600px) {
+    .donut-par {
+        flex-direction: column;
+    }
+}
+
 /* En móvil estrecho los gráficos reducen altura para no dominar el viewport */
 @media (max-width: 480px) {
     .chart-container {
@@ -3334,6 +3372,14 @@ canvas {
 .tendencia-badge--baja {
     background: #fce4ec;
     color: #C62828;
+}
+
+/* Sin variación. Hace falta porque «↑ 0,0 %» en verde da a entender una
+   subida que no existe, y pasa de verdad: el crédito de las entidades
+   locales fue el mismo en 2025 y 2026, exactamente 1.950.000 €. */
+.tendencia-badge--igual {
+    background: #eceff1;
+    color: #455A64;
 }
 
 /* ============================================================
@@ -4778,6 +4824,13 @@ details[open] .admin-resueltas__summary::before { content: '▼ '; }
 /* Enlaces dentro de la nota (Bases reguladoras): azul institucional
    coherente con el resto de enlaces externos del sitio. Subrayado por
    convención web; se quita en hover para dar feedback. */
+/* Nota alineada a la izquierda, como el texto de contraste que tiene encima,
+   pero sin su franja verde: esta no destaca nada, solo aclara por qué una
+   fecha de la tabla no lleva enlace. */
+.convocatorias-nota--izq {
+    text-align: left;
+}
+
 .convocatorias-nota a {
     color: var(--color-azul);
     text-decoration: underline;
@@ -4946,6 +4999,42 @@ details[open] .admin-resueltas__summary::before { content: '▼ '; }
 .tasa-kpi-item .card-grafico__numero {
     font-size: 5.5rem;
     line-height: 1;
+}
+
+/* Las dos líneas, una debajo de otra. Antes había un solo par de cifras con
+   EPA y EELL mezcladas; al separarlas caben cuatro números en la misma tarjeta
+   —sobraba sitio— y cada tasa dice algo cierto de su convocatoria. */
+.tasa-kpi-doble {
+    display: flex;
+    flex-direction: column;
+    gap: var(--espacio-md);
+    flex: 1;
+    justify-content: center;
+    padding: var(--espacio-sm) 0;
+}
+
+.tasa-kpi-linea__titulo {
+    margin: 0 0 .15rem;
+    text-align: center;
+    font-size: 0.875rem;
+    font-weight: 600;
+    color: var(--color-gris-texto);
+}
+
+/* Con cuatro cifras en la tarjeta, 5,5rem no cabe sin apretar. */
+.tasa-kpi-doble .tasa-kpi-grid {
+    padding: 0;
+    gap: 2.5rem;
+}
+
+.tasa-kpi-doble .tasa-kpi-item .card-grafico__numero {
+    font-size: 3.25rem;
+}
+
+@media (max-width: 600px) {
+    .tasa-kpi-doble .tasa-kpi-item .card-grafico__numero {
+        font-size: 2.5rem;
+    }
 }
 
 .card-grafico__numero--exito   { color: #2E7D32; }   /* = badge Concedida */

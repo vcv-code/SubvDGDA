@@ -52,11 +52,11 @@
         para describir la página en los resultados de búsqueda.
     -->
     <meta name="description"
-        content="Consulta y analiza subvenciones de bienestar animal y colonias felinas (BDNS/DGDA 2021–2025).">
+        content="Consulta y analiza subvenciones de bienestar animal y colonias felinas (BDNS/DGDA 2021–2026).">
 
     <link rel="icon" href="assets/img/logo.png" type="image/png">
     <meta property="og:title" content="Subvenciones Bienestar Animal — Inicio">
-    <meta property="og:description" content="Plataforma de consulta y análisis de subvenciones públicas de bienestar animal en España (2021–2025). Datos de BDNS y DGDA.">
+    <meta property="og:description" content="Plataforma de consulta y análisis de subvenciones públicas de bienestar animal en España (2021–2026). Datos de BDNS y DGDA.">
     <meta property="og:type" content="website">
     <meta property="og:image" content="assets/img/logo.png">
 
@@ -251,7 +251,7 @@
             <div class="contenedor">
 
                 <h2 class="seccion-datos__titulo" id="datos-titulo">
-                    Subvenciones de Bienestar Animal (2021–2025)
+                    Subvenciones de Bienestar Animal (2021–2026)
                 </h2>
                 <p class="seccion-datos__subtitulo">
                     Consulta, filtra y analiza miles de registros de entidades,
@@ -309,7 +309,7 @@
             <div class="contenedor">
                 <div id="convocatorias-bloque" class="convocatorias-bloque">
                     <h3 class="sub-bloque__titulo">Convocatorias y resoluciones</h3>
-                    <p class="bloque-subtitulo convocatorias-subtitulo">Por tipo de entidad y año. Pulsa la fecha de convocatoria para verla en BDNS o la de resolución para el BOE.</p>
+                    <p class="bloque-subtitulo convocatorias-subtitulo">Por tipo de entidad y año. Pulsa la fecha de convocatoria para verla en BDNS y la de resolución para ir a su publicación oficial.</p>
                     <p class="bloque-subtitulo convocatorias-subtitulo">«Ver» abre la búsqueda filtrada con las solicitudes y concesiones de esa convocatoria.</p>
                     <div class="grid-2">
                         <div>
@@ -356,6 +356,15 @@
                                 resolución llega con el periodo ya consumido —la de 2025 se
                                 resolvió el 30 de diciembre—, así que adelantan de su bolsillo
                                 una labor que asumen de forma altruista y sin obligación ninguna.
+                            </p>
+                            <!-- Por qué la fecha de resolución de EELL 2026 no es un enlace,
+                                 cuando todas las demás sí lo son. No es un fallo de la tabla:
+                                 esa resolución no está en el BOE. Si en adelante vuelven a
+                                 publicarlas allí, esta nota sobra. -->
+                            <p class="convocatorias-nota convocatorias-nota--izq">
+                                La resolución de <strong>EELL de 2026</strong> enlaza a la BDNS y
+                                no al BOE: ya no se publica allí, solo en la BDNS y en el portal
+                                del Ministerio.
                             </p>
                         </div>
                     </div>
@@ -420,46 +429,58 @@
                         Visión general
                     </h2>
                     <p class="bloque-subtitulo">
-                        Evolución, distribución y comparativa de subvenciones 2021–2025.
+                        Evolución, distribución y comparativa de subvenciones 2021–2026.
                     </p>
                 </div>
 
-                <!-- Fila 1: línea de evolución + barras EPA vs EELL -->
+                <!-- Fila 1: demanda frente a dinero + porcentaje de concesión por tipo.
+                     Antes aquí había dos gráficas de importes. Las dos salían casi
+                     planas —el presupuesto no se mueve— y la de la izquierda, que
+                     sumaba EPA y EELL, dibujaba además una caída falsa en 2026:
+                     la convocatoria de protectoras no estaba resuelta todavía.
+                     Lo que sí se mueve es cuánta gente lo pide, y por eso ahora
+                     se mide eso. -->
                 <div class="grid-2 mb-lg">
 
                     <div class="card-grafico">
                         <div class="card-grafico__cabecera">
                             <div>
-                                <h3 class="card-grafico__titulo">Evolución del importe por año</h3>
-                                <p class="card-grafico__subtitulo">Importe total concedido (EPA + EELL)</p>
+                                <h3 class="card-grafico__titulo">Lo que se pide y lo que se concede</h3>
+                                <p class="card-grafico__subtitulo">Solicitudes presentadas y concedidas por año (EPA + EELL)</p>
                             </div>
                             <button class="btn-descargar-png" id="btn-dl-linea"
                                     style="display:none;"
-                                    aria-label="Descargar gráfico de evolución como PNG">
+                                    aria-label="Descargar como PNG el gráfico de solicitudes presentadas y concedidas">
                                 ↓ PNG
                             </button>
                         </div>
                         <div class="chart-container">
                             <canvas id="home-grafico-linea" role="img"
-                                aria-label="Gráfico de línea: evolución del importe por año"></canvas>
+                                aria-label="Gráfico de barras: solicitudes presentadas y concedidas por año"></canvas>
                         </div>
+                        <!-- Lo rellena pintarAvisoIncompletos() y nace oculto: si
+                             todos los años están completos no hay nada que decir.
+                             Marcar el año con trazo discontinuo no basta por sí
+                             solo; hace falta decir QUÉ falta. -->
+                        <p class="card-grafico__nota card-grafico__nota--xs"
+                           id="nota-grafico-linea" hidden></p>
                     </div>
 
                     <div class="card-grafico">
                         <div class="card-grafico__cabecera">
                             <div>
-                                <h3 class="card-grafico__titulo">EPA vs EELL por año (M€)</h3>
-                                <p class="card-grafico__subtitulo">Importe concedido por tipo de convocatoria</p>
+                                <h3 class="card-grafico__titulo">Qué porcentaje consigue ayuda, año a año</h3>
+                                <p class="card-grafico__subtitulo">Solicitudes concedidas sobre las presentadas, por tipo de entidad</p>
                             </div>
                             <button class="btn-descargar-png" id="btn-dl-barras"
                                     style="display:none;"
-                                    aria-label="Descargar gráfico EPA vs EELL como PNG">
+                                    aria-label="Descargar como PNG el gráfico de porcentaje de concesión">
                                 ↓ PNG
                             </button>
                         </div>
                         <div class="chart-container">
                             <canvas id="home-grafico-barras" role="img"
-                                aria-label="Gráfico de barras: comparativa EPA vs EELL por año"></canvas>
+                                aria-label="Gráfico de líneas: porcentaje de solicitudes concedidas por año, en protectoras y en entidades locales"></canvas>
                         </div>
                     </div>
 
@@ -470,16 +491,37 @@
 
                     <div class="card-grafico">
                         <div class="card-grafico__cabecera">
-                            <h3 class="card-grafico__titulo">Distribución por estado (EPAs + EELL) </h3>
+                            <div>
+                                <h3 class="card-grafico__titulo">Distribución por estado</h3>
+                                <p class="card-grafico__subtitulo">Qué pasa con cada solicitud en la última convocatoria resuelta</p>
+                            </div>
                             <button class="btn-descargar-png" id="btn-dl-donut"
                                     style="display:none;"
                                     aria-label="Descargar gráfico de distribución como PNG">
                                 ↓ PNG
                             </button>
                         </div>
-                        <div class="chart-container chart-container--donut">
-                            <canvas id="home-grafico-donut" role="img"
-                                aria-label="Gráfico de donut: distribución de solicitudes por estado"></canvas>
+                        <!-- Dos roscos y no uno. Juntos, las protectoras —que son
+                             mayoría de registros y casi todas concedidas— teñían
+                             de verde el conjunto y tapaban que en los ayuntamientos
+                             el trozo grande es el naranja de quien se queda sin
+                             presupuesto. Son dos repartos casi opuestos y mezclarlos
+                             no describía ninguno. -->
+                        <div class="donut-par">
+                            <figure class="donut-par__item">
+                                <figcaption class="donut-par__titulo">Protectoras (EPA) <span class="donut-par__anio" id="donut-epa-anio"></span></figcaption>
+                                <div class="chart-container chart-container--donut">
+                                    <canvas id="home-grafico-donut" role="img"
+                                        aria-label="Gráfico de donut: distribución por estado de las solicitudes de protectoras"></canvas>
+                                </div>
+                            </figure>
+                            <figure class="donut-par__item">
+                                <figcaption class="donut-par__titulo">Entidades locales (EELL) <span class="donut-par__anio" id="donut-eell-anio"></span></figcaption>
+                                <div class="chart-container chart-container--donut">
+                                    <canvas id="home-grafico-donut-eell" role="img"
+                                        aria-label="Gráfico de donut: distribución por estado de las solicitudes de entidades locales"></canvas>
+                                </div>
+                            </figure>
                         </div>
                         <div class="leyenda-estados leyenda-estados--vertical" id="home-leyenda-donut">
                             <div class="leyenda-item">
@@ -504,20 +546,45 @@
                     <!-- KPI tasa de éxito / fracaso + enlace a estadísticas -->
                     <div class="card-grafico card-grafico--col">
                         <div>
-                            <h3 class="card-grafico__titulo">Tasa de éxito/fracaso totales</h3>
-                            <p class="card-grafico__subtitulo">Solicitudes concedidas sobre el total 2021–2025</p>
+                            <h3 class="card-grafico__titulo">Tasa de concesión</h3>
+                            <p class="card-grafico__subtitulo">En la última convocatoria resuelta de cada tipo de entidad</p>
                         </div>
 
-                        <div class="tasa-kpi-grid">
-                            <div class="tasa-kpi-item">
-                                <p class="card-grafico__numero card-grafico__numero--exito" id="home-tasa-exito">—</p>
-                                <p class="card-grafico__nota">concedidas</p>
+                        <!-- Separado por línea A PROPÓSITO. Juntarlas daba un 35 %
+                             global que no describe a ninguna de las dos: las
+                             protectoras rondan el 74 % de concesión y los
+                             ayuntamientos el 5 %. Promediar eso oculta justo lo
+                             que hay que ver. -->
+                        <div class="tasa-kpi-doble">
+                            <div class="tasa-kpi-linea">
+                                <p class="tasa-kpi-linea__titulo">Protectoras (EPA) <span class="tasa-kpi-linea__anio" id="tasa-epa-anio"></span></p>
+                                <div class="tasa-kpi-grid">
+                                    <div class="tasa-kpi-item">
+                                        <p class="card-grafico__numero card-grafico__numero--exito" id="tasa-epa-exito">—</p>
+                                        <p class="card-grafico__nota">concedidas</p>
+                                    </div>
+                                    <div class="tasa-kpi-item">
+                                        <p class="card-grafico__numero card-grafico__numero--fracaso" id="tasa-epa-fracaso">—</p>
+                                        <p class="card-grafico__nota">no concedidas</p>
+                                    </div>
+                                </div>
                             </div>
-                            <div class="tasa-kpi-item">
-                                <p class="card-grafico__numero card-grafico__numero--fracaso" id="home-tasa-fracaso">—</p>
-                                <p class="card-grafico__nota">no concedidas</p>
-                                <p class="card-grafico__nota card-grafico__nota--xs">(no benef. + excluídas + desistidas)</p>
+
+                            <div class="tasa-kpi-linea">
+                                <p class="tasa-kpi-linea__titulo">Entidades locales (EELL) <span class="tasa-kpi-linea__anio" id="tasa-eell-anio"></span></p>
+                                <div class="tasa-kpi-grid">
+                                    <div class="tasa-kpi-item">
+                                        <p class="card-grafico__numero card-grafico__numero--exito" id="tasa-eell-exito">—</p>
+                                        <p class="card-grafico__nota">concedidas</p>
+                                    </div>
+                                    <div class="tasa-kpi-item">
+                                        <p class="card-grafico__numero card-grafico__numero--fracaso" id="tasa-eell-fracaso">—</p>
+                                        <p class="card-grafico__nota">no concedidas</p>
+                                    </div>
+                                </div>
                             </div>
+
+                            <p class="card-grafico__nota card-grafico__nota--xs" id="tasa-kpi-pie"></p>
                         </div>
 
                         <div class="card-grafico__pie">
@@ -548,7 +615,7 @@
                     <h3 class="sub-bloque__titulo">Umbral de puntuación</h3>
                     <div class="umbral-intro">
                         <p><strong>Protectoras (EPA):</strong> en las primeras convocatorias <strong>todas las entidades admitidas recibían subvención</strong>. A partir de 2024, se estableció un <strong>corte por puntuación</strong>: para no repartir ayudas muy pequeñas, dejaron fuera las entidades con menor puntuación <strong>aunque cumplieron todos los requisitos</strong>. Este umbral cambia cada año y desde 2024 se fija <strong>de forma independiente por línea de subvención</strong>; la tabla muestra la puntuación más baja con la que se consiguió ayuda. La solución para evitar esto pasaría por <strong>ampliar el presupuesto</strong> o que las administraciones se hicieran cargo de todos los gastos, como corresponde. Las <strong>fórmulas exactas</strong> de puntuación y reparto no son públicas, y la <strong>puntuación máxima es siempre de 100 puntos</strong>.</p>
-                        <p><strong>Entidades locales (EELL):</strong> aquí <strong>siempre ha habido corte</strong> por puntuación, desde la primera convocatoria (2023). <strong>Sobre la cofinanciación.</strong> Además de la subvención, las entidades aportan fondos propios (<strong>cofinanciación</strong>): esa aportación <strong>suma puntos</strong> en la evaluación, pero <strong>no cambia el importe concedido</strong>. No la mostramos por entidad porque las resoluciones oficiales apenas la publican —en 2023 solo consta en unas pocas y en 2024 no figura en la resolución de concesión—, así que no habría un dato comparable entre años.</p>
+                        <p><strong>Entidades locales (EELL):</strong> aquí <strong>siempre ha habido corte</strong> por puntuación, desde la primera convocatoria (2023). <strong>Sobre la cofinanciación.</strong> Además de la subvención, las entidades aportan fondos propios (<strong>cofinanciación</strong>): esa aportación <strong>suma puntos</strong> en la evaluación, pero <strong>no cambia el importe concedido</strong>. No la mostramos por entidad porque las resoluciones oficiales apenas la publicaban —en 2023 solo consta en unas pocas y en 2024 no figura en la resolución de concesión—, así que no habría un dato comparable entre años. <strong>Esto empieza a cambiar:</strong> la resolución de 2026 sí publica el porcentaje de cofinanciación de las <strong>985 solicitudes admitidas</strong>, y lo usa además como <strong>criterio de desempate</strong> cuando dos entidades empatan a puntos. Tenemos ese dato extraído; mostrarlo por entidad requiere un cambio en la base y queda pendiente.</p>
                     </div>
 
                     <div class="tabla-wrapper umbral-wrapper">
@@ -601,7 +668,21 @@
                     </p>
                     <ul class="estadistica-lista estadistica-lista--estado">
                         <li class="es-si"><strong>Las convocatorias:</strong> todas.</li>
-                        <li class="es-si"><strong>El PDF de cada resolución:</strong> también, las ocho ya resueltas.</li>
+                        <!-- El recuento se actualiza a mano al resolverse cada convocatoria.
+                             Para comprobarlo: GET /avisos/ devuelve las que NO tienen fecha
+                             de resolución, así que las resueltas son el total menos esas. -->
+                        <li class="es-si"><strong>El PDF de cada resolución:</strong> también, las nueve ya resueltas.</li>
+                        <!-- Esto se puede comprobar en un minuto, y conviene rehacerlo cada vez
+                             que se resuelva una convocatoria, porque el día que la DGDA empiece
+                             a comunicarlas esta frase deja de ser cierta:
+                               GET https://www.infosubvenciones.es/bdnstrans/api/concesiones/
+                                   busqueda?vpd=GE&numeroConvocatoria=<num>&page=0&pageSize=1
+                             y se lee `totalElements`. Comprobado el 26-11-2026: la de EPA 2022
+                             (645245) devuelve 592 concesiones y TODAS las demás devuelven 0,
+                             incluida la de EELL 2026 (897468), resuelta dos días antes.
+                             Ojo con el nombre del parámetro: con `numConvocatoria` la API no
+                             filtra y responde concesiones de otras convocatorias, lo que hace
+                             parecer que sí están publicadas. -->
                         <li class="es-no"><strong>Las concesiones como datos</strong> —quién recibió cuánto, registrado una a una, que es lo que permite consultarlo, sumarlo y descargarlo—: <strong>solo las de 2022</strong>, dadas de alta en febrero de 2023.</li>
                         <li class="es-no"><strong>Los importes «efectivamente percibidos» y las «resoluciones de reintegros»</strong>, que el art. 20.2 también exige: <strong>nunca</strong>.</li>
                         <li class="es-total" id="bdns-cifra" hidden><strong id="bdns-cifra-num"></strong> de convocatorias que nunca se comunicaron.</li>

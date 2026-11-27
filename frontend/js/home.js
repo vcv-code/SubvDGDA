@@ -29,8 +29,19 @@
 
 const API_URL = '';
 
-/** Años del sistema, usados como etiquetas en los gráficos */
-const ANIOS = [2021, 2022, 2023, 2024, 2025];
+/**
+ * aniosDe(porAnio)
+ * Los años presentes en los datos, ordenados de menor a mayor.
+ *
+ * Aquí había una constante escrita a mano, `[2021 … 2025]`. El problema no era
+ * que estuviera desfasada, sino que fallaba EN SILENCIO: al cargar EELL 2026
+ * los KPIs y la tasa de éxito pasaron a incluirlo, pero las dos gráficas que
+ * usaban esta lista siguieron dibujando hasta 2025 sin dar ningún aviso. Una
+ * gráfica a la que le falta el último año no parece rota, parece una gráfica.
+ */
+function aniosDe(porAnio) {
+    return [...new Set((porAnio || []).map(d => d.anio))].sort((a, b) => a - b);
+}
 
 /**
  * Paleta de colores para los gráficos.
@@ -244,24 +255,48 @@ function mostrarTendencias(datos) {
     const anioActual   = anios[anios.length - 1];
     const anioAnterior = anios[anios.length - 2];
 
-    // Suma de un campo numérico para todos los tipos de un año dado
+    // Las dos líneas no se resuelven a la vez, así que el último año puede
+    // tener solo una. Comparar entonces el total del año contra el total del
+    // anterior es comparar una línea contra dos: al cargar EELL 2026 el badge
+    // marcaba «↓ 47 % vs 2025», que se lee como un recorte de las ayudas
+    // cuando lo único que pasa es que la convocatoria de protectoras todavía
+    // no estaba resuelta.
+    //
+    // Se comparan solo los tipos presentes en AMBOS años, y si eso deja fuera
+    // alguno se dice en el propio badge. Es preferible un dato con coletilla a
+    // un porcentaje limpio que induce a error en la portada.
+    const tiposDe = anio => new Set(porAnio.filter(d => d.anio === anio).map(d => d.tipo));
+    const tiposActual   = tiposDe(anioActual);
+    const tiposAnterior = tiposDe(anioAnterior);
+    const comunes = [...tiposActual].filter(t => tiposAnterior.has(t));
+    if (!comunes.length) return;
+
+    const ETIQUETA = { epa: 'EPA', eell: 'EELL' };
+    const parcial = comunes.length < tiposActual.size || comunes.length < tiposAnterior.size;
+    const nota = parcial
+        ? ` (solo ${comunes.map(t => ETIQUETA[t] || t.toUpperCase()).join(' y ')})`
+        : '';
+
+    // Suma de un campo numérico para los tipos comparables de un año dado
     const sumar = (anio, campo) =>
         porAnio
-            .filter(d => d.anio === anio)
+            .filter(d => d.anio === anio && comunes.includes(d.tipo))
             .reduce((suma, d) => suma + (d[campo] || 0), 0);
 
     mostrarTendencia(
         'tendencia-registros',
         sumar(anioActual,   'total'),
         sumar(anioAnterior, 'total'),
-        anioAnterior
+        anioAnterior,
+        nota
     );
 
     mostrarTendencia(
         'tendencia-importe',
         sumar(anioActual,   'importe_total'),
         sumar(anioAnterior, 'importe_total'),
-        anioAnterior
+        anioAnterior,
+        nota
     );
 }
 
@@ -274,16 +309,28 @@ function mostrarTendencias(datos) {
  * @param {number} actual       - Valor del año más reciente.
  * @param {number} anterior     - Valor del año de comparación.
  * @param {number} anioAnterior - Año de comparación (para el texto del badge).
+ * @param {string} [nota]       - Coletilla cuando la comparación no cubre
+ *                                todas las líneas, p. ej. " (solo EELL)".
  */
-function mostrarTendencia(id, actual, anterior, anioAnterior) {
+function mostrarTendencia(id, actual, anterior, anioAnterior, nota = '') {
     const el = document.getElementById(id);
     if (!el || !anterior) return;
 
-    const pct  = ((actual - anterior) / anterior) * 100;
-    const sube = pct >= 0;
+    const pct = ((actual - anterior) / anterior) * 100;
 
+    // El caso «igual» se trata aparte: con `pct >= 0` un 0,0 % salía como
+    // subida y en verde. No es una hipótesis, pasa — el crédito de las
+    // entidades locales fue idéntico en 2025 y 2026.
+    if (Math.abs(pct) < 0.05) {
+        el.className   = 'tendencia-badge tendencia-badge--igual';
+        el.textContent = `= sin variación vs ${anioAnterior}${nota}`;
+        el.style.display = 'inline-flex';
+        return;
+    }
+
+    const sube = pct > 0;
     el.className   = `tendencia-badge ${sube ? 'tendencia-badge--sube' : 'tendencia-badge--baja'}`;
-    el.textContent = `${sube ? '↑' : '↓'} ${Math.abs(pct).toFixed(1)} % vs ${anioAnterior}`;
+    el.textContent = `${sube ? '↑' : '↓'} ${Math.abs(pct).toFixed(1)} % vs ${anioAnterior}${nota}`;
     el.style.display = 'inline-flex';
 }
 
@@ -354,78 +401,169 @@ function formatearMillones(n) {
     }).format(m) + ' M€';
 }
 
-function formatearEjeY(n) {
-    if (n >= 1_000_000) return (n / 1_000_000).toFixed(1) + ' M';
-    if (n >= 1_000)     return (n / 1_000).toFixed(0) + ' K';
-    return n;
+/* Aquí vivía `formatearEjeY`, que abreviaba los ejes a «2 K» y «4,0 M».
+   Se retiró al cambiar las dos gráficas de métrica: ninguna lo usaba ya.
+   Conviene recordar POR QUÉ, porque la tentación de reescribirlo volverá —
+   abreviaba con `toFixed(0)` y el eje acababa marcando «2 K» en 1.500 y otra
+   vez en 2.000. Una escala con dos marcas iguales no se puede leer. Los ejes
+   de recuentos usan ahora `formatearNumero`, que no redondea. */
+
+
+// ─────────────────────────────────────────────────────────────
+// AÑOS INCOMPLETOS
+// ─────────────────────────────────────────────────────────────
+/**
+ * aniosIncompletos(porAnio)
+ * Años a los que les falta alguna convocatoria que el año anterior sí tenía.
+ *
+ * EPA y EELL no se resuelven a la vez, así que el último año suele traer solo
+ * una de las dos. Cualquier gráfica que las sume dibuja entonces una caída que
+ * no ha ocurrido: al cargar EELL 2026, la evolución del importe se desplomaba
+ * de 4,0 a 1,95 M€ porque la convocatoria de protectoras seguía sin resolver.
+ * Se detecta comparando con el año anterior en vez de con una lista fija, para
+ * que siga funcionando cuando aparezca una línea nueva.
+ */
+function aniosIncompletos(porAnio) {
+    const anios = aniosDe(porAnio);
+    const tiposDe = a => new Set((porAnio || []).filter(d => d.anio === a).map(d => d.tipo));
+    const incompletos = new Set();
+    anios.forEach((anio, i) => {
+        if (i === 0) return;
+        const actual = tiposDe(anio);
+        // Solo cuenta como incompleto si FALTA algo que antes estaba; que
+        // aparezca una línea nueva (EELL en 2023) no es un hueco.
+        if ([...tiposDe(anios[i - 1])].some(tipo => !actual.has(tipo))) incompletos.add(anio);
+    });
+    return incompletos;
+}
+
+const ETIQUETA_TIPO = { epa: 'protectoras', eell: 'entidades locales' };
+
+/**
+ * avisoIncompletos(porAnio)
+ * Frase para debajo de la gráfica. Marcar el año con un trazo distinto no
+ * basta: hay que decir qué falta, o el lector supone lo que quiera.
+ */
+function avisoIncompletos(porAnio) {
+    const anios = aniosDe(porAnio);
+    const tiposDe = a => new Set((porAnio || []).filter(d => d.anio === a).map(d => d.tipo));
+    const nombre = t => ETIQUETA_TIPO[t] || t.toUpperCase();
+    return [...aniosIncompletos(porAnio)].map(anio => {
+        const actual = tiposDe(anio);
+        const faltan = [...tiposDe(anios[anios.indexOf(anio) - 1])].filter(x => !actual.has(x));
+        return `${anio} solo incluye ${[...actual].map(nombre).join(' y ')}: `
+             + `la convocatoria de ${faltan.map(nombre).join(' y ')} todavía no está resuelta.`;
+    }).join(' ');
+}
+
+/** Escribe el aviso bajo una gráfica, o lo oculta si no hay nada que avisar. */
+function pintarAvisoIncompletos(id, porAnio) {
+    const el = document.getElementById(id);
+    if (!el) return;
+    const texto = avisoIncompletos(porAnio);
+    el.textContent = texto;
+    // Se usa el atributo `hidden` y no un style en línea: la regla del
+    // proyecto es que los estilos vivan en styles.css.
+    el.hidden = !texto;
 }
 
 
 // ─────────────────────────────────────────────────────────────
-// GRÁFICO 1: LÍNEA — Evolución del importe total por año
-// Datos: GET /estadisticas/ → por_anio[].importe_total (EPA + EELL sumados)
+// GRÁFICO 1: BARRAS — Lo que se pide y lo que se concede
+// Datos: GET /estadisticas/ → por_anio[].total y .importe_total
+//
+// Antes esto era la evolución del importe a secas. Se cambió porque el importe
+// apenas se mueve —unos 2 millones por línea y año— y una curva plana no dice
+// nada por sí sola. Enfrentada al número de solicitudes sí lo dice: el dinero
+// sigue igual mientras la demanda sube, y de ahí salen las tasas de concesión
+// que se desploman en la gráfica de al lado.
 // ─────────────────────────────────────────────────────────────
 
 function crearGraficoLinea(porAnio) {
-    const importesPorAnio = ANIOS.map(anio =>
-        porAnio.filter(d => d.anio === anio)
-               .reduce((suma, d) => suma + d.importe_total, 0)
-    );
-    const epaByAnio  = ANIOS.map(anio => porAnio.filter(d => d.anio === anio && d.tipo === 'epa').reduce((s, d) => s + d.importe_total, 0));
-    const eellByAnio = ANIOS.map(anio => porAnio.filter(d => d.anio === anio && d.tipo === 'eell').reduce((s, d) => s + d.importe_total, 0));
+    const ANIOS = aniosDe(porAnio);
+    const incompletos = aniosIncompletos(porAnio);
+    const sumaDe = (anio, campo) =>
+        porAnio.filter(d => d.anio === anio).reduce((s, d) => s + (d[campo] || 0), 0);
 
+    const presentadas = ANIOS.map(a => sumaDe(a, 'total'));
+    const concedidas  = ANIOS.map(a => sumaDe(a, 'concedidas'));
+    const parcial     = i => incompletos.has(ANIOS[i]);
+
+    // Las dos series van en la MISMA escala a propósito. Una versión anterior
+    // enfrentaba solicitudes contra euros en dos ejes distintos: las alturas no
+    // eran comparables, las dos curvas subían a la vez y parecían ir de la
+    // mano, que es lo contrario de lo que pasa. Con presentadas y concedidas en
+    // el mismo eje, lo que se ve es el hueco entre ambas, y ese hueco es el
+    // dato. El dinero, que apenas se mueve, se cuenta en los KPI y en el texto.
     const instancia = new Chart(document.getElementById('home-grafico-linea'), {
-        type: 'line',
+        type: 'bar',
         data: {
             labels: ANIOS,
-            datasets: [{
-                label: 'Importe total',
-                data: importesPorAnio,
-                borderColor:          COLORES.verdeOscuro,
-                borderWidth:          2.5,
-                fill:                 true,
-                backgroundColor:      COLORES.verdeFondo,
-                pointBackgroundColor: COLORES.verdeOscuro,
-                pointRadius:          5,
-                pointHoverRadius:     7,
-                tension:              0.4,
-            }],
+            datasets: [
+                {
+                    label: 'Solicitudes presentadas',
+                    data:  presentadas,
+                    backgroundColor: ANIOS.map((a, i) => parcial(i) ? 'rgba(45, 194, 108, 0.35)' : COLORES.verdeMedio),
+                    borderRadius: 4, borderSkipped: false,
+                },
+                {
+                    label: 'Concedidas',
+                    data:  concedidas,
+                    backgroundColor: ANIOS.map((a, i) => parcial(i) ? 'rgba(26, 52, 41, 0.35)' : COLORES.verdeOscuro),
+                    borderRadius: 4, borderSkipped: false,
+                },
+            ],
         },
         options: {
             ...OPCIONES_BASE,
+            plugins: {
+                legend: {
+                    display: true, position: 'top',
+                    labels: {
+                        font: { family: 'Inter', size: 11 },
+                        color: COLORES.grisTexto,
+                        boxWidth: 12, boxHeight: 12,
+                        borderRadius: 3, useBorderRadius: true, padding: 16,
+                    },
+                },
+                tooltip: {
+                    callbacks: {
+                        label: (ctx) => ` ${ctx.dataset.label}: ${formatearNumero(ctx.raw)}`,
+                        afterBody: (items) => {
+                            const i = items[0].dataIndex;
+                            const lineas = [];
+                            if (presentadas[i]) {
+                                lineas.push('', ` Importe concedido: ${formatearMillones(sumaDe(ANIOS[i], 'importe_total'))}`);
+                            }
+                            if (parcial(i)) lineas.push(' Año incompleto: falta una convocatoria por resolver.');
+                            return lineas;
+                        },
+                    },
+                },
+            },
             scales: {
                 x: {
-                    grid:  { color: COLORES.grisMedio },
+                    grid:  { display: false },
                     ticks: { font: { family: 'Inter', size: 11 }, color: COLORES.grisTexto },
                 },
                 y: {
                     beginAtZero: true,
                     grid:  { color: COLORES.grisMedio },
                     ticks: {
-                        font:     { family: 'Inter', size: 11 },
-                        color:    COLORES.grisTexto,
-                        callback: (v) => formatearEjeY(v),
-                    },
-                },
-            },
-            plugins: {
-                ...OPCIONES_BASE.plugins,
-                tooltip: {
-                    callbacks: {
-                        label: (ctx) => {
-                            const lines = [' Total: ' + formatearMillones(ctx.raw)];
-                            if (epaByAnio[ctx.dataIndex]  > 0) lines.push('  EPA:  ' + formatearMillones(epaByAnio[ctx.dataIndex]));
-                            if (eellByAnio[ctx.dataIndex] > 0) lines.push('  EELL: ' + formatearMillones(eellByAnio[ctx.dataIndex]));
-                            return lines;
-                        },
+                        font: { family: 'Inter', size: 11 }, color: COLORES.grisTexto,
+                        precision: 0,
+                        callback: (v) => formatearNumero(v),
                     },
                 },
             },
         },
     });
-    configurarDescarga(instancia, 'btn-dl-linea', 'evolucion-importe.png');
-    configurarModal(instancia, 'Evolución del importe por año', `
-<p>4 millones para protección animal en toda España (2 millones para protectoras y 2 millones para administraciones), pueden parecer mucho… hasta que los comparas.</p>
+    pintarAvisoIncompletos('nota-grafico-linea', porAnio);
+    configurarDescarga(instancia, 'btn-dl-linea', 'solicitudes-presentadas-y-concedidas.png');
+    configurarModal(instancia, 'Lo que se pide y lo que se concede', `
+<p>La barra clara son las solicitudes que se presentan cada año y la oscura, las que acaban recibiendo ayuda. Lo que cuenta la gráfica es el hueco entre las dos, que no deja de ensancharse: en 2021 se presentaron 328 y se concedieron 301; en 2025 se presentaron 2.155 y se concedieron 486.</p>
+<p>El dinero explica el hueco, precisamente porque no se mueve: unos 2 millones para protectoras y otros 1,95 para administraciones, año tras año. Con el presupuesto clavado y el número de solicitantes subiendo, la proporción que recibe ayuda solo puede bajar.</p>
+<p>4 millones para protección animal en toda España pueden parecer mucho… hasta que los comparas.</p>
 <p>El gasto público estatal supera actualmente los 200.000 millones de euros anuales. Eso significa que esta partida representa aprox. un 0,0019&nbsp;% del gasto: unos 0,08&nbsp;€ por habitante al año.</p>
 <p>Solo la Comunidad de Madrid ha destinado 7,2 millones de dinero público a tauromaquia en 2026. En 2025 aprobó además 1,7 millones para la «Fiesta del Toro». Un tribunal anuló posteriormente un convenio previo de 1,4 millones al considerarlo una subvención concedida «a dedo».</p>
 <p>4 millones es:</p>
@@ -450,59 +588,86 @@ function crearGraficoLinea(porAnio) {
 // ─────────────────────────────────────────────────────────────
 
 function crearGraficoDonut(datos) {
-    const totales = datos.por_anio.reduce(
-        (acc, d) => {
-            acc.concedidas      += d.concedidas;
-            acc.noBeneficiarias += d.no_beneficiarias;
-            acc.excluidas       += d.excluidas;
-            acc.desistidas      += d.desistidas;
-            return acc;
-        },
-        { concedidas: 0, noBeneficiarias: 0, excluidas: 0, desistidas: 0 }
-    );
+    const porAnio = datos.por_anio || [];
 
-    const instancia = new Chart(document.getElementById('home-grafico-donut'), {
-        type: 'doughnut',
-        data: {
-            labels: ['Concedida', 'No beneficiaria', 'Excluida', 'Desistida'],
-            datasets: [{
-                data: [
-                    totales.concedidas,
-                    totales.noBeneficiarias,
-                    totales.excluidas,
-                    totales.desistidas,
-                ],
-                backgroundColor: [
-                    COLORES.concedida,
-                    COLORES.noBeneficiaria,
-                    COLORES.excluida,
-                    COLORES.desistida,
-                ],
-                borderWidth: 2,
-                borderColor: '#ffffff',
-                hoverOffset: 8,
-            }],
-        },
-        options: {
-            ...OPCIONES_BASE,
-            cutout: '62%',
-            plugins: {
-                ...OPCIONES_BASE.plugins,
-                tooltip: {
-                    callbacks: {
-                        label: (ctx) => {
-                            const total = ctx.dataset.data.reduce((a, b) => a + b, 0);
-                            const pct   = Math.round((ctx.raw / total) * 100);
-                            return ` ${ctx.label}: ${formatearMiles(ctx.raw)} (${pct}%)`;
+    // Un rosco por línea. Juntas, las protectoras —más registros y casi todas
+    // concedidas— pintaban de verde el conjunto y escondían que en los
+    // ayuntamientos el trozo dominante es el naranja de quien cumple y se queda
+    // sin presupuesto. Son dos repartos casi opuestos: el promedio no es
+    // ninguno de los dos.
+    // La ÚLTIMA convocatoria resuelta de cada línea, no la suma de todos los
+    // años. Acumulando, el rosco de protectoras salía verde al 74 %, porque
+    // hasta 2023 esa convocatoria no tenía corte por presupuesto: cobraban
+    // todas las que cumplían. Los tres primeros años compensaban a los dos
+    // últimos y escondían el cambio de régimen. En 2025 el trozo verde es del
+    // 53 % y un tercio del rosco son entidades que se quedaron sin dinero.
+    const ultimaDe = (tipo) => porAnio
+        .filter(d => d.tipo === tipo && d.total)
+        .reduce((mejor, d) => (!mejor || d.anio > mejor.anio) ? d : mejor, null);
+
+    const pintar = (canvasId, tipo, anioId) => {
+        const canvas = document.getElementById(canvasId);
+        if (!canvas) return null;
+        const fila = ultimaDe(tipo);
+        if (!fila) return null;
+
+        const etAnio = document.getElementById(anioId);
+        if (etAnio) etAnio.textContent = fila.anio;
+
+        const datosRosco = [fila.concedidas, fila.no_beneficiarias,
+                            fila.excluidas, fila.desistidas];
+        if (!datosRosco.some(v => v > 0)) return null;
+
+        return new Chart(canvas, {
+            type: 'doughnut',
+            data: {
+                labels: ['Concedida', 'No beneficiaria', 'Excluida', 'Desistida'],
+                datasets: [{
+                    data: datosRosco,
+                    backgroundColor: [
+                        COLORES.concedida,
+                        COLORES.noBeneficiaria,
+                        COLORES.excluida,
+                        COLORES.desistida,
+                    ],
+                    borderWidth: 2,
+                    borderColor: '#ffffff',
+                    hoverOffset: 8,
+                }],
+            },
+            options: {
+                ...OPCIONES_BASE,
+                cutout: '62%',
+                plugins: {
+                    ...OPCIONES_BASE.plugins,
+                    tooltip: {
+                        callbacks: {
+                            label: (ctx) => {
+                                const total = ctx.dataset.data.reduce((a, b) => a + b, 0);
+                                const bruto = (ctx.raw / total) * 100;
+                                // Un decimal por debajo del 10 %: redondear el
+                                // 4,6 % de concesión de las EELL a «5 %» se come
+                                // justo lo que hay que ver.
+                                const pct = bruto < 10 ? bruto.toFixed(1).replace('.', ',') : Math.round(bruto);
+                                return ` ${ctx.label}: ${formatearMiles(ctx.raw)} (${pct} %)`;
+                            },
                         },
                     },
                 },
             },
-        },
-    });
+        });
+    };
+
+    pintar('home-grafico-donut-eell', 'eell', 'donut-eell-anio');
+    // El botón de descarga PNG cuelga de una sola instancia; se le da la de
+    // protectoras, que es la primera de las dos.
+    const instancia = pintar('home-grafico-donut', 'epa', 'donut-epa-anio');
+    if (!instancia) return;
     configurarDescarga(instancia, 'btn-dl-donut', 'distribucion-estados.png');
     configurarModal(instancia, 'Distribución por estado', `
-<p>Algo más del 40&nbsp;% de las solicitudes terminan concedidas. Sin embargo, un porcentaje muy similar corresponde a entidades «No beneficiarias»: protectoras y ayuntamientos que cumplen los requisitos y obtienen puntuación válida, pero quedan fuera únicamente por falta de presupuesto.</p>
+<p>Cada rosco es la <strong>última convocatoria resuelta</strong> de su línea, no la suma de todos los años. Acumulando se mezclan regímenes distintos: en protectoras, hasta 2023 no había corte por presupuesto —cobraban todas las que cumplían— y el corte no empieza hasta 2024, así que las primeras convocatorias compensan a las últimas y esconden el cambio.</p>
+<p>Los dos repartos son casi opuestos. En las <strong>protectoras</strong> el trozo verde sigue siendo el mayor, pero ya solo algo más de la mitad, y un tercio del rosco son entidades que cumplían y se quedaron sin dinero. En las <strong>entidades locales</strong> el trozo grande es directamente el naranja: ayuntamientos con puntuación válida que quedan fuera porque el crédito se agota antes de llegar a ellos.</p>
+<p>Juntarlos en un solo rosco daba un reparto intermedio que no le pasa a ninguna de las dos líneas. La evolución año a año está en la gráfica de arriba.</p>
 <p>Esto refleja que la demanda real de recursos para protección animal es estructuralmente muy superior a los fondos disponibles cada año.</p>
 <p>La gráfica también muestra otro problema importante: una parte de las solicitudes queda excluida o desistida por cuestiones burocráticas, documentación o plazos. Muchas protectoras y pequeños ayuntamientos funcionan con voluntariado, escasos recursos administrativos y una carga de trabajo enorme, por lo que afrontar procedimientos complejos y cambiantes resulta especialmente difícil.</p>
 <p>Aunque desde la administración se ofrecen charlas y apoyo técnico —algo positivo y necesario—, los requisitos y criterios suelen modificarse con frecuencia y no siempre simplifican el proceso.</p>
@@ -512,38 +677,51 @@ function crearGraficoDonut(datos) {
 
 
 // ─────────────────────────────────────────────────────────────
-// GRÁFICO 3: BARRAS — EPA vs EELL por año
-// Datos: GET /estadisticas/ → por_anio[] filtrado por tipo
+// GRÁFICO 3: LÍNEAS — Qué porcentaje consigue ayuda, año a año
+// Datos: GET /estadisticas/ → por_anio[].concedidas / .total
+//
+// Antes aquí se comparaban los importes de EPA y EELL. Eran dos barras casi
+// idénticas y casi iguales todos los años, porque las dos partidas rondan los
+// 2 millones: la gráfica no distinguía nada. El porcentaje de concesión sí,
+// y enseña lo que de verdad separa a las dos líneas — una concede a la mitad
+// de quien pide y la otra a una de cada veinte.
+//
+// Cada línea es de un tipo, así que un año al que le falte una convocatoria no
+// distorsiona nada: esa línea simplemente no llega hasta ahí.
 // ─────────────────────────────────────────────────────────────
 
 function crearGraficoBarras(porAnio) {
-    const importeEPA  = ANIOS.map(anio => {
-        const d = porAnio.find(x => x.anio === anio && x.tipo === 'epa');
-        return d ? d.importe_total : 0;
-    });
-    const importeEELL = ANIOS.map(anio => {
-        const d = porAnio.find(x => x.anio === anio && x.tipo === 'eell');
-        return d ? d.importe_total : 0;
+    const ANIOS = aniosDe(porAnio);
+    const serie = (tipo) => ANIOS.map(anio => {
+        const d = porAnio.find(x => x.anio === anio && x.tipo === tipo);
+        // null y no 0: un año sin convocatoria es un hueco, no un 0 %.
+        if (!d || !d.total) return null;
+        return 100 * d.concedidas / d.total;
     });
 
+    const comun = {
+        borderWidth: 2.5, tension: 0.3,
+        pointRadius: 4, pointHoverRadius: 7, fill: false, spanGaps: false,
+    };
+
     const instancia = new Chart(document.getElementById('home-grafico-barras'), {
-        type: 'bar',
+        type: 'line',
         data: {
             labels: ANIOS,
             datasets: [
                 {
-                    label: 'EPA',
-                    data:  importeEPA,
-                    backgroundColor: COLORES.verdeOscuro,
-                    borderRadius:    4,
-                    borderSkipped:   false,
+                    ...comun,
+                    label: 'Protectoras (EPA)',
+                    data: serie('epa'),
+                    borderColor: COLORES.verdeOscuro,
+                    pointBackgroundColor: COLORES.verdeOscuro,
                 },
                 {
-                    label: 'EELL',
-                    data:  importeEELL,
-                    backgroundColor: COLORES.verdeMedio,
-                    borderRadius:    4,
-                    borderSkipped:   false,
+                    ...comun,
+                    label: 'Entidades locales (EELL)',
+                    data: serie('eell'),
+                    borderColor: COLORES.verdeMedio,
+                    pointBackgroundColor: COLORES.verdeMedio,
                 },
             ],
         },
@@ -551,21 +729,24 @@ function crearGraficoBarras(porAnio) {
             ...OPCIONES_BASE,
             plugins: {
                 legend: {
-                    display:  true,
-                    position: 'top',
+                    display: true, position: 'top',
                     labels: {
-                        font:           { family: 'Inter', size: 11 },
-                        color:          COLORES.grisTexto,
-                        boxWidth:       12,
-                        boxHeight:      12,
-                        borderRadius:   3,
-                        useBorderRadius: true,
-                        padding:        16,
+                        font: { family: 'Inter', size: 11 },
+                        color: COLORES.grisTexto,
+                        boxWidth: 12, boxHeight: 12,
+                        borderRadius: 3, useBorderRadius: true, padding: 16,
                     },
                 },
                 tooltip: {
                     callbacks: {
-                        label: (ctx) => ` ${ctx.dataset.label}: ${formatearMillones(ctx.raw)}`,
+                        label: (ctx) => {
+                            const d = porAnio.find(x => x.anio === ANIOS[ctx.dataIndex]
+                                                     && x.tipo === (ctx.datasetIndex === 0 ? 'epa' : 'eell'));
+                            const pct = ctx.raw < 10 ? ctx.raw.toFixed(1).replace('.', ',') : Math.round(ctx.raw);
+                            return d
+                                ? ` ${ctx.dataset.label}: ${pct} % (${formatearNumero(d.concedidas)} de ${formatearNumero(d.total)})`
+                                : ` ${ctx.dataset.label}: ${pct} %`;
+                        },
                     },
                 },
             },
@@ -575,22 +756,21 @@ function crearGraficoBarras(porAnio) {
                     ticks: { font: { family: 'Inter', size: 11 }, color: COLORES.grisTexto },
                 },
                 y: {
-                    beginAtZero: true,
+                    beginAtZero: true, max: 100,
                     grid:  { color: COLORES.grisMedio },
                     ticks: {
-                        font:     { family: 'Inter', size: 11 },
-                        color:    COLORES.grisTexto,
-                        callback: (v) => formatearEjeY(v),
+                        font: { family: 'Inter', size: 11 }, color: COLORES.grisTexto,
+                        callback: (v) => v + ' %',
                     },
                 },
             },
         },
     });
-    configurarDescarga(instancia, 'btn-dl-barras', 'epa-vs-eell.png');
-    configurarModal(instancia, 'EPA vs EELL por año (M€)', `
-<p>La evolución del presupuesto muestra un avance importante respecto a 2021: las ayudas casi se cuadruplicaron hasta alcanzar cerca de 4 millones de euros anuales desde 2023.</p>
-<p>Sin embargo, también se observa que el crecimiento se ha estancado. Desde entonces, la financiación permanece prácticamente congelada pese al aumento de solicitudes, las nuevas obligaciones legales y la creciente presión sobre protectoras y ayuntamientos.</p>
-<p>Las protectoras continúan sosteniendo una parte esencial del sistema mediante rescates, acogidas, atención veterinaria y trabajo voluntario. Al mismo tiempo, muchas administraciones pequeñas y medianas se encuentran sobrepasadas por el volumen de trabajo y las exigencias burocráticas asociadas a la nueva normativa estatal.</p>
+    configurarDescarga(instancia, 'btn-dl-barras', 'porcentaje-concesion.png');
+    configurarModal(instancia, 'Qué porcentaje consigue ayuda, año a año', `
+<p>Las dos líneas caen, y no por el mismo motivo ni desde el mismo sitio. En las <strong>protectoras</strong> casi todas las solicitudes recibían ayuda al principio; hoy la reciben alrededor de la mitad. En las <strong>entidades locales</strong> nunca hubo para todas: se empezó concediendo a una de cada diez y hoy es cerca de una de cada treinta.</p>
+<p>Lo que baja no es la calidad de las solicitudes, es la proporción. El presupuesto lleva años congelado en torno a 2 millones por convocatoria mientras el número de solicitantes crece, así que la nota de corte sube y quedarse fuera depende cada vez menos de hacerlo mal y cada vez más de cuántos lo hagan bien.</p>
+<p>Las protectoras continúan sosteniendo una parte esencial del sistema mediante rescates, acogidas, atención veterinaria y trabajo voluntario. Al mismo tiempo, muchas administraciones pequeñas y medianas se encuentran sobrepasadas por el volumen de trabajo y las exigencias burocráticas asociadas a la normativa estatal.</p>
 <p>No obstante, parte del problema no parece deberse únicamente a falta de medios. En muchos casos también existe escasa implicación institucional y poco interés real en aplicar las obligaciones de bienestar animal vigentes desde hace más de 3 años y medio, lo que provoca grandes diferencias entre territorios: mientras algunos ayuntamientos intentan adaptarse, otros continúan incumpliendo o retrasando medidas básicas sin apenas consecuencias ni mecanismos efectivos de control.</p>
 <p>En cualquier caso, el principal problema de estas subvenciones sigue siendo su escasa magnitud. Aunque el presupuesto actual supone un avance, continúa siendo insuficiente para cubrir de forma estructural las necesidades existentes de protección animal en todo el territorio.</p>
 `);
@@ -598,23 +778,53 @@ function crearGraficoBarras(porAnio) {
 
 
 // ─────────────────────────────────────────────────────────────
-// KPI: TASA DE ÉXITO GLOBAL
-// Datos: GET /estadisticas/ → total_concedidas / total_registros
-// ─────────────────────────────────────────────────────────────
 
 function mostrarTasaExito(datos) {
-    const elExito   = document.getElementById('home-tasa-exito');
-    const elFracaso = document.getElementById('home-tasa-fracaso');
-    if (!elExito) return;
-    if (datos.total_registros > 0) {
-        const pct = Math.round((datos.total_concedidas / datos.total_registros) * 100);
-        elExito.textContent   = pct + ' %';
-        if (elFracaso) elFracaso.textContent = (100 - pct) + ' %';
-    } else {
-        elExito.textContent = '—';
-        if (elFracaso) elFracaso.textContent = '—';
+    const porAnio = datos.por_anio || [];
+
+    // Se muestra la ÚLTIMA convocatoria resuelta de cada línea, no el acumulado
+    // de todos los años. El acumulado daba un 74 % de concesión en protectoras
+    // que ya no describe nada: hasta 2023 esa convocatoria no tenía corte por
+    // presupuesto —cobraban todas las que cumplían— y el corte no empieza hasta
+    // 2024. Mezclar un régimen sin corte con el actual produce un número que no
+    // le pasa a ninguna convocatoria real. En 2025 se concedió el 53 %.
+    //
+    // La evolución completa está en la gráfica de al lado, que es su sitio.
+    const ultimaDe = (tipo) => porAnio
+        .filter(d => d.tipo === tipo && d.total)
+        .reduce((mejor, d) => (!mejor || d.anio > mejor.anio) ? d : mejor, null);
+
+    // Por debajo del 10 % se da un decimal: redondear el 3,2 % de las entidades
+    // locales a «3 %» se come justo la parte que impresiona.
+    const fmt = (p) => (p < 10 ? p.toFixed(1).replace('.', ',') : Math.round(p)) + ' %';
+
+    let notaAnios = [];
+    [['epa', 'tasa-epa'], ['eell', 'tasa-eell']].forEach(([tipo, prefijo]) => {
+        const elExito   = document.getElementById(`${prefijo}-exito`);
+        const elFracaso = document.getElementById(`${prefijo}-fracaso`);
+        const elAnio    = document.getElementById(`${prefijo}-anio`);
+        if (!elExito) return;
+
+        const fila = ultimaDe(tipo);
+        if (!fila) {
+            elExito.textContent = '—';
+            if (elFracaso) elFracaso.textContent = '—';
+            return;
+        }
+        const pct = 100 * fila.concedidas / fila.total;
+        elExito.textContent = fmt(pct);
+        if (elFracaso) elFracaso.textContent = fmt(100 - pct);
+        if (elAnio) elAnio.textContent = `convocatoria de ${fila.anio}`;
+        notaAnios.push(`${ETIQUETA_TIPO[tipo] || tipo}: ${formatearNumero(fila.concedidas)} de ${formatearNumero(fila.total)}`);
+    });
+
+    const pie = document.getElementById('tasa-kpi-pie');
+    if (pie) {
+        pie.textContent = `${notaAnios.join(' · ')}. «No concedidas» incluye las que `
+                        + 'se quedaron sin presupuesto, las excluidas y las desistidas.';
     }
 }
+
 
 
 // ─────────────────────────────────────────────────────────────
@@ -827,7 +1037,11 @@ async function cargarConvocatorias() {
             'eell-2024': 'https://www.boe.es/diario_boe/txt.php?id=BOE-A-2024-24205',
             'eell-2023': 'https://www.boe.es/diario_boe/txt.php?id=BOE-A-2024-662',
         };
-        const BDNS_CONVOC = 'https://www.infosubvenciones.es/bdnstrans/GE/es/convocatoria/';
+        // Ojo con la ruta: va en PLURAL. La BDNS es una SPA y una ruta mal
+        // escrita no da 404, carga la página en blanco — así que un enlace
+        // roto aquí no se nota salvo pulsándolo. Aquí estaba en singular,
+        // frente al resto del sitio, que usa la plural.
+        const BDNS_CONVOC = 'https://www.infosubvenciones.es/bdnstrans/GE/es/convocatorias/';
 
         // Una fila por convocatoria con todo: la fecha de convocatoria enlaza a la
         // ficha BDNS (PDFs + BOE), la de resolución al BOE, y el botón "Ver solicitudes"
@@ -859,9 +1073,17 @@ async function cargarConvocatorias() {
                     } else {
                         const boe = RESOL_BOE[`${c.tipo_convoc}-${c.anio_convocatoria}`];
                         const resolTxt = fmtFecha(c.fecha_resolucion, c.anio_convocatoria);
-                        resolCell = boe
-                            ? `<a href="${boe}" target="_blank" rel="noopener noreferrer" title="Resolución ${c.anio_convocatoria} en el BOE (se abre en una pestaña nueva)">${resolTxt}</a>`
-                            : resolTxt;
+                        // Si la resolución no fue al BOE se enlaza su ficha de
+                        // la BDNS, que es donde está el PDF. Antes la fecha se
+                        // quedaba como texto suelto y parecía un enlace que
+                        // faltaba, cuando lo que falta es la publicación.
+                        if (boe) {
+                            resolCell = `<a href="${boe}" target="_blank" rel="noopener noreferrer" title="Resolución ${c.anio_convocatoria} en el BOE (se abre en una pestaña nueva)">${resolTxt}</a>`;
+                        } else if (c.num_convoc) {
+                            resolCell = `<a href="${BDNS_CONVOC}${c.num_convoc}" target="_blank" rel="noopener noreferrer" title="Resolución ${c.anio_convocatoria} en la BDNS: no se publicó en el BOE (se abre en una pestaña nueva)">${resolTxt}</a>`;
+                        } else {
+                            resolCell = resolTxt;
+                        }
                         accesoCell = `<a href="buscador.html?tipo=${c.tipo_convoc}&anio=${c.anio_convocatoria}" class="btn btn-secundario btn--sm" title="Ver las solicitudes y concesiones de esta convocatoria">Ver →</a>`;
                     }
 
