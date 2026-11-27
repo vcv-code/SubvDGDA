@@ -162,13 +162,34 @@ class CausaFrecuente(BaseModel):
     motivo: str
     total:  int
 
+class CausaFamilia(BaseModel):
+    """Un requisito que falla, con cuántas SOLICITUDES tumbó en total.
+
+    `solicitudes` y no «veces»: una misma solicitud puede llevar marcados
+    varios códigos de la misma familia —es lo normal en las declaraciones
+    responsables, que se incumplen a pares o a tríos— y contarlos por separado
+    hincharía esa barra frente a las demás.
+    """
+    familia:     str
+    solicitudes: int
+
 class ExclusionesStats(BaseModel):
     """Bloque de exclusiones de las páginas de estadísticas.
-    Las causas frecuentes son SOLO del último año con exclusiones, porque
-    cada convocatoria usa su propia numeración de causas (no son mezclables)."""
+
+    Dos vistas de lo mismo, y la diferencia importa:
+
+    - `causas_frecuentes` son los CÓDIGOS del último año con exclusiones.
+      Solo de uno, porque cada convocatoria usa su propia numeración y no son
+      mezclables (2024 numera con letras).
+    - `causas_familias` agrupa los códigos de TODOS los años por el requisito
+      que falla, que sí es comparable. Vacío si el catálogo de ese tipo no
+      tiene familias asignadas, que es hoy el caso de EPA.
+    """
     por_anio:          list[ExclusionAnio]   = []
     causas_anio:       Optional[int]         = None   # año al que pertenecen las causas
     causas_frecuentes: list[CausaFrecuente]  = []
+    causas_familias:   list[CausaFamilia]    = []
+    familias_anios:    list[int]             = []     # convocatorias que agrega
 
 
 class EstadisticasEpaOut(BaseModel):
@@ -204,6 +225,19 @@ class EellAnioRecurrencia(BaseModel):
     recurrentes:         int
     recurrentes_nombres: list[str] = []
 
+class TramoPoblacion(BaseModel):
+    """Concesiones e importe de un tramo de población del municipio.
+
+    El tramo lo asigna la propia resolución (T1 hasta 10.000 habitantes, T2
+    de 10.001 a 50.000, T3 más de 50.000) y solo existe desde la convocatoria
+    de 2025: las de 2023 y 2024 no repartían por tramos. Por eso viaja
+    `tramos_anios`, para que la página pueda decir a qué años corresponde en
+    vez de dar a entender que son todos.
+    """
+    tramo:         int
+    concesiones:   int
+    importe_total: float
+
 class EstadisticasEellOut(BaseModel):
     pct_ayuntamientos_con_ayuda: float
     importe_medio:               float
@@ -217,6 +251,19 @@ class EstadisticasEellOut(BaseModel):
     recurrencia_por_anio:        list[EellAnioRecurrencia] = []
     entidades_repiten:           int                       = 0
     total_entidades:             int                       = 0
+    por_tramo:                   list[TramoPoblacion]      = []
+    tramos_anios:                list[int]                 = []
+    # Las dos medias que el KPI `importe_medio` junta: una agrupación de
+    # municipios recibe una sola concesión, de importe mucho mayor, así que la
+    # media conjunta no es «lo que recibe un ayuntamiento».
+    importe_medio_individual:    float                     = 0.0
+    importe_medio_agrupacion:    float                     = 0.0
+    # Lo que sí es «lo que recibe un ayuntamiento»: el importe repartido entre
+    # los municipios de verdad, desglosando cada agrupación en sus miembros con
+    # el importe que la resolución asigna a cada uno. No es una estimación: los
+    # importes de los miembros suman exactamente el de su concesión.
+    importe_medio_municipio:     float                     = 0.0
+    municipios_beneficiados:     int                       = 0
 
 
 # ──────────────────────────────────────────────

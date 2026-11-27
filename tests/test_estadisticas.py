@@ -481,7 +481,12 @@ def test_exclusiones_causas_solo_ultimo_anio(db_exclusiones, client):
 def test_exclusiones_vacio_sin_datos(client):
     """Sin excluidas, el bloque llega vacío y el endpoint no falla."""
     data = client.get("/estadisticas/eell").json()
-    assert data["exclusiones"] == {"por_anio": [], "causas_anio": None, "causas_frecuentes": []}
+    assert data["exclusiones"] == {
+        "por_anio": [], "causas_anio": None, "causas_frecuentes": [],
+        # Las familias agrupan los códigos de todos los años por el requisito
+        # que falla; sin excluidas tampoco hay familias ni años que agregar.
+        "causas_familias": [], "familias_anios": [],
+    }
 
 
 # ─────────────────────────────────────────────────────────────

@@ -108,7 +108,17 @@ def test_las_clases_tienen_estilo_definido():
 
 def test_el_fallo_de_la_api_no_deja_el_cargando_puesto():
     """Si la segunda llamada falla, el bloque se vacía. Dejar «Cargando…» para
-    siempre hace pensar que la página está rota en vez de que falta un dato."""
-    i = JS.index("async function cargarSinCredito")
+    siempre hace pensar que la página está rota en vez de que falta un dato.
+
+    La función se llamaba `cargarSinCredito` y pasó a `cargarTotalesPorAnio`
+    cuando la gráfica de las tres barras empezó a alimentarse de la misma
+    petición: ahora un fallo deja dos huecos, no uno, y los dos tienen que
+    decir algo.
+    """
+    i = JS.index("async function cargarTotalesPorAnio")
     cuerpo = JS[i:JS.index("\n}", JS.index("catch", i))]
     assert "lista.innerHTML = ''" in cuerpo
+    assert "exclusionesAnioPendiente" in cuerpo, (
+        "la gráfica de quién se queda fuera se alimenta de esta misma petición; "
+        "si falla y nadie toca su placeholder, se queda en «Cargando…» para siempre"
+    )

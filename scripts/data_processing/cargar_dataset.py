@@ -474,36 +474,78 @@ def cargar_agrupaciones(cursor, registros, mapa_benef, mapa_conces):
 
 def cargar_causas_exclusion(cursor):
     """Carga data/final/causas_exclusion.json en la tabla causas_exclusion.
-    Idempotente: omite las (tipo, anio, codigo) que ya existan."""
+
+    Idempotente. Las (tipo, anio, codigo) que ya existan NO se reinsertan,
+    pero sí se les actualiza la familia: es un campo que se añadió después, y
+    sin este UPDATE las filas cargadas antes se quedarían con familia NULL en
+    cualquier base que no se haya reconstruido desde cero. Esa es exactamente
+    la situación de producción, donde `reset-db` no se puede lanzar.
+
+    La familia va en el JSON como identificador corto (`programa_colonias`) y
+    se guarda ya traducida al nombre que se pinta, que está en `_meta.familias`.
+    Un identificador que no esté en ese mapa detiene la carga en vez de dejar
+    la familia a NULL: una errata silenciosa dejaría esos códigos fuera de la
+    gráfica de causas sin que nada lo indique.
+    """
     ruta = os.path.join(os.path.dirname(__file__), "../../data/final/causas_exclusion.json")
     ruta = os.path.normpath(ruta)
 
     with open(ruta, encoding="utf-8") as f:
         catalogo = json.load(f)
 
+    nombres_familia = (catalogo.get("_meta") or {}).get("familias") or {}
+
+    def nombre_familia(info, tipo, anio, codigo):
+        clave = info.get("familia")
+        if clave is None:
+            return None            # EPA todavía no tiene familias: es válido
+        if clave not in nombres_familia:
+            raise SystemExit(
+                f"  ERROR: la causa {tipo} {anio} {codigo} declara la familia "
+                f"'{clave}', que no está en _meta.familias de "
+                "causas_exclusion.json. Corrige el identificador o añade la "
+                "familia al catálogo."
+            )
+        return nombres_familia[clave]
+
     insertadas = 0
     omitidas   = 0
+    familias   = 0
     for tipo, anios in catalogo.items():
         if tipo.startswith("_"):        # bloque _meta
             continue
         for anio, causas in anios.items():
             for codigo, info in causas.items():
+                familia = nombre_familia(info, tipo, anio, codigo)
                 cursor.execute(
-                    "SELECT id_causa FROM causas_exclusion "
+                    "SELECT id_causa, familia FROM causas_exclusion "
                     "WHERE tipo_convoc = %s AND anio = %s AND codigo = %s",
                     (tipo, int(anio), codigo),
                 )
-                if cursor.fetchone():
+                fila = cursor.fetchone()
+                if fila:
                     omitidas += 1
+                    # `<=>` compara con NULL sin sorpresas: `familia != NULL`
+                    # no es ni verdadero ni falso y no actualizaría nada.
+                    # La conexión usa DictCursor: las filas son diccionarios,
+                    # no tuplas, y `fila[0]` lanzaría KeyError(0).
+                    cursor.execute(
+                        "UPDATE causas_exclusion SET familia = %s "
+                        "WHERE id_causa = %s AND NOT (familia <=> %s)",
+                        (familia, fila["id_causa"], familia),
+                    )
+                    familias += cursor.rowcount
                     continue
                 cursor.execute(
-                    "INSERT INTO causas_exclusion (tipo_convoc, anio, codigo, motivo, articulo) "
-                    "VALUES (%s, %s, %s, %s, %s)",
-                    (tipo, int(anio), codigo, info["motivo"], info.get("articulo")),
+                    "INSERT INTO causas_exclusion "
+                    "(tipo_convoc, anio, codigo, motivo, articulo, familia) "
+                    "VALUES (%s, %s, %s, %s, %s, %s)",
+                    (tipo, int(anio), codigo, info["motivo"], info.get("articulo"), familia),
                 )
                 insertadas += 1
 
-    print(f"  Causas de exclusión: {insertadas} insertadas, {omitidas} ya existían")
+    print(f"  Causas de exclusión: {insertadas} insertadas, {omitidas} ya existían"
+          + (f", {familias} con familia actualizada" if familias else ""))
 
 
 # ──────────────────────────────────────────────

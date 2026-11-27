@@ -185,15 +185,6 @@ los tres tramos**, uno menos que el corte en el tramo 1 y empatada a puntos en
 los otros dos. 44 se resolvieron por el criterio de desempate (% de
 cofinanciación).
 
-### Cómo regenerar el JSON
-
-```bash
-venv/bin/python -I scripts/data_extractor/parser_eell_PDF_2026.py
-```
-
-Sale a `data/processed/eell/2026/resolucion-def-EELL2026.json`.
-Lo vigila `tests/test_parser_eell_2026.py`.
-
 ### Las causas de exclusión vienen en prosa, no en códigos
 
 Los años anteriores publicaban una lista numerada de causas y el dataset guarda
@@ -271,3 +262,12 @@ de protección animal, colegios veterinarios u otras entidades»**. Es decir, un
 ayuntamiento que tenga las colonias delegadas en una protectora **no cumple**
 por eso: necesita su propio programa aprobado. Sí vale incluir en el Anexo I un
 enlace desde el que verificar el programa y su fecha de aprobación.
+
+### Cómo regenerar el JSON
+
+```bash
+venv/bin/python -I scripts/data_extractor/parser_eell_PDF_2026.py
+```
+
+Sale a `data/processed/eell/2026/resolucion-def-EELL2026.json`.
+Lo vigila `tests/test_parser_eell_2026.py`.
