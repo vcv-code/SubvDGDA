@@ -618,6 +618,53 @@ sus provincias coincide con la del CIF. Así, de 1.750 ayuntamientos salieron 7
 sospechosos, de los que 4 eran nombres abreviados, 1 el cambio de provincia de
 Gátova y 2 los errores reales de la tabla anterior.
 
+### PENDIENTE — el tipo de beneficiario sale de la convocatoria, no de la entidad
+
+Detectado el 28 de noviembre de 2026 al cuadrar los KPI de la portada contra la
+base. **No está corregido**: se deja aquí con el diagnóstico hecho porque
+tocarlo cambia cifras publicadas y merece su propia sesión.
+
+`cargar_dataset.py`, en `cargar_beneficiarios()`, asigna:
+
+```python
+tipo = "asociacion" if r["tipo"] == "epa" else "entidad_local"
+```
+
+Es decir, **el tipo sale de la primera convocatoria en la que aparece la
+entidad**, y gana la primera que se ve (`if clave not in vistos`). Casi siempre
+acierta, porque a las convocatorias de EPA se presentan protectoras y a las de
+EELL, ayuntamientos. Falla en los cruces, que existen: **12 entidades aparecen
+en los dos tipos de convocatoria.**
+
+Lo que se ve mal hoy:
+
+| Qué dice la base | Qué es en realidad | Cuántas |
+|---|---|---|
+| `asociacion` con CIF que empieza por **P** | Ayuntamiento | 2 |
+| `entidad_local` con CIF **G/V** | 3 mancomunidades (bien) y 4-5 asociaciones (mal) | 7 |
+| `entidad_local` con CIF **A/B** | Sociedad mercantil | 2 |
+| CIF nulo o empezando por un dígito | Sin clasificar | 2 |
+
+Las dos primeras son `AYUNTAMIENTO DE ALGETE` (P2800900I) y
+`AYUNTAMIENTO DE CHUMILLAS` (P1608400F): se presentaron antes a una
+convocatoria de EPA que a una de EELL y quedaron etiquetados como asociación.
+
+**Qué cifra de la web toca.** La portada dice «1.339 protectoras y 2.022
+entidades locales». Corrigiendo solo los dos casos indiscutibles serían
+**1.337 y 2.024**. El total de 3.361 entidades no cambia, ni el importe, ni las
+concesiones: solo el reparto entre los dos rótulos.
+
+**La regla segura, si se decide aplicarla:** la letra inicial del CIF.
+**P es exclusiva de corporaciones locales**, así que `P ⇒ entidad_local` no
+tiene excepciones. **La inversa no vale**: `G ⇒ asociacion` se llevaría por
+delante tres mancomunidades, que son entidades locales con CIF de letra G.
+
+**Y hay un detalle que complica el arreglo:** `cargar_dataset` es aditivo y
+busca al beneficiario por CIF antes de insertarlo, así que **recargar el
+dataset no reescribe el `tipo_benef` de los que ya están**. Haría falta una
+migración en `scripts/migraciones/` además del cambio en el script, o el
+arreglo solo valdría para una base creada desde cero.
+
 ## Organización del proyecto
 
 ```text
