@@ -26,7 +26,9 @@
 | `buscador.html` | Buscador de solicitudes | [x] |
 | `estadisticas-epas.html` | Estadísticas EPAs | [x] |
 | `estadisticas-eell.html` | Estadísticas EELL | [x] |
-| `recursos.html` | Recursos y enlaces útiles | [x] |
+| `recursos.html` | Directorio de organizaciones | [x] |
+| `transparencia.html` | Qué datos faltan por publicar | [x] |
+| `herramientas.html` | Guías, documentos y trámites | [x] |
 | `login.html` | Inicio de sesión | [x] |
 | `verificar-email.html` | Confirmación de email | [x] |
 | `recuperar-password.html` | Solicitud de recuperación | [x] |

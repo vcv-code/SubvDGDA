@@ -17,7 +17,7 @@ pico (8), por el cierre de ejercicio. Enero y julio son los meses más flojos
 a mediados de enero el año anterior ya está cerrado, y a mediados de julio ya
 ha pasado la temporada fuerte.
 
-LA FECHA NO VA ESCRITA AQUÍ. Se lee de `frontend/recursos.html`, de la nota al
+LA FECHA NO VA ESCRITA AQUÍ. Se lee de `frontend/herramientas.html`, de la nota al
 pie de la entrada de la tabla. Así el correo puede decir cuánto tiempo lleva sin
 actualizarse sin que haya que tocar este script, y si alguien cambia la fecha en
 la web al publicar una tabla nueva, el aviso se entera solo.
@@ -36,7 +36,10 @@ from datetime import date
 from pathlib import Path
 
 RAIZ = Path(__file__).resolve().parent.parent
-RECURSOS = RAIZ / "frontend" / "recursos.html"
+# La tabla de licitaciones vive en herramientas.html desde que recursos.html se
+# partió en tres: el directorio de entidades se quedó allí y las guías y
+# documentos —esta tabla entre ellos— se fueron a su propia página.
+RECURSOS = RAIZ / "frontend" / "herramientas.html"
 TABLA_PDF = "frontend/assets/docs/licitaciones-pienso-colonias-municipios.pdf"
 
 BUSQUEDA = ("https://contrataciondelestado.es/wps/portal/licitaciones"
@@ -95,7 +98,7 @@ def componer(hoy=None):
                    f"Los datos publicados son de {mes} de {anio}.", ""]
     else:
         lineas += [
-            "AVISO: no se ha podido leer la fecha de los datos en recursos.html.",
+            "AVISO: no se ha podido leer la fecha de los datos en herramientas.html.",
             "Puede que la nota al pie «Datos a <mes> de <año>» se haya reescrito.",
             "",
         ]
@@ -109,7 +112,7 @@ def componer(hoy=None):
         "  2. Añadirlas a la hoja de cálculo y volver a exportarla a PDF.",
         "",
         f"  3. Sustituir {TABLA_PDF}",
-        "     y actualizar la fecha de la nota al pie en frontend/recursos.html.",
+        "     y actualizar la fecha de la nota al pie en frontend/herramientas.html.",
         "",
         "  4. Revisar si cambian las cifras de la nota informativa: número de",
         "     contratos y de entidades, mediana por habitante y tabla por años.",

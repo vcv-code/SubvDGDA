@@ -1,0 +1,495 @@
+<!DOCTYPE html>
+<!--
+    herramientas.html — Guías, documentos y herramientas
+    Proyecto: Subvenciones Bienestar Animal — BDNS / DGDA
+
+    Página 100% estática. Sin fetch ni dependencias de backend.
+
+    Salió de recursos.html, que mezclaba dos cosas distintas: un directorio de
+    organizaciones y una lista de cosas que usar. Aquí está lo segundo —cómo
+    crear una asociación, sacar el certificado digital, pedir información
+    pública, la propuesta de pienso para el ayuntamiento— y siete de los trece
+    son ficheros propios de assets/.
+
+    Lo de «cómo solicitar información pública» vive AQUÍ y no en
+    transparencia.html a propósito: esa página dice qué datos faltan; esta
+    ayuda a pedirlos, que es un trámite y no una denuncia.
+-->
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link rel="canonical" href="https://subvencionesdgda.org/herramientas.html">
+    <title>Herramientas — Subvenciones Bienestar Animal</title>
+    <meta name="description"
+          content="Guías, documentos y herramientas para proteger animales: crear una asociación, certificado digital, solicitar información pública, colonias felinas y método CER.">
+
+    <link rel="icon" href="assets/img/logo.png" type="image/png">
+    <meta property="og:title" content="Herramientas — Subvenciones Bienestar Animal">
+    <meta property="og:description" content="Guías, documentos y herramientas para proteger animales: crear una asociación, certificado digital, solicitar información pública, colonias felinas y método CER.">
+    <meta property="og:type" content="website">
+    <meta property="og:image" content="assets/img/logo.png">
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="css/styles.css">
+
+</head>
+
+<body>
+
+    <!-- Enlace de salto: accesibilidad por teclado (WCAG 2.4.1) -->
+    <a class="skip-nav" href="#contenido-principal">Saltar al contenido principal</a>
+
+    <!-- NAVBAR — activo en Herramientas -->
+    <header>
+        <nav class="navbar" role="navigation" aria-label="Navegación principal">
+            <a class="navbar__logo" href="index.html" aria-label="Ir al inicio">
+                <img src="assets/img/logo.png" alt="Logo Subvenciones Bienestar Animal" width="49" height="54">
+                <span class="navbar__logo-text">Subvenciones DGDA</span>
+            </a>
+            <ul class="navbar__links">
+                <li><a href="index.html">Inicio</a></li>
+                <li><a href="buscador.html">Buscador</a></li>
+                <li><a href="estadisticas-epas.html" title="Entidades Protectoras de Animales">EPAs</a></li>
+                <li><a href="estadisticas-eell.html">EELL</a></li>
+                <li><a href="transparencia.html">Transparencia</a></li>
+                <li><a href="recursos.html">Recursos</a></li>
+                <li><a href="herramientas.html" class="activo" aria-current="page">Herramientas</a></li>
+            
+            </ul>
+            <button class="navbar__hamburger" type="button" aria-label="Abrir menú de navegación" aria-expanded="false">
+                <span></span>
+                <span></span>
+                <span></span>
+            </button>
+        </nav>
+    </header>
+
+
+    <main id="contenido-principal" class="fondo-crema">
+
+        <!-- UNA sola sección, igual que en Recursos: la cabecera y la tarjeta
+             comparten contenedor. Separadas en dos secciones se sumaban los dos
+             `padding` de `.seccion` y la tarjeta arrancaba demasiado abajo. -->
+        <section class="seccion" aria-labelledby="herramientas-titulo">
+            <div class="contenedor">
+
+                <!-- Cabecera -->
+                <div class="seccion__cabecera">
+                    <h1 class="seccion__titulo" id="herramientas-titulo">
+                        Herramientas
+                    </h1>
+                    <p class="seccion__subtitulo">
+                        Guías, documentos y trámites para quien cuida de animales: asociaciones,
+                        colonias felinas y acceso a la información pública.
+                    </p>
+                </div>
+
+                <!-- Guías y documentos: no son organizaciones, así que no llevan
+                     logo ni tarjeta. Van en LISTADO y no en rejilla porque se
+                     leen en fila, uno tras otro, y porque la lista va a crecer:
+                     el título enlazado seguido de su descripción se recorre
+                     mucho más rápido que una cuadrícula de tarjetas.
+
+                     Sin cabecera propia: es el único bloque de la página y su
+                     rótulo —«Guías, documentos y herramientas»— repetía el <h1>
+                     dos líneas más arriba. El <h1> ya etiqueta la lista. -->
+                <div class="recursos-bloque recursos-bloque--colonias" aria-labelledby="bloque-colonias">
+                    <div class="recursos-bloque__cabecera">
+                        <h2 class="recursos-bloque__titulo" id="bloque-colonias">
+                            Colonias felinas y método CER
+                        </h2>
+                    </div>
+
+                    <ul class="lista-documentos lista-documentos--panel">
+                        <li class="lista-documentos__item">
+                            <a class="lista-documentos__titulo" href="https://www.dsca.gob.es/sites/default/files/derechos-sociales/derechos-animales/docs/directriz-tecnica-colonias-felinas.pdf"
+                               target="_blank" rel="noopener noreferrer">Directriz técnica de colonias felinas</a>:
+                            Criterios técnicos de la Dirección General de Derechos de los
+                            Animales para la gestión de colonias felinas. Es la referencia a la
+                            que remiten las convocatorias y los pliegos municipales.
+                        </li>
+                        <li class="lista-documentos__item lista-documentos__item--con-portada">
+                            <a class="lista-documentos__portada" href="assets/docs/gestion-etica-colonias-felinas-proyectos-cer.pdf"
+                               target="_blank" rel="noopener noreferrer"
+                               tabindex="-1" aria-hidden="true">
+                                <img src="assets/img/portadas/gestion-etica-colonias-felinas-proyectos-cer.webp?v=e12e2f33" alt=""
+                                     width="240" height="339" loading="lazy">
+                            </a>
+                            <a class="lista-documentos__titulo" href="assets/docs/gestion-etica-colonias-felinas-proyectos-cer.pdf"
+                               target="_blank" rel="noopener noreferrer">Gestión ética de colonias felinas urbanas: proyectos CER</a>:
+                            Informe de 17 páginas firmado por un veterinario del comité científico
+                            de GEMFE y por la presidenta de la asociación que gestiona las colonias
+                            de San Lorenzo de El Escorial. Recorre el asunto entero: qué es una
+                            colonia de gatos ferales —hoy llamados <strong>gatos comunitarios</strong>—
+                            y cómo se comporta, por qué conviene mantenerla
+                            y gestionarla en vez de vaciarla, cómo se aplica el método CER paso a
+                            paso, el apartado sanitario —toxoplasmosis, rabia, parásitos y el resto
+                            de mitos sobre salud pública— y unas conclusiones que se pueden citar
+                            tal cual. Cierra con bibliografía veterinaria revisada, que es lo que
+                            hace falta cuando un ayuntamiento pide algo más que opiniones. Se aloja
+                            aquí con la referencia a su origen:
+                            <a href="https://www.fdcats.com/" target="_blank" rel="noopener noreferrer">FDCats</a>
+                            lo publicó para que circulara.
+                            <span class="lista-documentos__aviso">* Está firmado en agosto de 2018,
+                            antes de la Ley 7/2023: su apartado de legislación se apoya en la ley
+                            madrileña de 2016, así que para la parte jurídica conviene ir a los
+                            documentos de arriba. Y su
+                            conclusión de que el método está «recomendado por la OMS» circula mucho
+                            pero no se sostiene: lo que la OMS publicó en 1990, con la WSPA, fueron
+                            unas directrices sobre <strong>perros</strong> que descartan la
+                            eliminación por ineficaz. Para gatos, la recopilación de evidencia está
+                            en <a href="https://www.icam-coalition.org/evidence-against-culling-dogs-and-cats/" target="_blank" rel="noopener noreferrer">ICAM</a>.</span>
+                        </li>
+                        <li class="lista-documentos__item lista-documentos__item--con-portada">
+                            <a class="lista-documentos__portada" href="assets/docs/gestion-colonias-felinas-metodo-cer.pdf"
+                               target="_blank" rel="noopener noreferrer"
+                               tabindex="-1" aria-hidden="true">
+                                <img src="assets/img/portadas/gestion-colonias-felinas-metodo-cer.webp?v=63e01354" alt=""
+                                     width="240" height="339" loading="lazy">
+                            </a>
+                            <a class="lista-documentos__titulo" href="assets/docs/gestion-colonias-felinas-metodo-cer.pdf"
+                               target="_blank" rel="noopener noreferrer">Gestión ética de colonias felinas: el método CER</a>:
+                            Documento de 29 páginas para presentar a una administración. Clasificación
+                            de los gatos según su grado de socialización, ciclo reproductivo, en qué
+                            consiste el método y por qué funciona, medidas complementarias que
+                            corresponden al ayuntamiento y material de captura, con fotografías. Su
+                            apartado de <strong>normativa aplicable</strong> está al día y va con los
+                            artículos concretos: la Ley 7/2023, la reforma del Código Penal de 2023
+                            —Título XVI bis, arts. 340 bis a quinquies, que derogó el antiguo 337— y
+                            los artículos 333 bis del Código Civil, citados literalmente, que reconocen
+                            a los animales como seres dotados de sensibilidad. Útil cuando un
+                            ayuntamiento alega que la normativa es demasiado reciente o que no le
+                            obliga.
+                        </li>
+                        <li class="lista-documentos__item lista-documentos__item--con-portada">
+                            <a class="lista-documentos__portada" href="assets/docs/triptico-colonias-felinas-tenencia-responsable.pdf"
+                               target="_blank" rel="noopener noreferrer"
+                               tabindex="-1" aria-hidden="true">
+                                <img src="assets/img/portadas/triptico-colonias-felinas-tenencia-responsable.webp?v=cf7f3123" alt=""
+                                     width="240" height="171" loading="lazy">
+                            </a>
+                            <a class="lista-documentos__titulo" href="assets/docs/triptico-colonias-felinas-tenencia-responsable.pdf"
+                               target="_blank" rel="noopener noreferrer">Tríptico: convivencia con las colonias felinas</a>:
+                            Resumen en una hoja para imprimir, repartir o dejar en un tablón: qué es una
+                            colonia felina y en qué consiste el método CER, tenencia responsable de los
+                            gatos de casa, y qué hacer si te encuentras un gato perdido, herido o una
+                            camada en la calle —incluido el aviso de no tocar a los gatitos lactantes
+                            salvo que estén en peligro—. Cierra con la normativa aplicable. Va en
+                            <strong>versión genérica</strong>: el hueco de los datos de contacto queda
+                            libre para que cada entidad ponga los suyos antes de imprimirlo.
+                        </li>
+                    </ul>
+                </div>
+
+                <div class="recursos-bloque recursos-bloque--ayuntamiento" aria-labelledby="bloque-ayuntamiento">
+                    <div class="recursos-bloque__cabecera">
+                        <h2 class="recursos-bloque__titulo" id="bloque-ayuntamiento">
+                            Para presentar al ayuntamiento
+                        </h2>
+                    </div>
+
+                    <ul class="lista-documentos lista-documentos--panel">
+                        <li class="lista-documentos__item lista-documentos__item--con-portada">
+                            <a class="lista-documentos__portada" href="assets/docs/propuesta-contratacion-pienso-colonias-felinas.pdf"
+                               target="_blank" rel="noopener noreferrer"
+                               tabindex="-1" aria-hidden="true">
+                                <img src="assets/img/portadas/propuesta-contratacion-pienso-colonias-felinas.webp?v=8f8a8b4f" alt=""
+                                     width="240" height="339" loading="lazy">
+                            </a>
+                            <a class="lista-documentos__titulo" href="assets/docs/propuesta-contratacion-pienso-colonias-felinas.pdf"
+                               target="_blank" rel="noopener noreferrer">Propuesta al Ayuntamiento para contratar el pienso de las colonias felinas</a>:
+                            Modelo de escrito para pedir a un ayuntamiento que compre el pienso
+                            mediante un contrato de suministro, en lugar de depender de
+                            subvenciones, según la normativa vigente. <strong>Está pensado para
+                            completarlo</strong>: los huecos marcados corresponden al municipio,
+                            la entidad y las cifras locales. Lo puede presentar una asociación o
+                            cualquier persona a título particular, mediante registro
+                            electrónico o presencial (esto último solo personas físicas).
+
+                            <details class="lista-documentos__mas">
+                                <summary class="lista-documentos__mas-summary">Los dos documentos de apoyo, y cómo adaptarlo a tu municipio</summary>
+                                <p>Va acompañado de <strong>dos documentos de apoyo</strong>, por si
+                                en el ayuntamiento preguntan si esto lo hace alguien más:</p>
+
+                                <p><a href="assets/docs/nota-compra-publica-pienso-colonias.pdf"
+                                   target="_blank" rel="noopener noreferrer">La compra pública de pienso en los ayuntamientos españoles</a>
+                                — qué están haciendo ya otros municipios: más de 90 contratos públicos
+                                desde 2019, en 70 ayuntamientos y entidades, con la tendencia por años,
+                                los importes por habitante y el coste real de alimentar a un gato.
+                                Incluye lo que suele fallar en estos pliegos —cifras redondas sin
+                                relación con el censo, y adjudicar solo por precio— y el gasto de un
+                                municipio de 193.000 habitantes como término de comparación. Y un
+                                apartado sobre de quién es el gasto: la Ley 7/2023 obliga a microchipar a
+                                los gatos comunitarios a nombre del ayuntamiento y define la gestión de la
+                                colonia incluyendo alimentarlos, así que el pienso entra en una competencia
+                                municipal, no en un favor. Con lo que dice la Ley de Voluntariado sobre
+                                quién lo está pagando en realidad, y por qué llamar «colaboradora» a quien
+                                hace trabajo de voluntaria no cambia su situación. También está pensada
+                                para completarla.</p>
+
+                                <p><a href="assets/docs/licitaciones-pienso-colonias-municipios.pdf"
+                                   target="_blank" rel="noopener noreferrer">Las licitaciones, municipio a municipio</a>
+                                — la tabla completa detrás de la nota, por si quieres comprobarla o
+                                buscar un municipio concreto: cada contrato con su importe, su
+                                expediente y su enlace a la Plataforma de Contratación. Sirve también
+                                para ver cómo redactan otros el objeto del contrato antes de escribir
+                                el propio.
+                                <span class="lista-documentos__aviso">Datos a noviembre de 2026.
+                                Las licitaciones salen durante todo el año, así que la tabla envejece:
+                                tómala como una foto de ese mes, y para lo último consulta directamente
+                                la <a href="https://contrataciondelestado.es" target="_blank" rel="noopener noreferrer">Plataforma de Contratación del Sector Público</a>.</span></p>
+
+                                <p><strong>Adáptalo a tu sitio antes de presentarlo.</strong> Los
+                                ejemplos de la nota son de toda España, y convence más enseñar lo
+                                que hacen <strong>municipios cercanos o de tamaño parecido al
+                                tuyo</strong>: en la tabla puedes buscarlos por provincia y por
+                                número de habitantes. Si encuentras uno que te sirva y quieres el
+                                detalle —cuánto pagan por kilo, qué exigieron en el pliego, cómo
+                                justificaron la cantidad—, hay tres sitios donde mirar: la propia
+                                Plataforma, que además del anuncio suele publicar los pliegos y las
+                                memorias técnicas; el <strong>portal de transparencia</strong> de ese
+                                ayuntamiento; y, si no está publicado, <strong>pedirlo</strong>, que
+                                es más fácil cuando ya sabes que el contrato existe y puedes citar su
+                                número de expediente.</p>
+                            </details>
+                        </li>
+                        <li class="lista-documentos__item lista-documentos__item--con-portada">
+                            <a class="lista-documentos__portada" href="assets/docs/plan-accion-2026-2030-colonias-felinas-resumen.pdf"
+                               target="_blank" rel="noopener noreferrer"
+                               tabindex="-1" aria-hidden="true">
+                                <img src="assets/img/portadas/plan-accion-2026-2030-colonias-felinas-resumen.webp?v=49698653" alt=""
+                                     width="240" height="339" loading="lazy">
+                            </a>
+                            <a class="lista-documentos__titulo" href="assets/docs/plan-accion-2026-2030-colonias-felinas-resumen.pdf"
+                               target="_blank" rel="noopener noreferrer">Plan de Acción 2026-2030 sobre colonias felinas: resumen y valoración</a>:
+                            El plan de la Dirección General son 162 páginas. Este resumen recoge lo
+                            accionable —metas con fecha, financiación prevista frente a la realmente
+                            concedida, órganos donde se puede participar, datos de coste— y señala
+                            <strong>qué cifras conviene citar y cuáles no</strong>: las de coste salen
+                            de presupuestos municipales reales y son sólidas, mientras que las
+                            proyecciones de población y la estimación nacional de gatos se apoyan en un
+                            modelo con muestra sesgada. Incluye además una incoherencia interna que
+                            tiene el propio plan en sus datos de Madrid.
+                        </li>
+                    </ul>
+                </div>
+
+                <div class="recursos-bloque recursos-bloque--asociaciones" aria-labelledby="bloque-asociaciones">
+                    <div class="recursos-bloque__cabecera">
+                        <h2 class="recursos-bloque__titulo" id="bloque-asociaciones">
+                            Para asociaciones y protectoras
+                        </h2>
+                    </div>
+
+                    <ul class="lista-documentos lista-documentos--panel">
+                        <li class="lista-documentos__item">
+                            <a class="lista-documentos__titulo" href="https://lagatapirata.org/como-crear-una-asociacion-de-proteccion-animal/"
+                               target="_blank" rel="noopener noreferrer">Cómo crear una asociación de protección animal</a>:
+                            Los pasos para constituirla y mantenerla en marcha: registro,
+                            documentación, costes y obligaciones que vienen después. Para quien
+                            quiere organizarse y no sabe por dónde empezar.
+                        </li>
+                        <li class="lista-documentos__item">
+                            <a class="lista-documentos__titulo" href="https://lagatapirata.org/certificado-digital-para-asociaciones/"
+                               target="_blank" rel="noopener noreferrer">Certificado digital para asociaciones</a>:
+                            Cómo obtenerlo y renovarlo. Sin él no se puede presentar una
+                            solicitud de subvención ni recibir las notificaciones de la
+                            administración, que son electrónicas y corren plazo.
+                        </li>
+                        <li class="lista-documentos__item">
+                            <a class="lista-documentos__titulo" href="https://www.reiac.es/"
+                               target="_blank" rel="noopener noreferrer">REIAC — Consultar y gestionar animales identificados</a>:
+                            Red que conecta los registros autonómicos de identificación de animales de
+                            compañía. En su mapa se pulsa la comunidad y lleva al registro que
+                            corresponde, donde cada persona puede consultar los animales que tiene a su
+                            nombre, darlos de baja o cambiar la titularidad. Incluye también un buscador
+                            por número de microchip y el trámite para trasladar un animal de una
+                            comunidad a otra. <strong>No es un registro único nacional</strong>: cada
+                            comunidad mantiene el suyo, y las gestiones se hacen siempre en él.
+                        </li>
+                        <li class="lista-documentos__item">
+                            <a class="lista-documentos__titulo" href="https://lagatapirata.org/la-justicia-gratuita/"
+                               target="_blank" rel="noopener noreferrer">Justicia gratuita para asociaciones</a>:
+                            Cómo denunciar o defenderse ante los tribunales sin poder pagar
+                            abogado, incluidos los requisitos que dan acceso automático al
+                            demandar a una administración. No hace falta ser de utilidad
+                            pública.
+                        </li>
+                        <li class="lista-documentos__item lista-documentos__item--con-portada">
+                            <a class="lista-documentos__portada" href="assets/docs/convenio-colectivo-centros-veterinarios.pdf"
+                               target="_blank" rel="noopener noreferrer"
+                               tabindex="-1" aria-hidden="true">
+                                <img src="assets/img/portadas/convenio-colectivo-centros-veterinarios.webp?v=0be9e77a" alt=""
+                                     width="240" height="339" loading="lazy">
+                            </a>
+                            <a class="lista-documentos__titulo" href="assets/docs/convenio-colectivo-centros-veterinarios.pdf"
+                               target="_blank" rel="noopener noreferrer">III Convenio colectivo de centros y servicios veterinarios</a>:
+                            Publicado en el BOE el 21 de septiembre de 2026 y
+                            <strong>vigente hasta el 31 de diciembre de 2028</strong>, regula las
+                            condiciones de trabajo del sector. Interesa aquí por tres cosas. La primera es que
+                            <strong>se aplica también a las entidades «benéficas o sin ánimo de
+                            lucro»</strong> (art. 2): una protectora o un centro de protección animal
+                            con personal contratado está dentro. La segunda son las
+                            <strong>categorías profesionales</strong> (arts. 16 a 18), que definen
+                            quién es quién en una clínica —veterinario director, generalista, personal
+                            técnico y auxiliar— y qué puede hacer cada uno. Y la tercera, las tablas
+                            salariales y los complementos de <strong>disponibilidad, nocturnidad y
+                            festivos</strong> (arts. 24 a 32 y 44), que son la referencia de lo que
+                            cuesta de verdad el servicio de urgencias veterinarias 24 horas que la
+                            Ley 7/2023 obliga a tener a los ayuntamientos: útil al valorar un pliego
+                            o al discutir un presupuesto municipal.
+                            <span class="lista-documentos__aviso">* Sustituye al II, de 2023, que
+                            es el que todavía circula por ahí: si encuentras una tabla salarial en otro
+                            sitio, comprueba de cuál es. Este vence a finales de 2028 y, pasada esa
+                            fecha, el art. 6 prevé que siga aplicándose hasta que se firme el
+                            siguiente, con las tablas actualizadas según el IPC del año anterior.</span>
+                        </li>
+                    </ul>
+                </div>
+
+                <div class="recursos-bloque recursos-bloque--informacion" aria-labelledby="bloque-informacion">
+                    <div class="recursos-bloque__cabecera">
+                        <h2 class="recursos-bloque__titulo" id="bloque-informacion">
+                            Acceso a la información pública
+                        </h2>
+                    </div>
+
+                    <ul class="lista-documentos lista-documentos--panel">
+                        <li class="lista-documentos__item">
+                            <a class="lista-documentos__titulo" href="https://www.boe.es/buscar/act.php?id=BOE-A-2013-12887"
+                               target="_blank" rel="noopener noreferrer">Ley 19/2013 de transparencia y acceso a la información</a>:
+                            Reconoce a cualquier persona el derecho a pedir información a las
+                            administraciones, sin necesidad de justificar para qué la quiere. Es
+                            la base legal para reclamar los datos que no se publican.
+                        </li>
+                        <li class="lista-documentos__item">
+                            <a class="lista-documentos__titulo" href="https://transparencia.gob.es/derecho-acceso/solicite-informacion-publica"
+                               target="_blank" rel="noopener noreferrer">Cómo solicitar información pública</a>:
+                            La solicitud se presenta ante la Administración que posee la información
+                            (Estado, comunidad autónoma o ayuntamiento). Si no responde o deniega el
+                            acceso, la reclamación de transparencia se presenta ante el órgano de
+                            garantía competente, <strong>no ante el propio ayuntamiento o
+                            administración que denegó la información</strong>.
+                            <details class="lista-documentos__mas">
+                                <summary class="lista-documentos__mas-summary">Dónde se presenta, ante quién se reclama y en qué se diferencia de una queja</summary>
+                                <p>
+                                    Si la información pertenece a la <strong>Administración General del
+                                    Estado</strong> —por ejemplo, determinadas subvenciones, contratos o
+                                    ayudas estatales—, la solicitud puede realizarse a través del
+                                    <a href="https://transparencia.gob.es/derecho-acceso/solicite-informacion-publica" target="_blank" rel="noopener noreferrer">Portal de Transparencia del Estado</a>.
+                                    Si la Administración deniega la información o no responde dentro del
+                                    plazo, puede presentarse una reclamación ante el
+                                    <a href="https://consejodetransparencia.es/reclamaciones/como_reclamar/presentar-reclamacion" target="_blank" rel="noopener noreferrer">Consejo de Transparencia y Buen Gobierno</a>.
+                                </p>
+                                <p>
+                                    Si la información pertenece a una <strong>comunidad autónoma o a un
+                                    ayuntamiento</strong>, la solicitud debe dirigirse a la Administración
+                                    correspondiente, normalmente a través de su propio Portal de
+                                    Transparencia. Las comunidades autónomas cuentan con distintos sistemas
+                                    y órganos de garantía, por lo que, si la información es denegada o no
+                                    se responde, el órgano ante el que reclamar dependerá de la
+                                    Administración de que se trate.
+                                </p>
+                                <p>
+                                    Si lo que se quiere denunciar no es una denegación de información, sino
+                                    un <strong>mal funcionamiento de una Administración</strong>, puede
+                                    presentarse una queja ante el
+                                    <a href="https://portal-sac.defensordelpueblo.es/" target="_blank" rel="noopener noreferrer">Defensor del Pueblo</a>.
+                                    Es un procedimiento gratuito y no requiere abogado.
+                                </p>
+                                <p>
+                                    <strong>Importante:</strong> una reclamación de transparencia y una
+                                    queja ante el Defensor del Pueblo no son lo mismo. La primera sirve
+                                    para defender el derecho de acceso a la información pública; la
+                                    segunda, para poner de manifiesto posibles actuaciones irregulares o un
+                                    mal funcionamiento de una Administración, incluyendo la falta de
+                                    transparencia.
+                                </p>
+                            </details>
+                        </li>
+                    </ul>
+                </div>
+
+            </div><!-- /contenedor -->
+        </section>
+
+    </main>
+
+
+    <!-- FOOTER -->
+    <footer class="footer-principal">
+
+        <!-- Franja de apoyo: causa que el sitio señala, NO patrocinio ni
+             financiación de la web. Las dos ideas van deliberadamente
+             separadas: el dinero del grupo de Teaming es para la asociación,
+             y sugerir otro destino es causa de bloqueo en sus condiciones.
+             Ver aviso-legal.html. -->
+        <div class="footer-apoyo">
+            <!-- El logo enlaza a su web y redes. No se dice "pulsa en el logo":
+                 en móvil no se hace clic y quien usa lector de pantalla no
+                 percibe dónde está; el destino va en el aria-label. -->
+            <a class="footer-apoyo__logo"
+               href="https://linktr.ee/lagatapirata"
+               target="_blank" rel="noopener noreferrer"
+               aria-label="La Gata Pirata: su trabajo, web y redes sociales">
+                <img src="assets/img/logos/logo-laGataPirata.webp"
+                     alt="Logo de la Asociación La Gata Pirata" loading="lazy">
+            </a>
+            <p class="footer-apoyo__texto">
+                Esta web se mantiene de forma voluntaria, es gratuita y no tiene publicidad:
+                prepararla y actualizar los datos lleva su trabajo.
+                Si te resulta útil y quieres ayudar, puedes apoyar con
+                <a href="https://www.teaming.net/asociacionla-gata-pirata"
+                   target="_blank" rel="noopener noreferrer">solo <strong>1&nbsp;€ al mes</strong> a La Gata Pirata</a>,
+                una asociación sin ánimo de lucro que trabaja por el bienestar animal.
+            </p>
+        </div>
+
+        <div class="footer-principal__zona">
+            <a class="footer-principal__marca" href="index.html"
+               aria-label="Ir a la página de inicio">
+                <img src="assets/img/logo.png" alt="Logo Subvenciones Bienestar Animal" width="33" height="36" loading="lazy">
+                <span><strong>Subvenciones DGDA</strong></span>
+            </a>
+            <!-- Aclaración presente en TODAS las páginas, no solo en el inicio:
+                 quien llega desde un buscador puede aterrizar en cualquiera, y
+                 el nombre del sitio suena a organismo oficial. -->
+            <p class="footer-principal__aclaracion">
+                Web independiente y no oficial.
+                No gestiona ni tramita subvenciones.
+            </p>
+            <nav class="footer-principal__nav" aria-label="Enlaces del pie de página">
+                <a href="https://github.com/vcv-code/SubvDGDA" target="_blank" rel="noopener noreferrer">GitHub</a>
+                <span class="footer-principal__sep" aria-hidden="true">|</span>
+                <a href="aviso-legal.html">Aviso legal</a>
+                <span class="footer-principal__sep" aria-hidden="true">|</span>
+                <a href="privacidad.html">Privacidad</a>
+                <span class="footer-principal__sep" aria-hidden="true">|</span>
+                <a href="contacto.html">Contacto</a>
+                <span class="footer-principal__sep" aria-hidden="true">|</span>
+                <a href="login.html">Acceder</a>
+            </nav>
+        </div>
+        <div class="footer-principal__creditos">
+            Datos procedentes de la
+            <a href="https://www.pap.hacienda.gob.es/bdnstrans/GE/es/index"
+               target="_blank" rel="noopener noreferrer">
+                Base de Datos Nacional de Subvenciones (BDNS)
+            </a>
+            y la <a href="https://www.dsca.gob.es/es/derechos-sociales/derechos-animales/subvenciones"
+               target="_blank" rel="noopener noreferrer">
+                Dirección General de Derechos de los Animales (DGDA)
+            </a>.
+            &nbsp;·&nbsp; © 2026 Recopilación y Análisis de Subvenciones DGDA · Contenido bajo <a href="https://creativecommons.org/licenses/by-nc-nd/4.0/deed.es" target="_blank" rel="noopener noreferrer">CC BY-NC-ND 4.0</a>
+        </div>
+    </footer>
+
+
+
+    <script src="js/navbar.js" defer></script>
+    <script src="js/scroll-arriba.js" defer></script>
+</body>
+</html>

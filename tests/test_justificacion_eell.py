@@ -188,4 +188,6 @@ def test_se_cuenta_que_hubo_que_reclamar_las_dos_veces():
     assert "Consejo de Transparencia y Buen Gobierno" in texto
     assert "no es un caso aislado" in texto.lower()
     assert "las dos veces la reclamación prosperó" in texto
-    assert 'href="recursos.html"' in _bloque(), "falta el enlace al cómo"
+    # A Herramientas y no a Recursos: «cómo se reclama» es un trámite y vive
+    # con las guías, no con el directorio de organizaciones.
+    assert 'href="herramientas.html"' in _bloque(), "falta el enlace al cómo"

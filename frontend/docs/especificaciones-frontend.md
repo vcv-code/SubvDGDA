@@ -98,7 +98,9 @@ frontend/
 ├── buscador.html            → Buscador de solicitudes con filtros
 ├── estadisticas-epas.html   → Estadísticas de Entidades Protectoras de Animales (Issue 7D)
 ├── estadisticas-eell.html   → Estadísticas de Entidades Locales / Ayuntamientos (Issue 7D)
-├── recursos.html            → Directorio de organizaciones y sitios de interés (Issue 7D)
+├── recursos.html            → Directorio de organizaciones de protección animal
+├── transparencia.html       → Qué datos obliga la ley a publicar y cuáles faltan
+├── herramientas.html        → Guías, documentos y trámites
 ├── exclusivo.html           → Reservado a rol admin (su contenido ya es público en el inicio y en estadísticas EELL)
 ├── login.html               → Formulario de inicio de sesión
 ├── verificar-email.html     → Confirmación del enlace de verificación de email
@@ -224,8 +226,20 @@ El navbar **no lleva botón "Acceder"**: desde que se retiró el registro públi
 | 2 | Buscador | `buscador.html` | `activo` en buscador |
 | 3 | EPAs | `estadisticas-epas.html` | `activo` en EPAs |
 | 4 | EELL | `estadisticas-eell.html` | `activo` en EELL |
-| 5 | Recursos | `recursos.html` | `activo` en recursos |
+| 5 | Transparencia | `transparencia.html` | `activo` en transparencia |
+| 6 | Recursos | `recursos.html` | `activo` en recursos |
+| 7 | Herramientas | `herramientas.html` | `activo` en herramientas |
 | — | *(sin botón de acceso: está en el pie)* | `login.html` | — |
+
+Siete entradas, y el orden es una decisión: **Transparencia** va antes que
+Recursos porque es el argumento del sitio, y **Herramientas** al final porque
+es a donde se va cuando ya sabes qué quieres hacer. La hamburguesa entra a
+900px y entre 901 y 1024px se reduce la fuente y el hueco entre entradas: con
+siete, la fila rozaba el logo.
+
+No hay plantilla —el `<nav>` está copiado en cada fichero—, así que si una
+página se queda atrás pierde una entrada sin que falle nada. Lo vigila
+`tests/test_paginas_transparencia_herramientas.py`.
 
 Todas las páginas del proyecto comparten este navbar unificado. El patrón de accesibilidad (`role="navigation"`, `aria-label`, `aria-current="page"`) se mantiene uniforme.
 
@@ -673,7 +687,174 @@ Si el endpoint devuelve error o aún no está disponible, el bloque queda oculto
 - Tabla con historial
 - Bloque de municipios de agrupación (condicional)
 
-### 5.5 Recursos — `recursos.html`
+### 5.5 Recursos, Transparencia y Herramientas — el reparto en tres
+
+`recursos.html` acabó mezclando tres cosas que no se parecen, y la portada
+terminaba con un bloque larguísimo sobre lo que la ley obliga a publicar, justo
+donde menos se lee. Se repartió así:
+
+| Página | Qué lleva | Depende del backend |
+|---|---|---|
+| `index.html` | Termina en el umbral de puntuación | Sí |
+| `transparencia.html` | Qué datos faltan + el estudio de los ayuntamientos | Solo una cifra |
+| `recursos.html` | Solo el directorio de organizaciones | No |
+| `herramientas.html` | Guías, documentos y trámites (13 elementos) | No |
+
+**La distinción que no es evidente y conviene no deshacer:** las dos páginas
+nuevas hablan de la Ley 19/2013 y aun así son cosas distintas. **Qué datos
+faltan** es una denuncia y vive en Transparencia; **cómo pedir información
+pública** es ayudar a alguien con un trámite y vive en Herramientas.
+
+**Lo único dinámico de Transparencia** es la cifra de concesiones que nunca
+llegaron a la BDNS. La calculaba `home.js` de paso, aprovechando que ya pedía
+`/estadisticas/resumen-convocatorias` para la tabla de resumen de la portada.
+Esa tabla se quedó y el bloque se fue, así que el cálculo vive ahora en
+`js/transparencia.js` con su propia petición. Es la misma llamada en dos
+páginas distintas, no dos veces en la misma.
+
+**Tres dependencias que la mudanza rompió y no daban error:**
+
+- `scripts/recordatorio_licitaciones.py` lee de la web la fecha de los datos
+  para no duplicarla, y leía `recursos.html`. El aviso semestral habría salido
+  sin fecha.
+- La tabla de resumen de la portada decía «Más abajo se explica», y eso ya no
+  estaba más abajo.
+- Cuatro enlaces en texto —dos documentos en `metodo-cer.html`, el «cómo
+  reclamar» de la página de EELL y un ancla a `index.html#estadistica-titulo`—
+  apuntaban a donde el contenido ya no está. Un enlace así no falla: lleva a una
+  página que existe y donde no está lo que prometía.
+
+**Fondo:** las tres páginas llevan `fondo-crema` en el `<main>` y ninguna
+sección pone el suyo. La sección de transparencia tenía fondo verde
+(`.seccion-estadistica`) para despegarse del umbral de puntuación, que quedaba
+justo encima en la portada; al quedarse sola en su página, esa razón
+desapareció y la clase se retiró.
+
+**Cabecera: un solo rótulo por página, y una sección por página.** Las tres
+empezaron con dos secciones —una para la cabecera y otra para el contenido— y
+el resultado era que se sumaban los dos `padding` de `.seccion` y la primera
+tarjeta arrancaba media pantalla por debajo del menú. Ahora la cabecera y las
+tarjetas comparten un único `<section class="seccion">` con su `.contenedor`,
+como ya hacía `recursos.html`.
+
+La forma es la misma en las tres: `<h1>` con el nombre de la página, subtítulo
+de una línea debajo, y luego las tarjetas, cada una con su rótulo en `<h2>`
+dentro de una `.recursos-bloque__cabecera`. Dentro del menú, las tres se leen
+como hermanas.
+
+Y cada página se quedó con **un solo `<h1>`**:
+
+- **Herramientas** tenía el `<h1>` «Herramientas» y, dentro de la tarjeta, un
+  `<h2>` «Guías, documentos y herramientas» que decía lo mismo. Se retiró la
+  `.recursos-bloque__cabecera` entera: es el único bloque de la página y el
+  `<h1>` ya la etiqueta.
+- **Transparencia** llegó a probarse sin cabecera propia, con el `<h1>` puesto
+  en el título del primer bloque. Se descartó: era la única de las tres que no
+  se presentaba igual que las demás.
+
+**De ese intento queda una lección y un retoque en el CSS.**
+`id="estadistica-titulo"` es el destino de un enlace desde `metodo-cer.html`.
+Al pasar ese título a `<h1>` se salió de la regla de `scroll-margin-top` —que
+compensa la barra fija y cubría `h2[id]`, `h3[id]` y `section[id]`—, y el salto
+dejaba el título tapado por el menú, sin error de ningún tipo. El título volvió
+a `<h2>`, pero `h1[id]` se queda en la regla: cualquier encabezado con `id`
+puede ser destino de un enlace, y el nivel que tenga hoy no debería decidir si
+el salto funciona.
+
+**Tarjeta blanca en Transparencia.** El texto va dentro de
+`.recursos-bloque--transparencia`, blanca como la de Herramientas y por el mismo
+motivo: son ocho párrafos de normativa seguidos y sobre el crema se leían como
+un muro sin bordes. El blanco, además, es el único fondo sobre el que el verde
+de enlace (#2E7D32) sube a 5,1:1, y aquí hay enlaces en casi todas las líneas.
+
+Lo vigila `tests/test_paginas_transparencia_herramientas.py`.
+
+#### Herramientas: cuatro grupos, portadas reales y dos entradas plegadas
+
+Las trece entradas eran una sola lista de trece párrafos seguidos, sin un solo
+descanso visual. Tres cambios, por orden de lo que más arregla:
+
+**1. Cuatro grupos temáticos, cada uno en su tarjeta de color.**
+
+| Grupo | Clase | Color | Entradas |
+|---|---|---|---|
+| Colonias felinas y método CER | `--colonias` | azul `#E1EEF9` | 4 |
+| Para presentar al ayuntamiento | `--ayuntamiento` | rosa `#FCE4EC` | 2 |
+| Para asociaciones y protectoras | `--asociaciones` | verde `#E2F0E4` | 5 |
+| Acceso a la información pública | `--informacion` | lila `#ECE6F6` | 2 |
+
+El azul y el verde repiten a propósito los de Recursos: allí son «colonias
+felinas» y «protección animal», y aquí significan lo mismo.
+
+**Tres entradas cambiaron de grupo en la segunda pasada**, y el criterio es
+quién usa cada cosa, no de qué habla: la justicia gratuita y el convenio
+colectivo de veterinarios son herramientas de una asociación aunque sirvan
+frente a un ayuntamiento, así que van con las de asociaciones. El cuarto grupo
+se quedó entonces con dos entradas que son puro derecho de acceso —cualquiera
+puede ejercerlo, no solo una entidad—, y por eso se titula por su asunto y no
+por su público: «Frente a la Administración» sugería que las otras no lo eran.
+
+**El color tenía dos costes que no se ven.**
+
+El primero, el contraste. El verde de enlace del sitio (`#2E7D32`) da entre
+**4,07:1 y 4,35:1** sobre los pastel, por debajo del 4,5:1 que pide la WCAG, y
+esta lista es la que más enlaces en línea tiene de todo el sitio —era el motivo
+por el que la tarjeta de guías se había dejado blanca—. Se usa
+`--color-verde-enlace-pastel: #276C2A`, apenas más oscuro: 6,0:1 sobre blanco y
+5,10:1 en el peor pastel, así que aguanta las dos superficies. Hay un test que
+lo calcula y falla solo si se añade un grupo con otro color.
+
+El segundo, el peso visual. Los cuatro pastel son **los mismos valores** que en
+Recursos, y aun así Herramientas se veía más oscura: en Recursos el pastel solo
+asoma alrededor de unas tarjetas blancas, de modo que de la página se ve sobre
+todo blanco, mientras que aquí cubría el bloque entero, texto incluido. Lo
+iguala `.lista-documentos--panel`, que pone la lista sobre blanco y deja el
+pastel de marco, exactamente como allí. Su `padding-left` suma el hueco de las
+viñetas (1,15 rem, que vive en `.lista-documentos`) al del propio panel; sin
+eso, las viñetas se salen al pastel.
+
+`.lista-documentos` la usa también `metodo-cer.html` en su bloque de fuentes;
+el panel y las portadas son clases aparte y no le llegan.
+
+**2. Portada real de cada documento propio.** Seis de las trece enlazan un PDF
+alojado aquí, y en una lista de texto un tríptico de una hoja y un informe de 29
+páginas se ven idénticos. La miniatura es la primera página de verdad: enseña
+qué te vas a descargar antes de descargarlo. No es decoración, y por eso no se
+puso un icono en las siete restantes —serían un adorno sin contenido—.
+
+Va **flotada** y no en rejilla: las entradas no miden lo mismo (una son cuatro
+párrafos) y solo seis tienen documento, así que una rejilla dejaría siete
+huecos. La portada es un segundo enlace al mismo PDF que el título, de modo que
+va con `aria-hidden="true"`, `tabindex="-1"` y `alt=""`: para un lector de
+pantalla sería el mismo destino dicho dos veces.
+
+Se generan con **`scripts/generar_portadas.py`**, que las saca de los propios
+PDF y las guarda en `assets/img/portadas/`. Hay que relanzarlo cuando un PDF se
+actualiza —el de licitaciones cambia cada pocos meses— o la miniatura enseña una
+versión que ya no es la que se sirve.
+
+**Y cada `src` lleva un `?v=` que sale del contenido del fichero.** Nginx sirve
+los `.webp` con `expires 1y` (`docker/nginx/default.conf`), así que sin ese
+sello quien ya ha visto una portada se queda con la vieja hasta un año después
+de cambiarla, sin enterarse: la página carga perfectamente. El valor son ocho
+caracteres del hash del `.webp`, de modo que cambia solo cuando la imagen cambia
+de verdad. Lo imprime el propio generador, y hay un test que compara el sello
+del HTML con el del fichero y **dice en el fallo cuál debería ser**. Los PDF no
+lo necesitan: no entran en esa regla de nginx y se revalidan por ETag.
+
+**3. Las dos entradas largas, plegadas.** «Cómo solicitar información pública»
+y la propuesta de pienso llevaban cuatro y cinco párrafos: entre las dos ocupaban
+más que las once restantes juntas. El detalle va en un `<details>` y **la
+descripción de la entrada se queda siempre visible**.
+
+El `summary` dice qué hay dentro y no un «leer más», por un motivo concreto: **el
+buscador del navegador no entra en un `<details>` cerrado**, así que si el rótulo
+no lo cuenta, ese texto deja de poder encontrarse en la página. Es el precio de
+plegar, y por eso solo se pliegan dos entradas y no las trece.
+
+Lo vigila `tests/test_recursos_documentos.py`.
+
+### 5.5.1 Recursos — `recursos.html`
 
 **Propósito:** Directorio estático de organizaciones, iniciativas y campañas relevantes en materia de protección animal, gestión ética de colonias felinas, fauna urbana y movimientos actuales. Esta página no depende del backend: todo el contenido procede del documento funcional entregado por el equipo y se integra directamente en HTML.
 
@@ -2876,7 +3057,7 @@ fallo que no da error: simplemente no pasa nada al pulsar.
 
 ## Recursos: de tarjetas a listado, y bloque del estudio municipal
 
-**Guías y documentos → «Guías, documentos y herramientas».** El bloque usaba una
+**Guías y documentos → listado.** El bloque usaba una
 rejilla de tarjetas (`.card-guia`). Pasa a **listado** (`.lista-documentos`):
 cada entrada es un párrafo con el título enlazado, dos puntos y la descripción
 seguida. Sin fondo, sin sombra y sin etiqueta de tipo —«Documento oficial · PDF»

@@ -9,8 +9,12 @@ hacen los ayuntamientos solo se sabe preguntándoselo uno a uno.
 import re
 from pathlib import Path
 
-RECURSOS = Path("frontend/recursos.html").read_text(encoding="utf-8")
-INICIO = Path("frontend/index.html").read_text(encoding="utf-8")
+# El estudio y el bloque que lo menciona vivían en recursos.html y en la
+# portada; los dos se mudaron a transparencia.html, que es donde se habla de
+# qué datos faltan. Las dos constantes apuntan ahora al mismo sitio a
+# propósito: el test sigue comprobando las dos mitades por separado.
+RECURSOS = Path("frontend/transparencia.html").read_text(encoding="utf-8")
+INICIO = Path("frontend/transparencia.html").read_text(encoding="utf-8")
 CSS = Path("frontend/css/styles.css").read_text(encoding="utf-8")
 HOME_JS = Path("frontend/js/home.js").read_text(encoding="utf-8")
 
@@ -93,13 +97,25 @@ def test_se_cita_a_quien_hizo_el_estudio():
 
 
 def test_la_seccion_no_estira_hasta_una_pantalla_entera():
-    """`.fondo-crema` lleva `min-height: 100vh` para la sección del resumen,
-    que tiene tabla. Aplicada a una de solo texto dejaba media pantalla vacía
-    debajo."""
+    """`.fondo-crema` lleva `min-height: calc(100vh - altura-nav)`, pensado para
+    la sección del resumen y su tabla grande. Puesta en una sección de solo
+    texto, la estira hasta ocupar una pantalla entera y deja medio hueco en
+    blanco debajo.
+
+    Este test pedía antes la clase `.seccion-estadistica`, que daba fondo verde
+    al bloque para despegarlo del umbral de puntuación —que quedaba justo
+    encima en la portada—. El bloque se mudó a transparencia.html, donde va
+    solo y el crema del `<main>` basta, así que esa clase se retiró.
+
+    Lo que se vigila es el riesgo, no la implementación: la sección puede ir
+    sin clase o con la que haga falta, pero no con una que fije altura mínima.
+    """
     i = INICIO.index('id="estadistica-titulo"')
     seccion = INICIO[INICIO.rindex("<section", 0, i):i]
-    assert "fondo-crema" not in seccion
-    assert "seccion-estadistica" in seccion
+    assert "fondo-crema" not in seccion, (
+        "la sección lleva `fondo-crema`: en una de solo texto deja media "
+        "pantalla en blanco debajo"
+    )
 
 
 def test_las_anclas_no_quedan_bajo_la_barra_fija():

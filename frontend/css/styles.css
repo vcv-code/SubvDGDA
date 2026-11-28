@@ -86,6 +86,7 @@
     --color-hover:       #52E38E;   /* Verde claro (hover / acentos) */
     --color-fondo-verde: #E8F5E9;   /* Verde suave para fondos */
     --color-verde-btn:   #2E7D32;   /* Verde oscuro para botones */
+    --color-verde-enlace-pastel: #276C2A;  /* Enlace en línea sobre fondo pastel: ver .lista-documentos__item a */
     --color-verde-tabla: #2E6B4F;   /* Verde para cabeceras de tabla — un tono más oscuro */
     --color-foco:        #2E6B4F;   /* Verde oscuro para foco WCAG 2.2 SC 2.4.11 */
 
@@ -241,7 +242,8 @@ img {
     gap: var(--espacio-lg);
 }
 
-/* Botón hamburguesa — oculto en desktop, visible en ≤600px */
+/* Botón hamburguesa — oculto en desktop, visible en ≤900px (ver la media
+   query de abajo; el comentario decía 600px y llevaba tiempo sin ser cierto) */
 .navbar__hamburger {
     display: none;
     background: none;
@@ -795,6 +797,12 @@ table tbody tr:hover {
     .navbar__links a,
     .navbar__links .btn-login {
         font-size: 1rem;
+    }
+    /* Y menos hueco entre entradas: con Transparencia y Herramientas son
+       siete, y a 1024px la fila entera rozaba el logo. Por debajo de 901px
+       esto da igual, porque entra la hamburguesa. */
+    .navbar__links {
+        gap: var(--espacio-md);
     }
 }
 
@@ -6121,7 +6129,24 @@ details[open] .admin-resueltas__summary::before { content: '▼ '; }
 .recursos-bloque--colonias       { background: #E1EEF9; }  /* azul pastel */
 .recursos-bloque--especializadas { background: #ECE6F6; }  /* lila pastel */
 .recursos-bloque--campanas       { background: #FCE4EC; }  /* rosa pastel */
-.recursos-bloque--guias          { background: #FFFFFF; }  /* blanco: es la lista más larga y el color cansaba */
+
+/* Los cuatro grupos de Herramientas, con los MISMOS valores que los de
+   Recursos: el azul y el verde significan además lo mismo —«colonias felinas»
+   y «protección animal»—.
+
+   Aquí se veían más oscuros, y no es cosa del color: en Recursos el pastel
+   solo asoma alrededor de unas tarjetas blancas, así que de la página se ve
+   sobre todo blanco. Aquí cubría el bloque entero, texto incluido. Lo iguala
+   `.lista-documentos--panel`, que pone la lista sobre blanco y deja el pastel
+   de marco, igual que allí. */
+.recursos-bloque--ayuntamiento   { background: #FCE4EC; }  /* rosa pastel */
+.recursos-bloque--asociaciones   { background: #E2F0E4; }  /* verde pastel */
+.recursos-bloque--informacion    { background: #ECE6F6; }  /* lila pastel */
+/* Blanco también, y por el mismo motivo: es la página de más texto seguido del
+   sitio. Un pastel detrás de ocho párrafos de normativa cansa, y aquí además
+   hay enlaces en casi todas las líneas —sobre blanco el verde de enlace
+   (#2E7D32) da 5,1:1, mientras que sobre los pastel se queda al filo. */
+.recursos-bloque--transparencia  { background: #FFFFFF; }
 /* Melocotón: recoge el naranja del propio estudio, así el bloque y el sitio al
    que enlaza se reconocen. OJO si se añaden enlaces dentro: el verde de enlace
    (#2E7D32) sobre este fondo da 4,1:1, por debajo del mínimo de 4,5:1. El
@@ -6186,27 +6211,24 @@ details[open] .admin-resueltas__summary::before { content: '▼ '; }
    enumeración de elementos sueltos, y el guion se lee como una raya de
    apertura. Si un navegador antiguo no entiende `content` en `::marker`,
    vuelve al punto de siempre: se ve distinto, pero se lee igual. */
-/* Cierre de la portada: qué exige la ley y qué falta. Texto corrido, sin
-   tarjetas ni cifras destacadas: aquí lo que importa es el razonamiento
-   encadenado, y trocearlo en bloques lo rompería.
+/* Aquí estuvo `.seccion-estadistica`, que ponía fondo verde al bloque de
+   «Lo que la ley obliga a publicar». Era para despegarlo del umbral de
+   puntuación, que quedaba justo encima en la portada. Ese bloque se mudó a
+   transparencia.html, donde va solo y el crema del `<main>` basta, así que la
+   razón del verde se quedó en la página de la que salió.
 
-   Fondo propio y NO `.fondo-crema`, aunque el color sea el mismo: aquella
-   clase lleva `min-height: calc(100vh - altura-nav)` porque la pensaron para
-   la sección del resumen, que tiene una tabla grande. Aplicada a una sección
-   de solo texto, la estira hasta ocupar una pantalla entera y deja medio
-   hueco en blanco debajo. */
-.seccion-estadistica {
-    /* Verde y no el crema de antes: el bloque reúne los dos incumplimientos y
-       se ha hecho largo, así que necesita despegarse del bloque del umbral de
-       puntuación, que va sin fondo y queda justo encima. */
-    background-color: var(--color-fondo-verde);
-}
+   Si alguna vez hace falta un fondo propio ahí, NO vale `.fondo-crema`: lleva
+   `min-height: calc(100vh - altura-nav)`, pensado para la sección del resumen
+   y su tabla grande, y en una sección de solo texto la estira hasta ocupar una
+   pantalla entera dejando medio hueco en blanco debajo. */
+
 
 /* La barra de navegación es `position: fixed`, así que al saltar a un ancla el
    destino queda DEBAJO de ella y no se ve. `scroll-margin-top` reserva ese
    hueco al desplazarse. Hasta ahora el único ancla interno era el enlace de
    «saltar al contenido», que precisamente quiere quedar arriba del todo; el
    enlace de la portada a «Recursos» fue el primero que lo destapó. */
+h1[id],
 h2[id],
 h3[id],
 section[id] {
@@ -6400,6 +6422,116 @@ section[id] {
     margin-bottom: 0;
 }
 
+/* La lista, sobre blanco dentro del bloque de color. Es lo que hace que
+   Herramientas y Recursos se lean igual de claras: en las dos, el pastel es el
+   marco del grupo y el contenido va sobre blanco.
+
+   El `padding-left` suma el hueco de las viñetas (1,15 rem, en
+   `.lista-documentos`) al del propio panel; sin eso las viñetas se salen al
+   pastel. */
+.lista-documentos--panel {
+    background: #fff;
+    border-radius: 10px;
+    padding: var(--espacio-md);
+    padding-left: calc(var(--espacio-md) + 1.15rem);
+}
+
+@media (max-width: 560px) {
+    .lista-documentos--panel {
+        padding: 14px;
+        padding-left: calc(14px + 1.15rem);
+    }
+}
+
+/* ── Portada del documento ──────────────────────────────────────────────
+   Miniatura de la primera página de los PDF que aloja la web, generada por
+   `scripts/generar_portadas.py`. No es decoración: en una lista de texto un
+   tríptico de una hoja y un informe de 29 páginas se ven idénticos, y la
+   portada enseña qué te vas a descargar antes de descargarlo.
+
+   Va FLOTADA y no en una rejilla porque las entradas no miden lo mismo —una
+   de ellas son cuatro párrafos— y porque solo seis de las trece tienen
+   documento propio: en rejilla, las otras siete dejarían un hueco. */
+.lista-documentos__portada {
+    float: left;
+    display: block;
+    margin: 3px var(--espacio-sm) 6px 0;
+}
+
+.lista-documentos__portada img {
+    display: block;
+    width: 110px;
+    height: auto;
+    /* El fondo blanco es del propio papel: sin él, un PDF con transparencia
+       deja ver el pastel del grupo a través de la hoja. */
+    background: #fff;
+    border: 1px solid rgba(0, 0, 0, 0.14);
+    border-radius: 4px;
+    box-shadow: 0 1px 4px rgba(0, 0, 0, 0.10);
+    transition: transform 0.15s ease, box-shadow 0.15s ease;
+}
+
+.lista-documentos__portada:hover img {
+    transform: translateY(-2px);
+    box-shadow: 0 4px 10px rgba(0, 0, 0, 0.16);
+}
+
+/* Sin esto, una entrada corta no alcanza el alto de su portada y la siguiente
+   empieza pegada al lado de la imagen, como si fuera parte de ella. */
+.lista-documentos__item--con-portada::after {
+    content: "";
+    display: block;
+    clear: both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .lista-documentos__portada img { transition: none; }
+    .lista-documentos__portada:hover img { transform: none; }
+}
+
+/* En móvil, 110 px de portada dejan el texto en una columna de pocas palabras
+   y la descripción se parte en tiras. */
+@media (max-width: 560px) {
+    .lista-documentos__portada img { width: 78px; }
+    .lista-documentos__portada { margin-right: 12px; }
+}
+
+/* ── «Leer más» de las dos entradas largas ──────────────────────────────
+   Dos de las trece llevan cuatro o cinco párrafos cada una: el procedimiento
+   de acceso a la información pública y los documentos de apoyo de la
+   propuesta de pienso. Entre las dos ocupaban más que las once restantes
+   juntas, y empujaban abajo todo lo demás.
+
+   La descripción de la entrada se queda SIEMPRE visible; lo que se pliega es
+   el detalle. Y el `summary` dice qué hay dentro —no un «leer más»— porque
+   el buscador del navegador no entra en un `<details>` cerrado: si el rótulo
+   no lo cuenta, ese texto deja de encontrarse. */
+.lista-documentos__mas {
+    margin-top: 8px;
+    border-left: 3px solid rgba(0, 0, 0, 0.12);
+    padding-left: 12px;
+}
+
+.lista-documentos__mas-summary {
+    cursor: pointer;
+    font-weight: 600;
+    color: var(--color-verde-enlace-pastel);
+    list-style: none;
+}
+
+/* El triángulo por defecto de Safari se cuela aunque list-style sea none. */
+.lista-documentos__mas-summary::-webkit-details-marker { display: none; }
+.lista-documentos__mas-summary::before { content: '▶ '; font-size: 0.7rem; }
+details[open] > .lista-documentos__mas-summary::before { content: '▼ '; }
+.lista-documentos__mas-summary:hover { text-decoration: underline; }
+
+.lista-documentos__mas-summary:focus-visible {
+    outline: 2px solid var(--color-verde-btn);
+    outline-offset: 2px;
+}
+
+.lista-documentos__mas > p:first-of-type { margin-top: 10px; }
+
 /* Una entrada puede llevar párrafos sueltos cuando lo que explica no cabe en
    una frase —el procedimiento de transparencia cambia según la Administración,
    y resumirlo llevaba a reclamar donde no toca—. Separación menor que entre
@@ -6435,7 +6567,17 @@ section[id] {
    mitad de la frase y tienen que verse pulsables. Se distinguen del título por
    el color, ya que el peso y el subrayado los comparten. */
 .lista-documentos__item a:not(.lista-documentos__titulo) {
-    color: var(--color-verde-btn);
+    /* Verde propio, un punto más oscuro que `--color-verde-btn` (#2E7D32).
+       Motivo medido, no estético: esta lista es la que más enlaces en línea
+       tiene de todo el sitio, y el verde normal da entre 4,07:1 y 4,35:1 sobre
+       los pastel de los grupos, por debajo del mínimo de 4,5:1 de la WCAG.
+
+       Hoy la lista va sobre el panel blanco, donde el verde normal bastaría.
+       Se deja el oscuro igualmente porque aguanta las DOS superficies —6,0:1
+       sobre blanco, 5,10:1 en el peor pastel—: si mañana se quita el panel o
+       se añade un grupo con otro color, los enlaces no se caen por debajo del
+       mínimo sin que nadie se entere. A simple vista no se distingue. */
+    color: var(--color-verde-enlace-pastel);
     font-weight: 600;
     text-decoration: underline;
     text-underline-offset: 2px;
@@ -6825,7 +6967,7 @@ section[id] {
 }
 
 .lista-documentos__aviso a {
-    color: var(--color-verde-btn);
+    color: var(--color-verde-enlace-pastel);
     font-weight: 600;
     text-decoration: underline;
     text-underline-offset: 2px;

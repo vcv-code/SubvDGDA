@@ -4,19 +4,19 @@ El proyecto tiene dos niveles de pruebas:
 
 | Nivel | Cantidad | Herramienta |
 |-------|----------|-------------|
-| Tests automáticos | 730 funciones / 929 ejecuciones | pytest (sin Docker) |
+| Tests automáticos | 737 funciones / 941 ejecuciones | pytest (sin Docker) |
 | Pruebas manuales | 52 | Navegador + DevTools con Docker levantado |
-| **Total** | **730 funciones / 929 ejecuciones**, más 52 pruebas manuales | |
+| **Total** | **737 funciones / 941 ejecuciones**, más 52 pruebas manuales | |
 
 Las pruebas manuales se distribuyen en seis bloques: 6 de HTTPS/infraestructura, 13 de flujos del frontend, 10 de endpoints de la API vía `/docs`, 2 de caché y rate limiting, 14 de las funcionalidades nuevas de rama 10 (agrupaciones, tramos, URL persistence y bloque convocatorias en Home) y 6 de recuperación de contraseña (rama 11b).
 
-Nota sobre ejecución: **las 929 pasan sin Docker**. `test_https_config.py` y `test_rate_limiting.py` llegaron a necesitarlo, pero se reescribieron para comprobar los ficheros de configuración directamente, que es más rápido y no depende de tener el entorno levantado.
+Nota sobre ejecución: **las 941 pasan sin Docker**. `test_https_config.py` y `test_rate_limiting.py` llegaron a necesitarlo, pero se reescribieron para comprobar los ficheros de configuración directamente, que es más rápido y no depende de tener el entorno levantado.
 
 ---
 
 ## Sobre el conteo de tests
 
-A partir del archivo `test_scheduler.py` (verificación del calendario del cron) el proyecto incluye tests parametrizados. Pytest cuenta cada caso parametrizado como una ejecución independiente, por lo que el número de **ejecuciones** (929) es mayor que el número de **funciones de test** escritas (730). Ejemplo:
+A partir del archivo `test_scheduler.py` (verificación del calendario del cron) el proyecto incluye tests parametrizados. Pytest cuenta cada caso parametrizado como una ejecución independiente, por lo que el número de **ejecuciones** (941) es mayor que el número de **funciones de test** escritas (737). Ejemplo:
 
 ```python
 @pytest.mark.parametrize("day", [1, 5, 9, 13, 17, 21, 25, 29])
@@ -61,7 +61,7 @@ Los tests actuales prueban **lógica de la aplicación** (filtros, respuestas HT
 
 ## Tests automáticos (pytest)
 
-El proyecto incluye **730 funciones de test automáticas** (929 ejecuciones con pytest) distribuidas en 62 archivos que cubren la API REST, el sistema de autenticación, el panel de administración, la verificación de email, los refresh tokens, el formulario de contacto, el modo mantenimiento, el estado del plazo de las convocatorias, el pipeline de datos, los parsers, el sistema de logging, la configuración HTTPS, el endpoint de avisos, las cabeceras de caché, la configuración de rate limiting, el scheduler del cron, el helper de reintentos a la API BDNS, **el correo saliente** (STARTTLS, credenciales y enlaces de los correos) y **el despliegue con secretos propios** (credenciales fuera de los ficheros versionados y puertos de administración atados a la interfaz local).
+El proyecto incluye **737 funciones de test automáticas** (941 ejecuciones con pytest) distribuidas en 63 archivos que cubren la API REST, el sistema de autenticación, el panel de administración, la verificación de email, los refresh tokens, el formulario de contacto, el modo mantenimiento, el estado del plazo de las convocatorias, el pipeline de datos, los parsers, el sistema de logging, la configuración HTTPS, el endpoint de avisos, las cabeceras de caché, la configuración de rate limiting, el scheduler del cron, el helper de reintentos a la API BDNS, **el correo saliente** (STARTTLS, credenciales y enlaces de los correos) y **el despliegue con secretos propios** (credenciales fuera de los ficheros versionados y puertos de administración atados a la interfaz local).
 
 ### Cómo funcionan
 
@@ -89,7 +89,7 @@ un test), este resumen se **deriva de la propia suite** y se regenera en segundo
 
 ```bash
 pytest tests/ --collect-only -q            # lista todos los tests recogidos
-pytest tests/ --collect-only -q | grep -c "::"   # total de ejecuciones (929)
+pytest tests/ --collect-only -q | grep -c "::"   # total de ejecuciones (941)
 ```
 
 Recuento por archivo (**funciones** escritas / **ejecuciones** de pytest; solo
@@ -106,9 +106,10 @@ difieren en los que usan `@pytest.mark.parametrize`: `test_accesibilidad_modales
 | `test_aviso_visitas.py` | 11 | 11 | Correo mensual de visitas: que no saque IPs del servidor, que un fallo de SMTP no tumbe el cron y que no afirme cuántos informes están sin descargar, cosa que el servidor no puede saber |
 | `test_avisos.py` | 11 | 11 | `/avisos/`: convocatorias del año en curso sin resolución |
 | `test_backup_db.py` | 11 | 11 | Copias de seguridad: credenciales del `.env`, descarte de volcados incompletos y rotación |
-| `test_bloque_bdns_portada.py` | 6 | 6 | Que el bloque de la BDNS en la portada no falle en silencio: nace `hidden` y la cifra la calcula el JS, así que un id o un campo renombrado lo dejarían invisible sin dar error |
+| `test_bloque_bdns_transparencia.py` | 6 | 6 | Que el bloque de la BDNS en la portada no falle en silencio: nace `hidden` y la cifra la calcula el JS, así que un id o un campo renombrado lo dejarían invisible sin dar error |
 | `test_cache_headers.py` | 4 | 4 | Cabeceras `Cache-Control` en los endpoints públicos |
 | `test_js_sin_funciones_fantasma.py` | 1 | 22 | **Que no se llame a funciones de JavaScript que no existen**: un test parametrizado por cada fichero de `frontend/js/` |
+| `test_paginas_transparencia_herramientas.py` | 10 | 14 | **El reparto en tres páginas**: que el menú sea el mismo y en el mismo orden en las 21 páginas, que cada bloque viva en una sola, que la portada termine en el umbral, que ningún enlace mande a Recursos a por algo que se mudó y que cada página tenga un único `<h1>` |
 | `test_descarga_png_ficha.py` | 16 | 16 | **La ficha descargable en PNG**: que los botones no salgan dentro de la imagen, que no se recorten las tablas con scroll, que el botón no aparezca antes de haber datos y que la imagen lleve fuente y fecha |
 | `test_causa_visible_en_buscador.py` | 17 | 17 | Que la causa de exclusión se vea en la ficha rápida y en la ficha completa, con el escapado en un solo sitio, y que las columnas de importe y motivo solo salgan si tienen algo que contar |
 | `test_check_bdns.py` | 5 | 5 | Comprobación BDNS del cron y reintentos con backoff |
@@ -145,7 +146,7 @@ difieren en los que usan `@pytest.mark.parametrize`: `test_accesibilidad_modales
 | `test_recordatorio_licitaciones.py` | 6 | 6 | Aviso por correo de los plazos de las licitaciones de pienso |
 | `test_recordatorio_transparencia.py` | 7 | 7 | Aviso por correo del vencimiento de las solicitudes de transparencia |
 | `test_recuperar_password.py` | 9 | 9 | Flujo de recuperación/reset de contraseña |
-| `test_recursos_documentos.py` | 12 | 12 | Listado de recursos: título enlazado y descripción, ninguna URL partida en dos líneas, la vía estatal distinguida de la autonómica, y que los PDF propios existen de verdad en `assets/docs/` y no solo enlazados |
+| `test_recursos_documentos.py` | 23 | 23 | Lista de Herramientas: las trece entradas repartidas en cuatro grupos sin perder ni duplicar ninguna, el contraste de los enlaces sobre cada pastel **calculado**, las portadas de los PDF apuntando al documento que dicen, y que los PDF propios existen de verdad en `assets/docs/` y no solo enlazados |
 | `test_refresh_token.py` | 7 | 7 | Rotación y revocación del refresh token |
 | `test_robots_sitemap.py` | 11 | 11 | `robots.txt`, `sitemap.xml` y canónicas, y que los tres textos que permiten el rastreo de IA sigan diciendo lo mismo |
 | `test_scheduler.py` | 24 | 169 | Calendario del cron (parametrizado por días del mes y por meses) |
@@ -159,7 +160,7 @@ difieren en los que usan `@pytest.mark.parametrize`: `test_accesibilidad_modales
 | `test_tramos_poblacion_eell.py` | 13 | 13 | **Tramos de población** EELL, ranking CCAA unificado y los dos KPIs reetiquetados (importe por municipio, defecto formal) |
 | `test_unificar_datasets.py` | 51 | 51 | Pipeline: unificación, deduplicación cross-year, provincia/CCAA desde CIF, estados |
 | `test_verificacion_email.py` | 7 | 7 | Verificación de email por token |
-| **Total** | **730** | **929** | 62 archivos |
+| **Total** | **737** | **941** | 63 archivos |
 
 > Para el detalle de qué comprueba cada archivo, ver la sección siguiente
 > ("Descripción por módulo"). Al añadir tests, basta con actualizar el recuento
@@ -303,14 +304,64 @@ El riesgo que cubre es asimétrico, y por eso el detector prefiere descartar: cl
 
 El último test es una segunda red sobre `cargar_indice_bdns()`: aunque el detector fallara, dos convocatorias en la misma clave `(año, tipo)` deben avisar y conservar la primera, en vez de que la última gane en silencio.
 
-#### test_recursos_documentos.py — los PDF propios
+#### test_recursos_documentos.py — los PDF propios y el reparto en grupos
 
-Comprobación sobre los seis PDF que la web sirve en vez de enlazar fuera.
-Existe porque el fallo típico aquí no es de código: el HTML enlaza `assets/docs/loquesea.pdf`,
-el fichero se queda sin subir al repo y el enlace devuelve un 404 que nadie ve
-hasta que alguien lo pulsa. El test recorre los nombres declarados, exige que
-estén enlazados desde el bloque, que el fichero exista, que pese algo razonable
-y que empiece por `%PDF-`.
+Comprobación sobre los PDF que la web sirve en vez de enlazar fuera. Existe
+porque el fallo típico aquí no es de código: el HTML enlaza
+`assets/docs/loquesea.pdf`, el fichero se queda sin subir al repo y el enlace
+devuelve un 404 que nadie ve hasta que alguien lo pulsa. El test recorre los
+nombres declarados, exige que estén enlazados, que el fichero exista, que pese
+algo razonable y que empiece por `%PDF-`.
+
+**El reparto en cuatro grupos añadió tres cosas más.**
+
+La primera la destapó el propio reparto: el helper `_bloque_lista()` cogía la
+**primera** lista de la página y devolvía las cuatro primeras entradas, dejando
+nueve sin comprobar. No falló nada —los tests siguieron en verde sobre un
+tercio de los datos— hasta que uno de ellos buscó una frase que había quedado
+fuera. Ahora junta las cuatro y exige que sean cuatro.
+
+La segunda cuenta las entradas y busca repetidas. Mover trece bloques de HTML
+de una lista a cuatro es un copiar y pegar largo: deja una entrada duplicada en
+dos grupos o la pierde entera, y ninguna de las dos cosas se ve —la página
+queda igual de bien y nadie echa de menos lo que no está—.
+
+La tercera **calcula el contraste** de los enlaces sobre el fondo de cada grupo
+y falla por debajo de 4,5:1. No es un test de estilo: el verde del sitio
+(`#2E7D32`) se quedaba en 4,07–4,35:1 sobre los pastel, y un enlace que no
+contrasta se sigue viendo —de ahí que el fallo pase desapercibido—, solo que no
+para todo el mundo. Si mañana se añade un grupo con otro color, el test lo
+calcula solo.
+
+**Las portadas.** Seis entradas llevan la miniatura de la primera página de su
+PDF. Se comprueba que la portada lleve al mismo documento que el título (si no,
+la imagen enseña una cosa y el enlace lleva a otra, y las dos funcionan), que
+las dimensiones declaradas en el HTML sean las reales del fichero, y que la
+forma de la miniatura coincida con la de la primera página del PDF. Esto
+último es **parcial y conviene saberlo**: distingue un apaisado de un A4, así
+que caza que el tríptico lleve la portada de un informe, pero no que dos A4
+estén intercambiados.
+
+**El panel blanco.** Un test exige que las cuatro listas vayan sobre
+`.lista-documentos--panel` y que el panel reserve el hueco de las viñetas. Es
+lo que iguala esta página con Recursos: los pastel son los mismos valores en
+las dos, pero allí solo asoman alrededor de unas tarjetas blancas y aquí
+cubrían el bloque entero, así que la misma tinta parecía más oscura. Y tiene un
+efecto que no es estético: con la lista sobre blanco, los enlaces en línea
+recuperan el contraste del resto del sitio.
+
+**El sello de caché.** Nginx sirve los `.webp` con `expires 1y`, así que una
+portada regenerada no llegaría a quien ya tiene la anterior —hasta un año, y
+sin ningún síntoma: la página carga igual de bien—. Cada `src` lleva un `?v=`
+sacado del hash del fichero, y el test compara los dos. Cuando falla, **da el
+valor correcto en el mensaje**, que es lo único útil que puede decir un test
+así.
+
+**El plegado.** Dos entradas larguísimas van en un `<details>`. El test exige
+que el título y la descripción se queden fuera, y que el rótulo diga qué hay
+dentro en vez de «leer más»: el buscador del navegador no entra en un
+`<details>` cerrado, así que un rótulo vago hace que ese texto deje de poder
+encontrarse en la página.
 
 #### test_aviso_visitas.py
 
@@ -554,6 +605,57 @@ Límite conocido y comprobado: si la función borrada existe con el mismo nombre
 en otro fichero, no la ve. De las cuatro del accidente habría cazado tres —
 `configurarDescarga` está también en las dos páginas de estadísticas. Es una red
 de seguridad, no una demostración; con que salte una de las cuatro, basta.
+
+#### test_paginas_transparencia_herramientas.py — una mudanza a medias
+
+`recursos.html` mezclaba tres cosas que no se parecen —un directorio de
+organizaciones, un estudio sobre qué datos no publican los ayuntamientos y una
+lista de documentos para hacer trámites— y la portada terminaba con el bloque
+más largo de la página, justo donde menos se lee.
+
+La distinción fina, que no es evidente y conviene no deshacer: **qué datos
+faltan** es una denuncia y vive en Transparencia; **cómo pedir información
+pública** es ayudar con un trámite y vive en Herramientas. Las dos hablan de la
+Ley 19/2013 y aun así son cosas distintas.
+
+Lo que vigila el fichero es lo que una mudanza rompe sin dar error:
+
+| Fallo | Cómo se ve |
+|-------|------------|
+| Un bloque que se queda en las dos páginas | Las dos se ven bien por separado |
+| Un enlace que apunta a donde ya no está | Lleva a una página que existe, sin lo que prometía |
+| Una página con el menú viejo | Pierde una entrada, y nadie mira un menú que «ya estaba bien» |
+| El JS que se queda en la página de origen | El párrafo nace con `hidden`: ni hueco ni error |
+
+Ese último es el caso real de la cifra de la BDNS: la calculaba `home.js` de
+paso, aprovechando una petición que ya hacía para otra cosa. La tabla se quedó
+en la portada y el bloque se fue, así que el cálculo se mudó a
+`js/transparencia.js` con su propia petición.
+
+Y un enlace que no estaba en ninguna página: `scripts/recordatorio_licitaciones.py`
+lee de la web la fecha de los datos para no duplicarla, y leía `recursos.html`.
+Al mudarse esa tabla, el aviso habría salido sin fecha. Lo cazó su test.
+
+**La misma cabecera en las tres, y un solo `<h1>` por página.** `<h1>` con el
+nombre de la página, subtítulo de una línea, y debajo las tarjetas con su rótulo
+en `<h2>`. Herramientas repetía el suyo dentro de la tarjeta —«Guías, documentos
+y herramientas» justo debajo de «Herramientas»—, y dos `<h1>` no dan error en
+ningún sitio: dejan sin saber cuál es el título y quien navega por encabezados
+los oye los dos.
+
+Se comprueba además que la cabecera esté en el **mismo `<section>`** que la
+primera tarjeta. Separadas se suman los dos `padding` de `.seccion` y la tarjeta
+arranca media pantalla por debajo del menú, que es el hueco que tenían
+Transparencia y Herramientas.
+
+Y de ahí sale un test que parece ajeno al fichero. Al probar a titular
+Transparencia con el propio `id="estadistica-titulo"`, ese título pasó a `<h1>`
+y se salió de la regla de `scroll-margin-top`, que cubría `h2[id]`, `h3[id]` y
+`section[id]`. Como ese id es el destino de un enlace desde `metodo-cer.html`,
+el salto dejaba el título tapado por la barra fija, sin error de ningún tipo.
+El título volvió a `<h2>`, pero el test exige que la regla cubra `h1`, `h2` y
+`h3`: qué nivel tenga un encabezado hoy no debería decidir si el salto
+funciona.
 
 ---
 
