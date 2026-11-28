@@ -854,6 +854,41 @@ plegar, y por eso solo se pliegan dos entradas y no las trece.
 
 Lo vigila `tests/test_recursos_documentos.py`.
 
+#### Poda de CSS muerto (28-11-2026)
+
+Se retiraron **77 reglas** de `styles.css` cuyas clases no aparecían en ningún
+HTML, en ningún JS ni en los tests: placeholders de funciones ya construidas
+(el mapa de calor, el ranking Top-5), maquetas que nunca se usaron (login
+social, requisitos de contraseña, tarjetas por año) y restos de este trabajo
+(`.seccion--gris`, `.seccion-resoluciones`, `.recursos-bloque--guias`,
+`.tendencia-badge--igual`). El fichero baja de 204 KB a 192 KB.
+
+**Lo que NO se tocó, y conviene saber por qué:** hay clases que no aparecen
+escritas en ninguna parte porque se construyen concatenando.
+
+| Clase | Quién la crea |
+|---|---|
+| `.leaflet-*` | la propia librería Leaflet, en caliente |
+| `.badge-rol--admin`, `--registrado` | `admin.js`: `` `badge-rol--${u.rol}` `` |
+| `.resumen-tabla__tipo--epa`, `--eell` | `resumen-tabla.js`: `` `…--${f.tipo}` `` |
+
+Un barrido ingenuo las da por muertas. Borrar las de Leaflet habría roto el
+mapa de CCAA sin un solo error en consola.
+
+**Y una trampa del propio borrado, que mordió:** la primera pasada partía el
+*prelude* de cada regla por comas para separar la lista de selectores. Pero los
+preludes arrastran el comentario que los precede, y dentro de un comentario hay
+comas. Al partir por ahí, media frase quedó como «selector vivo» y el `/*` sin
+cerrar se tragó las reglas siguientes. **Las llaves seguían cuadradas y los 950
+tests pasaban**; solo desaparecían estilos. Se detectó buscando comentarios que
+contuvieran `{` y `;`. El podador separa ahora los comentarios antes de partir
+por comas.
+
+Verificación de la pasada buena: el troceador reconstruye el fichero byte a
+byte antes de borrar nada; después, de los 840 bloques quedan 763, **ninguno
+nuevo y ninguno con el cuerpo cambiado**, y los 77 que faltan contienen todos
+una clase muerta.
+
 ### 5.5.1 Recursos — `recursos.html`
 
 **Propósito:** Directorio estático de organizaciones, iniciativas y campañas relevantes en materia de protección animal, gestión ética de colonias felinas, fauna urbana y movimientos actuales. Esta página no depende del backend: todo el contenido procede del documento funcional entregado por el equipo y se integra directamente en HTML.

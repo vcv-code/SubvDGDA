@@ -430,50 +430,6 @@ main {
     border-top: 4px solid var(--color-verde-btn);
 }
 
-.card-metrica__numero {
-    font-size: 2.5rem;
-    font-weight: 700;
-    color: var(--color-verde-btn);
-    line-height: 1.2;
-}
-
-.card-metrica__label {
-    font-size: 0.9rem;
-    color: var(--color-gris-texto);
-    margin-top: var(--espacio-xs);
-}
-
-/* Tarjeta de acceso rápido */
-.card-acceso {
-    text-align: center;
-    transition: transform 0.2s ease, box-shadow 0.2s ease;
-    cursor: pointer;
-    border: 1px solid var(--color-gris-medio);
-}
-
-.card-acceso:hover {
-    transform: translateY(-4px);
-    box-shadow: 0 8px 20px rgba(0, 0, 0, 0.12);
-}
-
-.card-acceso__icono {
-    font-size: 2.5rem;
-    margin-bottom: var(--espacio-sm);
-}
-
-.card-acceso__titulo {
-    font-size: 1.1rem;
-    font-weight: 700;
-    color: var(--color-negro);
-    margin-bottom: var(--espacio-xs);
-}
-
-.card-acceso__descripcion {
-    font-size: 0.9rem;
-    color: var(--color-gris-texto);
-    margin-bottom: var(--espacio-sm);
-}
-
 
 /* ============================================================
    7. FORMULARIOS (Inputs y Selects)
@@ -509,17 +465,6 @@ main {
     outline: none;
     border-color: var(--color-acento);
     box-shadow: 0 0 0 3px rgba(217, 119, 6, 0.18);
-}
-
-/* Mensaje de error bajo un campo */
-.form-error {
-    font-size: 0.875rem;
-    color: var(--estado-no-beneficiaria);
-    display: none; /* Se muestra con JS cuando hay error */
-}
-
-.form-error.visible {
-    display: block;
 }
 
 
@@ -715,10 +660,6 @@ table tbody tr:hover {
    mientras el resto de secciones sí respiraban. */
 .seccion {
     padding-block: var(--espacio-xl);
-}
-
-.seccion--gris {
-    background-color: var(--color-gris-claro);
 }
 
 .seccion__cabecera {
@@ -1078,16 +1019,6 @@ table tbody tr:hover {
     /* El texto ocupa la columna izquierda */
 }
 
-.portada-split__kicker {
-    display: block;
-    font-size: 0.78rem;
-    font-weight: 600;
-    letter-spacing: 0.1em;
-    text-transform: uppercase;
-    color: var(--color-gris-texto);
-    margin-bottom: 0.4rem;
-}
-
 .portada-split__titulo {
     font-size: 2.6rem;
     font-weight: 700;
@@ -1135,13 +1066,6 @@ table tbody tr:hover {
     object-fit: cover;  /* La imagen cubre el contenedor sin deformarse */
     border-radius: var(--radio-card);
     display: block;
-}
-
-/* Fallback si no hay imagen: placeholder verde con emoji */
-.portada-split__imagen-placeholder {
-    font-size: 5rem;
-    text-align: center;
-    padding: var(--espacio-xl);
 }
 
 @media (max-width: 768px) {
@@ -1241,91 +1165,6 @@ table tbody tr:hover {
     color: var(--color-gris-texto);
     line-height: 1.4;
     margin-top: 2px;
-}
-
-
-/* ============================================================
-   15b. TARJETAS DE CONVOCATORIAS POR AÑO
-   Tres tarjetas (2025, 2024, 2023), cada una con el año
-   en grande, estado "Cerrada", y las líneas EPA y EELL
-   con su importe.
-
-   ¿Por qué tarjetas en lugar de tabla?
-   Las tarjetas por año facilitan la comparación visual
-   de convocatorias a golpe de vista, como hacen plataformas
-   de referencia como datos.gob.es.
-   ============================================================ */
-.card-anio {
-    background-color: var(--color-blanco);
-    border-radius: var(--radio-card);
-    box-shadow: var(--sombra-card);
-    border: 1px solid var(--color-gris-medio);
-    padding: var(--espacio-md);
-}
-
-.card-anio__cabecera {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    margin-bottom: var(--espacio-sm);
-}
-
-.card-anio__year {
-    font-size: 2rem;
-    font-weight: 700;
-    color: var(--color-verde-btn);
-}
-
-.card-anio__estado {
-    font-size: 0.875rem;
-    font-weight: 600;
-    color: var(--color-gris-texto);
-    background-color: var(--color-gris-claro);
-    padding: 3px 10px;
-    border-radius: 20px;
-    border: 1px solid var(--color-gris-medio);
-}
-
-.card-anio__lineas {
-    display: flex;
-    flex-direction: column;
-    gap: var(--espacio-xs);
-    border-top: 1px solid var(--color-gris-medio);
-    padding-top: var(--espacio-sm);
-    margin-bottom: var(--espacio-sm);
-}
-
-.card-anio__linea {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    font-size: 0.9rem;
-}
-
-.card-anio__linea-tipo {
-    display: flex;
-    align-items: center;
-    gap: 6px;
-    color: var(--color-gris-texto);
-    font-weight: 500;
-}
-
-.card-anio__linea-importe {
-    font-weight: 700;
-    color: var(--color-negro);
-}
-
-.card-anio__enlace {
-    font-size: 0.875rem;
-    color: var(--color-verde-btn);
-    font-weight: 600;
-    display: block;
-    padding-top: var(--espacio-xs);
-    border-top: 1px solid var(--color-gris-medio);
-}
-
-.card-anio__enlace:hover {
-    text-decoration: underline;
 }
 
 
@@ -1716,36 +1555,6 @@ table tbody tr:hover {
     }
 }
 
-
-/* ============================================================
-   PLACEHOLDER DE GRÁFICO
-   Caja de marcador de posición para los gráficos de Chart.js
-   que se implementarán en la issue 7C.
-   ============================================================ */
-.grafico-placeholder {
-    background-color: var(--color-gris-claro);
-    border: 2px dashed var(--color-gris-medio);
-    border-radius: var(--radio-card);
-    min-height: 280px;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    color: var(--color-gris-texto);
-    font-size: 0.9rem;
-    gap: var(--espacio-xs);
-}
-
-.grafico-placeholder__icono {
-    font-size: 2.5rem;
-    opacity: 0.4;
-}
-
-.grafico-placeholder__titulo {
-    font-weight: 600;
-    color: var(--color-negro);
-}
-
 /* Canvas de Chart.js (oculto hasta 7C) */
 canvas {
     display: block;
@@ -1984,66 +1793,6 @@ canvas {
     color: #14532d;
 }
 
-/* ── Separador "o continúa con" (si se usa en el futuro) ── */
-.auth-separador {
-    text-align: center;
-    margin: var(--espacio-sm) 0;
-    font-size: 0.875rem;
-    color: var(--color-gris-texto);
-    position: relative;
-}
-
-.auth-separador::before,
-.auth-separador::after {
-    content: '';
-    position: absolute;
-    top: 50%;
-    width: 35%;
-    height: 1px;
-    background-color: var(--color-gris-medio);
-}
-
-.auth-separador::before { left: 0; }
-.auth-separador::after  { right: 0; }
-
-/* ── Botones sociales (OAuth futuro) ── */
-.auth-social {
-    display: flex;
-    gap: var(--espacio-sm);
-}
-
-.btn-social {
-    flex: 1;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    gap: 8px;
-    padding: 10px var(--espacio-sm);
-    border: 1.5px solid var(--color-gris-medio);
-    border-radius: var(--radio-btn);
-    background-color: var(--color-blanco);
-    font-size: 0.88rem;
-    font-family: var(--fuente-principal);
-    cursor: pointer;
-    transition: border-color 0.2s, background-color 0.2s;
-}
-
-.btn-social:not(:disabled):hover {
-    border-color: #aaa;
-    background-color: var(--color-gris-claro);
-}
-
-.btn-social:disabled {
-    opacity: 0.45;
-    cursor: not-allowed;
-}
-
-.btn-social__icono {
-    width: 18px;
-    height: 18px;
-    flex-shrink: 0;
-}
-
 /* ── Grupos de campo (GOV.UK style) ── */
 .grupo-campo {
     margin-bottom: var(--espacio-sm);
@@ -2066,15 +1815,6 @@ canvas {
     font-size: 0.78rem;
     font-weight: 400;
     color: var(--color-gris-texto);
-}
-
-/* Botón sin estilos visuales (parece texto plano) */
-.btn-texto {
-    background: none;
-    border: none;
-    cursor: pointer;
-    font-family: inherit;
-    font-size: inherit;
 }
 /* Etiqueta del campo */
 .etiqueta-campo {
@@ -2130,11 +1870,6 @@ canvas {
     outline: 3px solid var(--color-foco);
     outline-offset: 2px;
     border-color: var(--color-foco);
-}
-
-/* Estado de error: borde izquierdo rojo */
-.input-campo.campo-invalido {
-    border-left: 4px solid var(--estado-no-beneficiaria);
 }
 
 /* Variante textarea (formulario de contacto): altura automática y
@@ -2213,42 +1948,6 @@ canvas {
 
 .campo-error.visible {
     display: block;
-}
-
-/* ── Requisitos de contraseña (registro) ── */
-.password-requisitos {
-    margin-top: var(--espacio-xs);
-    display: flex;
-    flex-direction: column;
-    gap: 4px;
-}
-
-/* Cada línea de requisito */
-.password-req {
-    font-size: 0.875rem;
-    color: var(--color-gris-texto);
-    padding-left: 16px;
-    position: relative;
-}
-
-/* Punto por defecto (no cumplido) */
-.password-req::before {
-    content: '·';
-    position: absolute;
-    left: 4px;
-    font-weight: 700;
-    color: var(--color-gris-texto);
-}
-
-/* Tick verde cuando se cumple el requisito (JS añade clase .ok) */
-.password-req.ok {
-    color: var(--estado-concedida);
-    font-weight: 600;
-}
-
-.password-req.ok::before {
-    content: '✓';
-    color: var(--estado-concedida);
 }
 
 /* ── Responsive: en móvil se oculta la columna de imagen ── */
@@ -2372,17 +2071,6 @@ canvas {
     font-size: 0.875rem;
     color: var(--color-gris-texto);
     margin: 2px 0 0;
-}
-
-.card-grafico__badge {
-    font-size: 0.75rem;
-    color: var(--color-verde-btn);
-    background-color: rgba(46, 125, 50, 0.1);
-    border: 1px solid rgba(46, 125, 50, 0.25);
-    border-radius: 20px;
-    padding: 2px 10px;
-    white-space: nowrap;
-    align-self: flex-start;
 }
 
 /* Contenedor del canvas de Chart.js */
@@ -2657,45 +2345,6 @@ canvas {
     flex-shrink: 0;
 }
 
-/* Lista del ranking Top 5 */
-.ranking-lista {
-    list-style: none;
-    display: flex;
-    flex-direction: column;
-    gap: var(--espacio-xs);
-}
-
-.ranking-item {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    padding: var(--espacio-xs) var(--espacio-sm);
-    background-color: var(--color-gris-claro);
-    border-radius: var(--radio-input);
-    font-size: 0.88rem;
-}
-
-.ranking-item__posicion {
-    font-weight: 700;
-    color: var(--color-verde-btn);
-    min-width: 24px;
-}
-
-.ranking-item__nombre {
-    flex: 1;
-    padding: 0 var(--espacio-xs);
-    color: var(--color-negro);
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
-}
-
-.ranking-item__importe {
-    font-weight: 600;
-    color: var(--color-gris-texto);
-    white-space: nowrap;
-}
-
 /* Aviso de pendiente cuando el endpoint no está listo */
 .ranking-pendiente {
     font-size: 0.875rem;
@@ -2732,20 +2381,6 @@ canvas {
 .privado-banner h2,
 .privado-banner h3 {
     color: var(--color-blanco);
-}
-
-.privado-banner__badge {
-    display: inline-block;
-    background-color: rgba(255, 255, 255, 0.15);
-    border: 1px solid rgba(255, 255, 255, 0.4);
-    color: var(--color-blanco);
-    font-size: 0.78rem;
-    font-weight: 600;
-    padding: 3px 12px;
-    border-radius: 20px;
-    margin-bottom: var(--espacio-sm);
-    text-transform: uppercase;
-    letter-spacing: 0.05em;
 }
 
 .privado-banner__btn-admin {
@@ -2818,11 +2453,6 @@ canvas {
     align-items: flex-start;
 }
 
-/* Estado de carga — sin borde izquierdo de color */
-.privado-item--cargando {
-    border-left-color: var(--color-gris-medio);
-}
-
 /* Icono dentro del ítem */
 .privado-item__icono {
     font-size: 1.5rem;
@@ -2836,13 +2466,6 @@ canvas {
     font-weight: 600;
     text-transform: uppercase;
     letter-spacing: 0.04em;
-}
-
-.privado-item__valor {
-    font-size: 1.6rem;
-    font-weight: 700;
-    color: var(--color-negro);
-    line-height: 1.1;
 }
 
 .privado-item__detalle {
@@ -2880,11 +2503,6 @@ canvas {
 @keyframes shimmer {
     0%, 100% { opacity: 1; }
     50%       { opacity: 0.45; }
-}
-
-.privado-item--cargando .privado-item__valor {
-    animation: shimmer 1.4s ease-in-out infinite;
-    color: var(--color-gris-texto);
 }
 
 
@@ -3123,12 +2741,6 @@ canvas {
     overflow-x: auto;
 }
 
-/* Skeleton de carga para tabla resumen */
-.privado-item--cargando-tabla {
-    height: 48px;
-    border-radius: 6px;
-}
-
 /* Mensaje de error dentro de la tabla resumen */
 .tabla-error-msg {
     color: #c62828;
@@ -3340,73 +2952,6 @@ canvas {
 .resumen-tabla__tipo--epa  { background: #e3f2fd; color: #1565c0; }
 .resumen-tabla__tipo--eell { background: #e8f5e9; color: #2e7d32; }
 
-/* Documentos oficiales zona privada */
-.privado-docs {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
-    gap: 1.5rem;
-    margin-top: 1rem;
-}
-
-.privado-docs__grupo {
-    background: #fff;
-    border: 1px solid var(--color-gris-medio);
-    border-radius: 8px;
-    padding: 1.2rem 1.4rem;
-}
-
-.privado-docs__subtitulo {
-    font-size: 0.92rem;
-    font-weight: 600;
-    color: var(--color-verde-btn);
-    margin: 0 0 0.8rem;
-}
-
-.privado-docs__subtitulo--negro {
-    color: var(--color-negro);
-}
-
-.privado-docs__lista {
-    list-style: none;
-    padding: 0;
-    margin: 0;
-    display: flex;
-    flex-direction: column;
-    gap: 0.5rem;
-}
-
-.privado-docs__lista a,
-.privado-docs__lista span {
-    font-size: 0.875rem;
-    color: var(--color-verde-btn);
-    text-decoration: none;
-    display: flex;
-    align-items: center;
-    gap: 6px;
-}
-
-.privado-docs__lista span {
-    color: var(--color-gris-texto);
-    font-style: italic;
-}
-
-.privado-docs__lista a::before {
-    content: "↗";
-    font-size: 0.75rem;
-    opacity: 0.7;
-    flex-shrink: 0;
-}
-
-.privado-docs__lista span::before {
-    content: "⏳";
-    font-size: 0.75rem;
-    flex-shrink: 0;
-}
-
-.privado-docs__lista a:hover {
-    text-decoration: underline;
-}
-
 /* Honeypot: campo invisible para humanos, visible para bots que rellenan formularios */
 .hp-trampa {
     display: none;
@@ -3591,14 +3136,6 @@ canvas {
 .tendencia-badge--baja {
     background: #fce4ec;
     color: #C62828;
-}
-
-/* Sin variación. Hace falta porque «↑ 0,0 %» en verde da a entender una
-   subida que no existe, y pasa de verdad: el crédito de las entidades
-   locales fue el mismo en 2025 y 2026, exactamente 1.950.000 €. */
-.tendencia-badge--igual {
-    background: #eceff1;
-    color: #455A64;
 }
 
 /* ============================================================
@@ -4304,10 +3841,6 @@ details[open] .admin-resueltas__summary::before { content: '▼ '; }
     font-size: 2.8rem;
 }
 
-.pagina-inicio .portada-split__kicker {
-    color: var(--color-azul-nuevo);
-}
-
 .pagina-inicio .portada-split__descripcion {
     color: var(--color-texto);
 }
@@ -4327,13 +3860,6 @@ details[open] .admin-resueltas__summary::before { content: '▼ '; }
     border-color: #245c3e;
     outline: 3px solid var(--color-foco);
     outline-offset: 3px;
-}
-
-/* --- 31.3 Tarjetas de métricas --- */
-.pagina-inicio .metricas-grid .metric-card {
-    background-color: var(--color-arena);
-    border-top: 4px solid var(--color-verde-home);
-    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
 }
 
 /* --- 31.4 Navbar (solo portada) — NEUTRALIZADO --- */
@@ -4599,14 +4125,6 @@ details[open] .admin-resueltas__summary::before { content: '▼ '; }
     display: flex;
     flex-direction: column;
     justify-content: center;
-}
-
-/* ─── 33.3 TIPOGRAFÍA DEL HERO ──────────────────────────────────── */
-.pagina-inicio .portada-split__kicker {
-    color: var(--btn-cta);
-    font-weight: 700;
-    font-size: 0.82rem;
-    letter-spacing: 0.09em;
 }
 
 .pagina-inicio .portada-split__titulo {
@@ -5097,11 +4615,6 @@ details[open] .admin-resueltas__summary::before { content: '▼ '; }
     margin-bottom: var(--espacio-lg);
 }
 
-/* Utilidad: margin-top xl */
-.mt-xl {
-    margin-top: var(--espacio-xl);
-}
-
 /* 35.0d index.html — bloque de convocatorias y resoluciones */
 
 /* Título de sub-bloque (convocatorias, resoluciones…) */
@@ -5109,14 +4622,6 @@ details[open] .admin-resueltas__summary::before { content: '▼ '; }
     font-size: 1.75rem;
     font-weight: 700;
     margin-bottom: var(--espacio-sm);
-}
-
-/* Versión centrada del sub-bloque__titulo */
-.sub-bloque__titulo--centrado {
-    font-size: 1.75rem;
-    font-weight: 700;
-    margin-bottom: 0.25rem;
-    text-align: center;
 }
 
 
@@ -5171,14 +4676,6 @@ details[open] .admin-resueltas__summary::before { content: '▼ '; }
     font-size: 0.85em;
 }
 
-/* Subtítulo centrado del sub-bloque */
-.sub-bloque__subtitulo {
-    text-align: center;
-    font-size: 0.9rem;
-    color: var(--color-gris-texto);
-    margin-bottom: var(--espacio-md);
-}
-
 .fondo-crema {
     background-color: var(--hero-crema, #FAF4EE);
     min-height: calc(100vh - var(--altura-nav));
@@ -5186,11 +4683,6 @@ details[open] .admin-resueltas__summary::before { content: '▼ '; }
 
 #seccion-convocatorias {
     background-color: #DFF0E1;
-    padding: var(--espacio-lg) 0;
-}
-
-.seccion-resoluciones {
-    background-color: var(--hero-crema, #FAF4EE);
     padding: var(--espacio-lg) 0;
 }
 
@@ -5207,12 +4699,6 @@ details[open] .admin-resueltas__summary::before { content: '▼ '; }
     color: var(--color-gris-texto);
     font-size: 0.9rem;
     margin-top: 6px;
-}
-
-/* Pie de tarjeta con links de acción */
-.card-grafico__pie {
-    margin-top: auto;
-    padding-top: var(--espacio-md);
 }
 
 /* Enlace de acción dentro de tarjeta de estadística */
@@ -5247,28 +4733,6 @@ details[open] .admin-resueltas__summary::before { content: '▼ '; }
 .card-grafico__nota--xs {
     font-size: 0.72rem;
     margin-top: 2px;
-}
-
-/* Variante de chart-container centrada (para placeholder del mapa de calor) */
-.chart-container--centrado {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-}
-
-/* Placeholder del mapa de calor CCAA (Tarea 13.3 pendiente) */
-.mapa-placeholder {
-    text-align: center;
-    color: var(--color-gris-texto);
-}
-
-.mapa-placeholder__icono {
-    font-size: 2.5rem;
-    margin-bottom: 8px;
-}
-
-.mapa-placeholder__texto {
-    font-size: 0.9rem;
 }
 
 /* 35.0e entidad.html — leyenda de tramos */
@@ -5885,25 +5349,6 @@ details[open] .admin-resueltas__summary::before { content: '▼ '; }
 
 @media (max-width: 480px) {
     #mapa-ccaa { height: 320px; border-radius: 6px; }
-}
-
-/* Etiquetas de nombre sobre las CCAA del mapa */
-.mapa-label {
-    pointer-events: none;
-    transform:      translate(-50%, -50%);
-    text-align:     center;
-}
-.mapa-label-badge {
-    display:          inline-block;
-    font-family:      'Inter', sans-serif;
-    font-size:        0.75rem;
-    font-weight:      600;
-    color:            #1A1A1A;
-    white-space:      nowrap;
-    background-color: rgba(255, 255, 255, 0.85);
-    padding:          1px 5px;
-    border-radius:    3px;
-    box-shadow:       0 1px 3px rgba(0,0,0,0.2);
 }
 
 /* Eliminar artefactos de bordes entre tiles al hacer zoom en Leaflet */
