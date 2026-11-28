@@ -245,3 +245,35 @@ def test_el_ancla_del_titulo_no_queda_bajo_la_barra_fija():
         assert nivel in regla.group(1), (
             f"la regla de scroll-margin-top no cubre {nivel}"
         )
+
+
+def test_el_menu_de_movil_se_puede_recorrer_entero():
+    """El panel del menú en móvil es `position: fixed`.
+
+    Lo que no cabe en la pantalla no se alcanza de ninguna manera: la página
+    de detrás no lo arrastra. Con sesión abierta son DIEZ entradas —las siete
+    del menú más «Mi perfil», «Exclusivo» y «Cerrar sesión», que añade
+    `navbar.js`— y el panel pasa de 570 px, así que en un móvil en horizontal
+    se queda fuera la mitad.
+
+    No da ningún error: el menú se abre, se ve bien, y simplemente las últimas
+    opciones no existen para quien tenga la pantalla corta.
+    """
+    css = (FRONT / "css" / "styles.css").read_text(encoding="utf-8")
+    # Hay cinco `@media (max-width: 900px)` repartidos por la hoja; interesa el
+    # que declara el panel, no el primero que aparezca.
+    bloques = [m.group(1) for m in re.finditer(
+        r"@media \(max-width: 900px\) \{(.*?)\n\}\n", css, re.S)]
+    reglas = [re.search(r"\.navbar__links \{([^}]*)\}", b) for b in bloques]
+    reglas = [r.group(1) for r in reglas if r]
+    assert len(reglas) == 1, (
+        f"se esperaba una sola regla del panel en móvil y hay {len(reglas)}"
+    )
+    cuerpo = reglas[0]
+    assert "max-height" in cuerpo, (
+        "el panel del menú no limita su alto: lo que no cabe no se alcanza"
+    )
+    assert "overflow-y: auto" in cuerpo, (
+        "el panel limita el alto pero no deja desplazarse dentro: peor aún, "
+        "porque recorta sin avisar"
+    )

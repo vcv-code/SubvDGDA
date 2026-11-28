@@ -827,6 +827,24 @@ table tbody tr:hover {
         gap: 0;
         box-shadow: 0 4px 12px rgba(0,0,0,0.3);
         z-index: 1001;
+
+        /* El panel es `fixed`: lo que no cabe en la pantalla no se puede
+           alcanzar de ninguna manera, porque la página de detrás no lo
+           arrastra. Con sesión abierta el menú tiene DIEZ entradas —las siete
+           más «Mi perfil», «Exclusivo» y «Cerrar sesión», que añade
+           navbar.js— y pasa de 570 px: en un móvil en horizontal se queda
+           fuera la mitad, y «Cerrar sesión» es de las que caen.
+
+           `dvh` después de `vh` y no en su lugar: en móvil `vh` cuenta la
+           pantalla con las barras del navegador retraídas, así que se pasa de
+           alto justo cuando están visibles. Quien no entienda `dvh` se queda
+           con la línea anterior, que ya es mejor que nada. */
+        max-height: calc(100vh - var(--altura-nav));
+        max-height: calc(100dvh - var(--altura-nav));
+        overflow-y: auto;
+        /* Al llegar al final de la lista, que no siga desplazándose la página
+           de debajo, que es lo que cierra el menú sin querer. */
+        overscroll-behavior: contain;
     }
     .navbar--open .navbar__links { display: flex; }
 
@@ -6436,13 +6454,6 @@ section[id] {
     padding-left: calc(var(--espacio-md) + 1.15rem);
 }
 
-@media (max-width: 560px) {
-    .lista-documentos--panel {
-        padding: 14px;
-        padding-left: calc(14px + 1.15rem);
-    }
-}
-
 /* ── Portada del documento ──────────────────────────────────────────────
    Miniatura de la primera página de los PDF que aloja la web, generada por
    `scripts/generar_portadas.py`. No es decoración: en una lista de texto un
@@ -6487,13 +6498,6 @@ section[id] {
 @media (prefers-reduced-motion: reduce) {
     .lista-documentos__portada img { transition: none; }
     .lista-documentos__portada:hover img { transform: none; }
-}
-
-/* En móvil, 110 px de portada dejan el texto en una columna de pocas palabras
-   y la descripción se parte en tiras. */
-@media (max-width: 560px) {
-    .lista-documentos__portada img { width: 78px; }
-    .lista-documentos__portada { margin-right: 12px; }
 }
 
 /* ── «Leer más» de las dos entradas largas ──────────────────────────────
@@ -6707,6 +6711,30 @@ details[open] > .lista-documentos__mas-summary::before { content: '▼ '; }
     .lista-documentos,
     .recursos-estudio__datos {
         padding-left: 1rem;
+    }
+
+    /* DESPUÉS de la regla de arriba a propósito: las dos tienen la misma
+       especificidad, así que la última gana. Puesta antes, el panel se
+       quedaba sin su padding izquierdo y las viñetas caían justo en el borde
+       del blanco. */
+    .lista-documentos--panel {
+        padding: 14px;
+        padding-left: calc(14px + 1rem);
+    }
+
+    /* La portada deja de flotar y se pone encima del texto.
+       Con el bloque de color (24 px por lado), el panel (14) y el hueco de
+       las viñetas, en una pantalla de 320 px quedan unos 228 px de texto; con
+       la portada al lado se bajaba a 138, que son dieciocho caracteres por
+       línea y la descripción se lee en tiras. Encima ocupa una línea más y el
+       texto recupera el ancho entero. */
+    .lista-documentos__portada {
+        float: none;
+        margin: 0 0 10px;
+    }
+
+    .lista-documentos__portada img {
+        width: 92px;
     }
 }
 
