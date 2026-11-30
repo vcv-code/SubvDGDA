@@ -1,0 +1,260 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>El Real Decreto 986/2026 de identificación de animales, en claro</title>
+<style>
+/* Documento para imprimir o guardar como PDF desde el navegador. Mismo criterio
+   que `nota-pienso-colonias.html`: los fondos de color NO se imprimen salvo que
+   se marque «Gráficos de fondo», así que nada esencial depende de ellos. */
+:root { --verde:#2E6B4F; --tinta:#1a1a1a; --gris:#5a5a5a; --linea:#d4d4d4; }
+
+@page { size:A4; margin:1.7cm 1.8cm; }
+
+/* AL GUARDAR EN PDF el destino tiene que ser «Guardar como PDF» (el de Chrome),
+   NUNCA la impresora virtual «Adobe PDF»: esa pierde la tabla ToUnicode y el
+   texto se extrae como `(cid:NN)`, así que no se puede copiar ni buscar y un
+   lector de pantalla no lo lee. En un documento que cita artículos de una ley
+   eso importa: la gente querrá copiar la referencia. */
+body { font-family:'Segoe UI', 'Helvetica Neue', Arial, sans-serif;
+       color:var(--tinta); line-height:1.45; font-size:10.5pt;
+       max-width:19cm; margin:1.5cm auto; padding:0 1rem; background:#fff; }
+
+h1 { font-size:15pt; margin:0 0 .2rem; letter-spacing:.02em; }
+.subtitulo { font-size:12pt; font-weight:600; margin:0 0 .6rem; color:var(--tinta); }
+.entradilla { font-size:9.5pt; color:var(--gris); font-style:italic;
+              border-bottom:2px solid var(--verde); padding-bottom:.7rem; margin-bottom:1.4rem; }
+
+h2 { font-size:11.5pt; color:var(--verde); margin:1.15rem 0 .45rem;
+     padding-bottom:.2rem; border-bottom:1px solid var(--linea); }
+h3 { font-size:10.5pt; margin:.8rem 0 .25rem; }
+
+p { margin:.45rem 0; }
+ul { margin:.5rem 0; padding-left:1.1rem; }
+li { margin:.22rem 0; }
+
+table { border-collapse:collapse; width:100%; margin:.6rem 0; font-size:9.5pt; }
+th { text-align:left; font-weight:700; border-bottom:2px solid var(--verde);
+     padding:.35rem .5rem; vertical-align:top; }
+td { padding:.3rem .5rem; border-bottom:1px solid var(--linea); vertical-align:top; }
+td.norma { color:var(--gris); white-space:nowrap; font-size:9pt; }
+
+.aviso { border-left:3px solid var(--verde); padding:.1rem 0 .1rem .8rem; margin:.9rem 0; }
+.fuente { font-size:8.5pt; color:var(--gris); font-style:italic; }
+
+.imprimir { position:fixed; top:1rem; right:1rem; background:var(--verde); color:#fff;
+            border:0; border-radius:6px; padding:.5rem .9rem; font-size:.85rem;
+            cursor:pointer; font-family:inherit; }
+
+@media print {
+  body { margin:0; padding:0; max-width:none; }
+  .imprimir { display:none; }
+  h2, h3 { break-after:avoid; }
+  table, .aviso { break-inside:avoid; }
+}
+</style>
+</head>
+<body>
+
+<button class="imprimir" onclick="window.print()">Guardar como PDF</button>
+
+<h1>IDENTIFICACIÓN DE ANIMALES DE COMPAÑÍA</h1>
+<p class="subtitulo">El Real Decreto 986/2026 en claro: qué cambia desde el 2 de enero de 2027</p>
+<p class="entradilla">
+  El Real Decreto 986/2026, de 11 de noviembre (BOE del 13 de noviembre), desarrolla la
+  Ley 7/2023 de bienestar animal y crea un sistema de identificación y registro común para
+  toda España. Este resumen recoge lo que afecta a quien vive con un animal, a quien lo
+  entrega o lo recibe, y a quien gestiona una colonia o una asociación. <strong>Cada dato
+  lleva el artículo donde está</strong>, para que cualquiera pueda comprobarlo.
+  Contrastado con el texto consolidado del BOE el 30 de noviembre de 2026.
+</p>
+
+<h2>1. Lo esencial, en tres líneas</h2>
+<ul>
+  <li><strong>Lo que hace es unificar.</strong> Hasta ahora cada comunidad autónoma tenía su
+      registro, sus datos y sus plazos. El real decreto fija unos datos mínimos iguales para
+      todas y conecta los registros entre sí (art. 4.2 y anexo I).</li>
+  <li><strong>Entra en vigor el 2 de enero de 2027</strong> (disposición final tercera). Con
+      una excepción: el artículo 5.3, que regula la estructura del código del chip, no entra
+      hasta el 1 de enero de 2028.</li>
+  <li><strong>Si tu animal ya tiene chip, el 2 de enero no hay que hacer nada.</strong> Los
+      animales identificados antes mantienen su identificación original, salvo que deje de
+      ser legible (disposición transitoria única).</li>
+</ul>
+
+<h2>2. Qué cambia</h2>
+<table>
+  <tr><th style="width:34%">Hasta ahora</th><th>Desde el 2 de enero de 2027</th><th style="width:15%">Dónde está</th></tr>
+  <tr><td>Cada comunidad tenía su registro y sus propios datos</td>
+      <td>Datos mínimos comunes en toda España y registros conectados</td>
+      <td class="norma">art. 4.2<br>anexo I</td></tr>
+  <tr><td>El chip podía implantarse en distintos sitios</td>
+      <td>En el <strong>lado izquierdo del cuello</strong>; si no es posible por un motivo
+          justificado, en la cruz, y se anota el lugar exacto en el registro</td>
+      <td class="norma">art. 5.1</td></tr>
+  <tr><td>Cada norma fijaba sus plazos para avisar de los cambios</td>
+      <td>Los mismos plazos en todo el país</td>
+      <td class="norma">art. 4</td></tr>
+  <tr><td>En el registro solo constaba la persona titular</td>
+      <td>Se pueden designar una o varias <strong>personas responsables</strong>, con su
+          consentimiento. Es <strong>obligatorio</strong> cuando el titular es una persona
+          jurídica —una asociación, por ejemplo— o cuando un juez ha dado el cuidado del
+          animal a otra persona</td>
+      <td class="norma">art. 4.3</td></tr>
+  <tr><td>Los gatos de colonia no tenían un encaje propio</td>
+      <td>Se identifican <strong>a nombre de la administración local</strong> en la que esté
+          la colonia</td>
+      <td class="norma">art. 5.5</td></tr>
+</table>
+
+<p><strong>Lo que no cambia:</strong> el chip ya era obligatorio para perros, gatos y
+hurones; lo sigue implantando un profesional veterinario identificador; y un animal ya
+registrado sigue registrado.</p>
+
+<h2>3. Los plazos</h2>
+<table>
+  <tr><th style="width:31%">Qué</th><th>Plazo</th><th style="width:19%">Quién lo comunica</th><th style="width:16%">Dónde está</th></tr>
+  <tr><td>Poner el chip<br><span class="fuente">perros, gatos no comunitarios y hurones</span></td>
+      <td>Antes de los <strong>tres meses</strong> de edad y, en cualquier caso, antes de la
+          primera transmisión</td>
+      <td>Titular</td><td class="norma">RD art. 5.4</td></tr>
+  <tr><td>Cambio de titular<br><span class="fuente">adopción, compra o cesión</span></td>
+      <td><strong>Tres días hábiles</strong> desde la transmisión</td>
+      <td>La nueva persona titular</td><td class="norma">RD art. 4.8</td></tr>
+  <tr><td>Mudanza a otra comunidad, sin cambiar de titular</td>
+      <td><strong>Un mes</strong> desde la llegada; el registro de destino comunica la baja
+          al de origen</td>
+      <td>Titular</td><td class="norma">RD art. 4.7</td></tr>
+  <tr><td>Muerte del animal</td><td><strong>Siete días hábiles</strong></td>
+      <td>Titular</td><td class="norma">RD art. 4.12</td></tr>
+  <tr><td>Animal que viene de otro país</td>
+      <td>Solo si se queda <strong>más de seis meses</strong>: cinco días hábiles desde que
+          vence el sexto mes</td>
+      <td>Titular</td><td class="norma">RD art. 4.4</td></tr>
+  <tr><td>Esterilizar a un gato</td>
+      <td>Antes de los <strong>seis meses</strong>, salvo los inscritos como reproductores a
+          nombre de un criador registrado</td>
+      <td>Titular</td><td class="norma">Ley 7/2023<br>art. 26.i</td></tr>
+  <tr><td>Ceder un perro, un gato o un hurón</td>
+      <td>Nunca antes de las <strong>ocho semanas</strong> de vida</td>
+      <td>Quien lo entrega</td><td class="norma">Ley 7/2023<br>art. 58.3</td></tr>
+  <tr><td>Pérdida o sustracción</td><td><strong>Cuarenta y ocho horas</strong></td>
+      <td>Titular</td><td class="norma">Ley 7/2023<br>art. 24.2.g</td></tr>
+</table>
+
+<div class="aviso">
+  <p><strong>Un plazo que se cuenta mal a menudo.</strong> El del animal que viene de otro
+  país no son cinco días desde que llega. Solo hay que inscribirlo si permanece en España
+  <strong>más de seis meses</strong>, y los cinco días hábiles empiezan a contar cuando
+  vence ese sexto mes (art. 4.4). Si el animal está de paso, no hay nada que hacer.</p>
+</div>
+
+<h2>4. Las fechas que importan</h2>
+<ul>
+  <li><strong>13 de noviembre de 2026</strong> — se publica en el BOE.</li>
+  <li><strong>2 de enero de 2027</strong> — entra en vigor.</li>
+  <li><strong>Hasta el 2 de enero de 2028</strong> — las comunidades autónomas tienen doce
+      meses para adaptar sus registros a los datos del anexo I (disposición adicional primera).</li>
+  <li><strong>Doce meses después de esa adaptación</strong> — los titulares actualizan los
+      datos de los animales ya registrados. Como muy tarde, a principios de 2029.</li>
+  <li><strong>1 de enero de 2028</strong> — entra en vigor el artículo 5.3, sobre la
+      estructura del código del chip.</li>
+</ul>
+<p>Es decir: <strong>no hay prisa</strong>. Lo que haya que actualizar se irá haciendo en la
+clínica cuando el registro de cada comunidad esté preparado.</p>
+
+<h2>5. Qué constará en la ficha del animal</h2>
+<p>El anexo I fija la información mínima. En resumen:</p>
+<ul>
+  <li><strong>El animal:</strong> código del chip, lugar exacto y fecha en que se implantó y
+      veterinario que lo hizo; especie, raza, sexo, fecha de nacimiento y pasaporte si lo
+      tiene; y su categoría —compañía, gato comunitario, caza, pastoreo, asistencia…—.</li>
+  <li><strong>Su salud:</strong> vacunaciones y desparasitaciones obligatorias, estado
+      reproductor, camadas y cesáreas, y las mutilaciones si las hubiera por motivo
+      veterinario.</li>
+  <li><strong>Su historia:</strong> titular y personas responsables, <strong>historial de
+      titulares durante al menos 25 años</strong> desde la identificación, y el estado del
+      animal —localizado, perdido o sustraído— con su fecha.</li>
+</ul>
+<p>El titular es responsable de mantener los datos actualizados (art. 4.2).</p>
+
+<h2>6. Si no se cumple</h2>
+<p>El real decreto no tiene su propio cuadro de multas: remite al régimen de infracciones y
+sanciones de la Ley 7/2023 (art. 8).</p>
+<table>
+  <tr><th style="width:18%">Nivel</th><th style="width:30%">Sanción</th><th>Ejemplos</th></tr>
+  <tr><td>Leve</td><td>Apercibimiento o multa de <strong>500 a 10.000 €</strong></td>
+      <td>No esterilizar al gato antes de los seis meses; comunicar fuera de plazo un cambio
+          de datos, una mudanza o una muerte</td></tr>
+  <tr><td>Grave</td><td>De <strong>10.001 a 50.000 €</strong></td>
+      <td>Tener un perro, gato o hurón sin identificar; abandonar un gato en una colonia o
+          retirar gatos de ella sin autorización</td></tr>
+  <tr><td>Muy grave</td><td>De <strong>50.001 a 200.000 €</strong></td>
+      <td>Criar o vender sin estar registrado como criador; abandonar a un animal</td></tr>
+</table>
+<p>Si además hay maltrato, puede ser delito (Código Penal, art. 340 bis). Y si la infracción
+leve es continuada o reincidente, ya no cabe el simple apercibimiento (Ley 7/2023, art. 80.2).</p>
+
+<h2>7. Adoptar, ceder o entregar un animal</h2>
+<p>Esto no lo cambia el real decreto, pero es donde más dudas hay y conviene tenerlo junto:</p>
+<ul>
+  <li><strong>Antes de entregarlo</strong>, el animal tiene que estar ya identificado y
+      registrado <strong>a nombre de quien lo entrega</strong>. Entregar, donar o dar en
+      adopción un animal que no lo esté está expresamente prohibido (Ley 7/2023, art. 27.m).</li>
+  <li><strong>Quien lo recibe</strong> comunica el cambio de titularidad en tres días hábiles
+      (RD art. 4.8).</li>
+  <li><strong>Vender</strong> perros, gatos y hurones solo pueden hacerlo los criadores
+      registrados, y no se pueden comercializar en tiendas de animales (Ley 7/2023, art. 27.l).
+      Criar sin estar inscrito en el Registro de Criadores también está prohibido (art. 27.k).</li>
+  <li><strong>Si te encuentras un animal</strong>, no puedes quedártelo ni darlo en adopción
+      por tu cuenta: hay que avisar a la administración, que es quien se hace cargo. Leer el
+      chip en una clínica es gratis y tarda un minuto.</li>
+</ul>
+
+<h2>8. Si cuidas una colonia o llevas una asociación</h2>
+
+<h3>Gatos comunitarios</h3>
+<p>Se identifican <strong>a nombre de la administración local</strong> en la que esté la
+colonia, en el momento de la captura. Si son cachorros recién nacidos y no es aconsejable
+identificarlos por su edad, se hace cuando lo determine el veterinario responsable del
+programa sanitario (RD art. 5.5). Esto encaja con la Ley 7/2023, que ya obliga a que el
+microchip de todos los gatos comunitarios esté <strong>registrado bajo la titularidad de la
+Administración local competente</strong>, junto con su esterilización (art. 38.2).</p>
+<p>Conviene saber que el plazo de los tres meses del artículo 5.4 se refiere a los
+<strong>gatos no comunitarios</strong>: a los de colonia se les pone el chip cuando se
+capturan para el CER, no por edad.</p>
+
+<h3>La persona responsable</h3>
+<p>Cuando el titular de un animal es una <strong>persona jurídica</strong> —una asociación—,
+designar una persona física o jurídica responsable <strong>es obligatorio</strong>
+(RD art. 4.3). Va por animal, puede haber varias, y requiere el consentimiento de quien se
+designa. En la práctica, la persona que tiene al gato en acogida puede figurar como
+responsable mientras el animal sigue siendo de la entidad.</p>
+<p>En la ficha del registro constan su nombre completo, NIF o NIE, dirección, teléfono y
+correo electrónico si lo tiene (anexo I). Como la persona responsable asume deberes de
+cuidado, conviene que quede por escrito en el contrato de acogida.</p>
+
+<h2>9. Lo que este resumen no cubre</h2>
+<p>El real decreto es <strong>normativa básica estatal</strong> (disposición final primera):
+cada comunidad autónoma mantiene su propio registro y puede exigir cosas adicionales —vacunas
+obligatorias, número máximo de animales por domicilio, plazos propios para otros trámites—.
+Antes de dar nada por cerrado, conviene mirar la norma de la comunidad donde vive el animal.
+Lo mismo con la normativa europea de bienestar animal, que se aplicará más adelante y con sus
+propios plazos.</p>
+
+<h2>Fuentes</h2>
+<ul>
+  <li><strong>Real Decreto 986/2026</strong>, de 11 de noviembre, sobre identificación de
+      animales de compañía (BOE-A-2026-23763), texto consolidado:
+      <span class="fuente">boe.es/buscar/act.php?id=BOE-A-2026-23763</span></li>
+  <li><strong>Ley 7/2023</strong>, de 28 de marzo, de protección de los derechos y el
+      bienestar de los animales (BOE-A-2023-7936), texto consolidado:
+      <span class="fuente">boe.es/buscar/act.php?id=BOE-A-2023-7936</span></li>
+</ul>
+<p class="fuente">Documento informativo y sin ánimo de lucro, elaborado a partir del texto
+oficial de las dos normas. No es asesoramiento jurídico: ante una duda concreta, consulta la
+norma, a tu veterinario o a la administración competente. Información a 30 de noviembre de
+2026; las normas pendientes de desarrollo pueden obligar a actualizarlo.</p>
+
+</body>
+</html>
