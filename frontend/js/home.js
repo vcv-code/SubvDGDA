@@ -139,15 +139,15 @@ const GASTO_ESTADO_ANUAL = 583_543_000_000;
 
    NO HAY UN DENOMINADOR, HAY VARIOS.
 
-   · Para las 2.022 entidades locales: si se divide entre los 8.132 municipios
-     sale una de cada cuatro, pero entre esas 2.022 hay mancomunidades,
+   · Para las ~2.000 entidades locales: si se divide entre los 8.132 municipios
+     sale una de cada cuatro, pero ahí dentro hay mancomunidades,
      diputaciones, comarcas, cabildos y entidades locales menores, que no son
      municipios. Si el denominador se toma en serio —municipios más las ~1.000
      mancomunidades, 41 diputaciones, 11 cabildos, ~81 comarcas y ~3.670
      EATIM— pasa de 12.900 y sale una de cada seis. Las dos cuentas son
      defendibles y dan cosas distintas, y la línea no decía cuál era.
 
-   · Para las 1.339 protectoras es peor: no hay censo oficial. Las
+   · Para las ~1.300 protectoras es peor: no hay censo oficial. Las
      estimaciones publicadas van de 1.350 a 2.000, un margen del 48 %, y
      nuestra propia cifra cae dentro de ese margen. Cualquier porcentaje que
      saliera de ahí sería ruido con aspecto de dato.

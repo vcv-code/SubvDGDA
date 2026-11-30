@@ -146,6 +146,7 @@ difieren en los que usan `@pytest.mark.parametrize`: `test_accesibilidad_modales
 | `test_recordatorio_licitaciones.py` | 6 | 6 | Aviso por correo de los plazos de las licitaciones de pienso |
 | `test_recordatorio_transparencia.py` | 7 | 7 | Aviso por correo del vencimiento de las solicitudes de transparencia |
 | `test_recuperar_password.py` | 9 | 9 | Flujo de recuperación/reset de contraseña |
+| `test_tipo_beneficiario.py` | 5 | 10 | **Protectora o entidad local**: que ningún CIF de administración pública cuente como protectora, que toda entidad presentada a los dos tipos de convocatoria esté revisada a mano, y que el cargador y la migración digan lo mismo |
 | `test_recursos_documentos.py` | 23 | 23 | Lista de Herramientas: las trece entradas repartidas en cuatro grupos sin perder ni duplicar ninguna, el contraste de los enlaces sobre cada pastel **calculado**, las portadas de los PDF apuntando al documento que dicen, y que los PDF propios existen de verdad en `assets/docs/` y no solo enlazados |
 | `test_refresh_token.py` | 7 | 7 | Rotación y revocación del refresh token |
 | `test_robots_sitemap.py` | 11 | 11 | `robots.txt`, `sitemap.xml` y canónicas, y que los tres textos que permiten el rastreo de IA sigan diciendo lo mismo |
@@ -303,6 +304,33 @@ Cubre las **dos copias** del detector —`bdns_lookup._detectar_tipo` y `check_b
 El riesgo que cubre es asimétrico, y por eso el detector prefiere descartar: clasificar de menos hace que la carga caiga al respaldo de `_FECHAS` y que el cron registre «Tipo no detectado — Omitida», dos fallos visibles; clasificar de más escribe el número, la fecha y el título equivocados en la base, o da de alta una convocatoria que no toca, sin que nadie se entere.
 
 El último test es una segunda red sobre `cargar_indice_bdns()`: aunque el detector fallara, dos convocatorias en la misma clave `(año, tipo)` deben avisar y conservar la primera, en vez de que la última gane en silencio.
+
+#### test_tipo_beneficiario.py — protectora o entidad local
+
+`cargar_dataset` no sabe lo que es una entidad: lo deduce de la convocatoria en
+la que aparece. Acierta en 3.355 de 3.361 casos y falla cuando alguien se
+presenta a la que no le toca, que pasa todos los años: **doce entidades
+aparecen en los dos tipos de convocatoria**. Dos ayuntamientos acabaron
+contados como protectoras en la portada.
+
+El error no da ningún síntoma: la cifra sale, suma bien con el total y nadie
+sospecha. Se descubrió cuadrando la API contra la base.
+
+Lo que vigila el fichero **no es la cifra**, que cambiará al cargar cada
+convocatoria nueva, sino que ningún caso dudoso entre sin que alguien lo mire:
+
+| Test | Qué caza |
+|------|----------|
+| Ningún CIF que empiece por P, Q o S cuenta como protectora | La letra P es exclusiva de corporaciones locales y no admite excepciones. Es el caso que se escapó |
+| Toda entidad presentada a los DOS tipos está revisada a mano | El punto exacto donde la deducción puede fallar. Al cargar un año nuevo es normal que salte: se revisa cada caso una vez |
+| El cargador y la migración dicen lo mismo | Son dos sitios que no se llaman entre ellos: el script arregla las bases nuevas y la migración las que ya existen. Si uno se queda atrás, la cifra depende de cómo se montara la base |
+| Ninguna entidad recolocada cobró | Es lo que permite afirmar que el arreglo no toca importes ni concesiones. Si algún día hubiera que mover a una que sí cobró, habría que repasar esas cifras también |
+
+**La G no sirve como regla**, y por eso no hay test en ese sentido: la usan las
+asociaciones, pero también algunas mancomunidades, que sí son entidades
+locales. La señal buena es la resolución del BOE —la causa de exclusión nº 1
+dice literalmente qué no es la entidad—, y eso no se puede automatizar: se
+mira una vez por caso.
 
 #### test_recursos_documentos.py — los PDF propios y el reparto en grupos
 

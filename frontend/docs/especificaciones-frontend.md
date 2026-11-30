@@ -2065,7 +2065,7 @@ Detalles que importan:
 
 **KPI sin badge:** "Entidades únicas" — el campo `datos.entidades_unicas` es un escalar global del schema `EstadisticasOut`; no tiene desglose por año en la respuesta del endpoint, por lo que no es posible calcular la variación. El span no se añade al HTML de esa tarjeta para evitar confusión.
 
-**Desglose por tipo de entidad:** debajo del número va `<span id="entidades-desglose">`, que `home.js` rellena con `entidades_unicas_epa` y `entidades_unicas_eell` — *«1339 protectoras · 2022 entidades locales»*. Las dos cifras suman el total de la tarjeta.
+**Desglose por tipo de entidad:** debajo del número va `<span id="entidades-desglose">`, que `home.js` rellena con `entidades_unicas_epa` y `entidades_unicas_eell` — *«1.341 protectoras · 2.020 entidades locales»*. Las dos cifras suman el total de la tarjeta. Ojo con el reparto: el tipo de cada entidad no sale de la convocatoria sino de una revisión, porque doce se presentaron a las dos. Ver `docs/pipeline-datos.md`.
 
 - **No se puede deducir de `por_anio`**: ahí una entidad que haya pedido tres años seguidos aparece tres veces, y la suma daría un número mayor que el propio total. El backend lo cuenta aparte, agrupando por `Beneficiario.tipo_benef`.
 - Se agrupa por el tipo de la **entidad** (`asociacion` / `entidad_local`), no por el tipo de convocatoria: lo que se cuenta son entidades.

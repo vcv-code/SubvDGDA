@@ -243,6 +243,89 @@ def cargar_convocatorias(cursor, registros):
 # Paso 2: Beneficiarios
 # ──────────────────────────────────────────────
 
+#: Entidades cuyo `tipo_benef` deduciríamos mal, revisadas una a una.
+#:
+#: POR QUÉ HACE FALTA
+#: El tipo se deduce de la convocatoria en la que aparece la entidad (ver
+#: `cargar_beneficiarios`). Acierta en 3.355 de 3.361 casos, porque a las
+#: convocatorias de EPA se presentan protectoras y a las de EELL,
+#: ayuntamientos. Falla cuando alguien se presenta a la que no le toca, y eso
+#: pasa: 12 entidades aparecen en los dos tipos de convocatoria.
+#:
+#: CÓMO SE DECIDIÓ CADA UNA
+#: Con la resolución del BOE, no a ojo. La causa de exclusión nº 1 de cada
+#: convocatoria dice literalmente «no es una entidad de protección animal»
+#: (EPA) o «no reúne la condición de beneficiaria» (EELL): cuando el
+#: Ministerio excluye a alguien por eso, está diciendo que la etiqueta que le
+#: pondríamos es la equivocada. La letra del CIF confirma: **P es exclusiva de
+#: corporaciones locales**, y G/V son de asociaciones —aunque también las usan
+#: algunas mancomunidades, por lo que G NO basta por sí sola—.
+#:
+#: Ninguna de estas seis cobró: todas salieron excluidas o desistidas. Esto no
+#: cambia importes ni concesiones, solo el reparto del KPI de la portada.
+TIPO_BENEF_REVISADO = {
+    # Ayuntamientos que se presentaron a la convocatoria de protectoras.
+    # Excluidos de EPA 2025 por la causa 1, «la entidad solicitante no es una
+    # entidad de protección animal». CIF que empieza por P.
+    "P1608400F": "entidad_local",   # Ayuntamiento de Chumillas
+    "P2800900I": "entidad_local",   # Ayuntamiento de Algete
+
+    # Asociaciones que se presentaron a la convocatoria de entidades locales.
+    # Las dos primeras, excluidas por la causa 1 de EELL: el Ministerio dice
+    # que no reúnen la condición de beneficiaria. Las dos últimas desistieron
+    # antes de que nadie las evaluara, así que no hay resolución que lo diga;
+    # se clasifican por el nombre y el CIF, que no dejan lugar a dudas.
+    "G06968168": "asociacion",      # Asociación Vecinal Margarida
+    "G09726068": "asociacion",      # El Refugio de Lluna
+    "G13661483": "asociacion",      # Associació Protectora Gatcanyet
+    "G70706387": "asociacion",      # Asoc. Felina Purísima Concepción
+}
+
+#: Casos que PARECEN errores y no lo son. Van aquí para que nadie los
+#: «corrija» dentro de seis meses, y para que el test sepa que están vistos.
+TIPO_BENEF_REVISADO_SIN_CAMBIO = {
+    # Mancomunidades: son entidades locales aunque su CIF empiece por G o V.
+    # Las tres fueron excluidas por documentación (cronograma, requisitos), no
+    # por no poder ser beneficiarias, lo que confirma que sí lo eran.
+    "G20079703",   # Debabarrena Eskualdeko Mankomunitatea
+    "G79458618",   # Mancomunidad de Servicios El Molar y San Agustín
+    "V07220809",   # Mancomunitat de Tramuntana
+
+    # El nombre dice «asociación» y el CIF empieza por G, pero en EELL 2025
+    # quedó `no_beneficiaria`: fue ADMITIDA y solo se quedó sin crédito. Si no
+    # pudiera ser beneficiaria, la habrían excluido por la causa 1 como a las
+    # de arriba. Se respeta el criterio del Ministerio.
+    "G45483740",   # Asoc. Comarcal Castillos del Medio Tajo
+
+    # Ni protectoras ni entidades locales: dos personas físicas y dos
+    # empresas, las cuatro excluidas por no poder ser beneficiarias. El campo
+    # solo admite dos valores, así que cada una se queda del lado de la
+    # convocatoria a la que se presentó. Son 4 de 3.361 y ninguna cobró; darles
+    # categoría propia obligaría a enseñarlas en la portada (ruido) o a
+    # esconderlas (y entonces el desglose dejaría de sumar el total).
+    "7525****L",   # persona física, EPA 2023, desistida
+    "A14087126",   # Saneamientos de Córdoba, S.A. — EELL 2023, excluida
+    "B55505747",   # Jesús Activitats i Serveis SL — EELL 2023, excluida
+    # La cuarta, «María Teresa Sagrado Vives», no tiene CIF en el BOE y se
+    # identifica por nombre, así que no puede ir en una lista de CIF.
+
+    # Las otras diez que aparecen en los DOS tipos de convocatoria. Todas son
+    # protectoras —CIF G y el nombre no deja dudas— que algún año probaron
+    # suerte en la convocatoria de entidades locales. Están bien clasificadas;
+    # se listan para que el test sepa que se han mirado una a una.
+    "G76355692",   # Asoc. SOS Vida Animal GC
+    "G72779721",   # Asociación Bigotitos Felinos
+    "G13980404",   # Asociación El Capitán Animal Project
+    "G09604265",   # Asociación Felinisave
+    "G66791922",   # Associació Petjades Gats i Gossos de Puig-reig
+    "G19332253",   # CES Ronroneos Felices
+    "G70682372",   # Chiguitos Felinos
+    "G12937660",   # Gats de Barri
+    "G93724136",   # Perritos del Higuerón
+    "G67549162",   # Progat Bigues i Riells
+}
+
+
 def cargar_beneficiarios(cursor, registros):
     """Inserta una fila por CIF único. Devuelve dict {cif_o_nombre: id_benef}.
 
@@ -259,7 +342,10 @@ def cargar_beneficiarios(cursor, registros):
     for r in registros:
         cif   = r.get("cif") or None
         nombre = r["entidad"]
+        # Por defecto, el tipo sale de la convocatoria. Para las seis entidades
+        # que se presentaron a la que no les tocaba, manda la revisión.
         tipo   = "asociacion" if r["tipo"] == "epa" else "entidad_local"
+        tipo   = TIPO_BENEF_REVISADO.get(cif, tipo)
         clave  = cif if cif else f"__nombre__{nombre}"
         if clave not in vistos:
             vistos[clave] = (cif, nombre, tipo)
