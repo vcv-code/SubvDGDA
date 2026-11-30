@@ -779,9 +779,18 @@ descanso visual. Tres cambios, por orden de lo que más arregla:
 | Grupo | Clase | Color | Entradas |
 |---|---|---|---|
 | Colonias felinas y método CER | `--colonias` | azul `#E1EEF9` | 4 |
+| Si vives con un gato | `--convivencia` | amarillo `#FBF0D5` | 4 |
 | Para presentar al ayuntamiento | `--ayuntamiento` | rosa `#FCE4EC` | 2 |
-| Para asociaciones y protectoras | `--asociaciones` | verde `#E2F0E4` | 5 |
+| Para asociaciones y protectoras | `--asociaciones` | verde `#E2F0E4` | 7 |
 | Acceso a la información pública | `--informacion` | lila `#ECE6F6` | 2 |
+
+**El quinto grupo llegó el 30-11-2026** con seis documentos nuevos de la
+Asociación La Gata Pirata y dos modelos genéricos. Cuatro van dirigidos a
+quien tiene un gato en casa —guía de adoptantes, protecciones de ventanas,
+esterilización y el modelo de cesión entre particulares— y no encajaban en
+ninguno de los cuatro grupos anteriores, que hablan de colonias, de
+ayuntamientos o de entidades. El amarillo se midió como los demás: el verde de
+enlace da 5,67:1 encima.
 
 El azul y el verde repiten a propósito los de Recursos: allí son «colonias
 felinas» y «protección animal», y aquí significan lo mismo.
@@ -816,8 +825,8 @@ eso, las viñetas se salen al pastel.
 `.lista-documentos` la usa también `metodo-cer.html` en su bloque de fuentes;
 el panel y las portadas son clases aparte y no le llegan.
 
-**2. Portada real de cada documento propio.** Seis de las trece enlazan un PDF
-alojado aquí, y en una lista de texto un tríptico de una hoja y un informe de 29
+**2. Portada real de cada documento propio.** Doce de las diecinueve enlazan un
+PDF alojado aquí, y en una lista de texto un tríptico de una hoja y un informe de 29
 páginas se ven idénticos. La miniatura es la primera página de verdad: enseña
 qué te vas a descargar antes de descargarlo. No es decoración, y por eso no se
 puso un icono en las siete restantes —serían un adorno sin contenido—.
@@ -827,6 +836,13 @@ párrafos) y solo seis tienen documento, así que una rejilla dejaría siete
 huecos. La portada es un segundo enlace al mismo PDF que el título, de modo que
 va con `aria-hidden="true"`, `tabindex="-1"` y `alt=""`: para un lector de
 pantalla sería el mismo destino dicho dos veces.
+
+**Los documentos que no ha hecho esta web citan su origen en la propia
+entrada**, no solo dentro del PDF: mucha gente lee la lista y no abre el
+documento. Vale para no apropiarse del trabajo de otra entidad y también para
+la identidad del sitio, que es independiente —la asociación aparece como fuente
+y como causa a la que apoyar, nunca como autora de la web—. Hay un test que lo
+comprueba.
 
 Se generan con **`scripts/generar_portadas.py`**, que las saca de los propios
 PDF y las guarda en `assets/img/portadas/`. Hay que relanzarlo cuando un PDF se

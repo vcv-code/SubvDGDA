@@ -148,7 +148,7 @@ difieren en los que usan `@pytest.mark.parametrize`: `test_accesibilidad_modales
 | `test_recuperar_password.py` | 9 | 9 | Flujo de recuperación/reset de contraseña |
 | `test_coherencia_dataset.py` | 5 | 5 | **Coherencia del dataset publicado**: que solo las concedidas lleven importe y todas lo lleven, que el total del fichero sea el de la web, que no haya expedientes repetidos, y que las beneficiarias de EELL 2025 cuadren con el anexo del BOE |
 | `test_tipo_beneficiario.py` | 5 | 10 | **Protectora o entidad local**: que ningún CIF de administración pública cuente como protectora, que toda entidad presentada a los dos tipos de convocatoria esté revisada a mano, y que el cargador y la migración digan lo mismo |
-| `test_recursos_documentos.py` | 23 | 23 | Lista de Herramientas: las trece entradas repartidas en cuatro grupos sin perder ni duplicar ninguna, el contraste de los enlaces sobre cada pastel **calculado**, las portadas de los PDF apuntando al documento que dicen, y que los PDF propios existen de verdad en `assets/docs/` y no solo enlazados |
+| `test_recursos_documentos.py` | 24 | 24 | Lista de Herramientas: las trece entradas repartidas en cuatro grupos sin perder ni duplicar ninguna, el contraste de los enlaces sobre cada pastel **calculado**, las portadas de los PDF apuntando al documento que dicen, y que los PDF propios existen de verdad en `assets/docs/` y no solo enlazados |
 | `test_refresh_token.py` | 7 | 7 | Rotación y revocación del refresh token |
 | `test_robots_sitemap.py` | 11 | 11 | `robots.txt`, `sitemap.xml` y canónicas, y que los tres textos que permiten el rastreo de IA sigan diciendo lo mismo |
 | `test_scheduler.py` | 24 | 169 | Calendario del cron (parametrizado por días del mes y por meses) |
@@ -393,7 +393,12 @@ forma de la miniatura coincida con la de la primera página del PDF. Esto
 que caza que el tríptico lleve la portada de un informe, pero no que dos A4
 estén intercambiados.
 
-**El panel blanco.** Un test exige que las cuatro listas vayan sobre
+**El origen de lo que no es nuestro.** Cinco de los documentos alojados los
+ha hecho otra entidad —cuatro La Gata Pirata y uno FDCats—, y el test exige
+que cada entrada lo diga en la web, no solo dentro del PDF: mucha gente lee la
+lista y no abre el documento.
+
+**El panel blanco.** Un test exige que las listas vayan sobre
 `.lista-documentos--panel` y que el panel reserve el hueco de las viñetas. Es
 lo que iguala esta página con Recursos: los pastel son los mismos valores en
 las dos, pero allí solo asoman alrededor de unas tarjetas blancas y aquí

@@ -23,7 +23,7 @@ CSS = Path("frontend/css/styles.css").read_text(encoding="utf-8")
 #: Los cuatro grupos en que se reparten las entradas, con su color. El azul y
 #: el verde repiten a propósito los de Recursos: allí son «colonias felinas» y
 #: «protección animal», y aquí significan lo mismo.
-GRUPOS = ("colonias", "ayuntamiento", "asociaciones", "informacion")
+GRUPOS = ("colonias", "convivencia", "ayuntamiento", "asociaciones", "informacion")
 
 
 def _bloque_lista():
@@ -63,7 +63,7 @@ def test_cada_documento_tiene_titulo_enlazado_y_descripcion():
     # portada añaden una segunda clase, y contar `class="…__item"` literal se
     # dejaba fuera justo esas seis.
     items = len(re.findall(r'class="lista-documentos__item[ "]', bloque))
-    assert items == 13, f"hay {items} entradas, no 13"
+    assert items == 19, f"hay {items} entradas, no 19"
     assert bloque.count('class="lista-documentos__titulo"') == items
     # Los dos puntos unen título y descripción en una sola frase.
     assert bloque.count("</a>:") == items
@@ -152,7 +152,27 @@ DOCUMENTOS_ALOJADOS = (
     "gestion-etica-colonias-felinas-proyectos-cer.pdf",
     "nota-compra-publica-pienso-colonias.pdf",
     "licitaciones-pienso-colonias-municipios.pdf",
+    # Los cuatro de La Gata Pirata y los dos modelos, añadidos el 30-11-2026.
+    "guia-para-adoptantes-gatos.pdf",
+    "protecciones-gatos-ventanas-balcones.pdf",
+    "esterilizar-gato-madrid-clinicas.pdf",
+    "modelo-cesion-gato-entre-particulares.pdf",
+    "modelo-contrato-acogida-adopcion-felina.pdf",
+    "serie-redes-rd-986-2026.pdf",
 )
+
+#: Documentos que NO ha hecho esta web. Se alojan aquí, así que cada uno tiene
+#: que decir de dónde sale: servir el trabajo de otra entidad sin citarla es
+#: apropiárselo, aunque no se pretenda. Y además importa para la identidad del
+#: sitio, que es independiente: la asociación aparece como fuente y como causa
+#: a la que apoyar, nunca como autora de la web.
+DOCUMENTOS_DE_OTROS = {
+    "gestion-etica-colonias-felinas-proyectos-cer.pdf": "fdcats.com",
+    "guia-para-adoptantes-gatos.pdf": "lagatapirata.org",
+    "protecciones-gatos-ventanas-balcones.pdf": "lagatapirata.org",
+    "esterilizar-gato-madrid-clinicas.pdf": "lagatapirata.org",
+    "serie-redes-rd-986-2026.pdf": "lagatapirata.org",
+}
 
 
 def test_el_documento_ajeno_cita_su_origen():
@@ -186,7 +206,7 @@ def test_las_trece_entradas_siguen_estando_y_ninguna_repetida():
     bloque = _bloque_lista()
     titulos = re.findall(r'lista-documentos__titulo[^>]*>(.*?)</a>', bloque, re.S)
     limpios = [" ".join(re.sub(r"<[^>]+>", "", t).split()) for t in titulos]
-    assert len(limpios) == 13, f"hay {len(limpios)} entradas, no 13"
+    assert len(limpios) == 19, f"hay {len(limpios)} entradas, no 19"
     repetidas = [t for t in limpios if limpios.count(t) > 1]
     assert not repetidas, f"entradas duplicadas: {set(repetidas)}"
 
@@ -410,7 +430,7 @@ def test_el_sello_de_cada_portada_es_el_de_su_fichero():
 
     sellos = re.findall(r'src="(assets/img/portadas/[^"?]+)\?v=([0-9a-f]+)"',
                         _bloque_lista())
-    assert len(sellos) == 6, f"hay {len(sellos)} portadas selladas, se esperaban 6"
+    assert len(sellos) == 12, f"hay {len(sellos)} portadas selladas, se esperaban 12"
     for ruta, sello in sellos:
         fichero = Path("frontend") / ruta
         real = hashlib.sha256(fichero.read_bytes()).hexdigest()[:8]
@@ -418,4 +438,22 @@ def test_el_sello_de_cada_portada_es_el_de_su_fichero():
             f"{fichero.name} lleva ?v={sello} y su contenido da ?v={real}. "
             f"Se regeneró la imagen sin actualizar el sello: quien ya la tenga "
             f"en caché seguiría viendo la anterior."
+        )
+
+
+def test_cada_documento_ajeno_cita_su_origen_en_su_entrada():
+    """No basta con que el origen esté dentro del PDF: tiene que verse en la
+    web, porque mucha gente lee la lista y no abre el documento.
+
+    Vale tanto para no apropiarse del trabajo de otra entidad como para el
+    sitio en sí, que es independiente: la asociación va como fuente, no como
+    autora de la web.
+    """
+    for clases, item in _entradas():
+        enlace = re.search(r'lista-documentos__titulo" href="assets/docs/([^"]+)"', item)
+        if not enlace or enlace.group(1) not in DOCUMENTOS_DE_OTROS:
+            continue
+        origen = DOCUMENTOS_DE_OTROS[enlace.group(1)]
+        assert origen in item, (
+            f"la entrada de {enlace.group(1)} no cita su origen ({origen})"
         )
