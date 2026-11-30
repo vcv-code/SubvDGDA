@@ -779,9 +779,9 @@ descanso visual. Tres cambios, por orden de lo que más arregla:
 | Grupo | Clase | Color | Entradas |
 |---|---|---|---|
 | Colonias felinas y método CER | `--colonias` | azul `#E1EEF9` | 4 |
-| Si vives con un gato | `--convivencia` | amarillo `#FBF0D5` | 4 |
+| Para particulares con gatos | `--particulares` | amarillo `#FBF0D5` | 5 |
 | Para presentar al ayuntamiento | `--ayuntamiento` | rosa `#FCE4EC` | 2 |
-| Para asociaciones y protectoras | `--asociaciones` | verde `#E2F0E4` | 7 |
+| Para asociaciones y protectoras | `--asociaciones` | verde `#E2F0E4` | 6 |
 | Acceso a la información pública | `--informacion` | lila `#ECE6F6` | 2 |
 
 **El quinto grupo llegó el 30-11-2026** con seis documentos nuevos de la
@@ -791,6 +791,13 @@ esterilización y el modelo de cesión entre particulares— y no encajaban en
 ninguno de los cuatro grupos anteriores, que hablan de colonias, de
 ayuntamientos o de entidades. El amarillo se midió como los demás: el verde de
 enlace da 5,67:1 encima.
+
+**La serie de infografías para redes duró dos horas en la página.** Era
+material de la asociación —con su logo y menciones a un municipio concreto— y
+no encajaba en una web independiente. La sustituye un resumen propio del
+RD 986/2026, con cada dato contrastado contra el texto consolidado del BOE y
+con su artículo citado. El fuente está en `documentos/`, como el de la nota de
+pienso: lo que se edita es el HTML y el PDF es una salida.
 
 El azul y el verde repiten a propósito los de Recursos: allí son «colonias
 felinas» y «protección animal», y aquí significan lo mismo.

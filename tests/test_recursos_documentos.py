@@ -23,7 +23,7 @@ CSS = Path("frontend/css/styles.css").read_text(encoding="utf-8")
 #: Los cuatro grupos en que se reparten las entradas, con su color. El azul y
 #: el verde repiten a propósito los de Recursos: allí son «colonias felinas» y
 #: «protección animal», y aquí significan lo mismo.
-GRUPOS = ("colonias", "convivencia", "ayuntamiento", "asociaciones", "informacion")
+GRUPOS = ("colonias", "particulares", "ayuntamiento", "asociaciones", "informacion")
 
 
 def _bloque_lista():
@@ -158,7 +158,7 @@ DOCUMENTOS_ALOJADOS = (
     "esterilizar-gato-madrid-clinicas.pdf",
     "modelo-cesion-gato-entre-particulares.pdf",
     "modelo-contrato-acogida-adopcion-felina.pdf",
-    "serie-redes-rd-986-2026.pdf",
+    "rd-986-2026-identificacion.pdf",
 )
 
 #: Documentos que NO ha hecho esta web. Se alojan aquí, así que cada uno tiene
@@ -171,7 +171,6 @@ DOCUMENTOS_DE_OTROS = {
     "guia-para-adoptantes-gatos.pdf": "lagatapirata.org",
     "protecciones-gatos-ventanas-balcones.pdf": "lagatapirata.org",
     "esterilizar-gato-madrid-clinicas.pdf": "lagatapirata.org",
-    "serie-redes-rd-986-2026.pdf": "lagatapirata.org",
 }
 
 

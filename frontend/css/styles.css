@@ -5608,7 +5608,7 @@ details[open] .admin-resueltas__summary::before { content: '▼ '; }
 /* Quinto grupo, para quien tiene un gato en casa. Amarillo porque los otros
    cuatro pastel ya están usados y este sigue la misma familia; medido como
    los demás: el verde de enlace da 5,67:1 encima. */
-.recursos-bloque--convivencia    { background: #FBF0D5; }  /* amarillo pastel */
+.recursos-bloque--particulares   { background: #FBF0D5; }  /* amarillo pastel */
 /* Blanco también, y por el mismo motivo: es la página de más texto seguido del
    sitio. Un pastel detrás de ocho párrafos de normativa cansa, y aquí además
    hay enlaces en casi todas las líneas —sobre blanco el verde de enlace
