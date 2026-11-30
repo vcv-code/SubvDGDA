@@ -769,7 +769,7 @@ de enlace (#2E7D32) sube a 5,1:1, y aquí hay enlaces en casi todas las líneas.
 
 Lo vigila `tests/test_paginas_transparencia_herramientas.py`.
 
-#### Herramientas: cuatro grupos, portadas reales y dos entradas plegadas
+#### Herramientas: grupos temáticos, portadas reales y dos entradas plegadas
 
 Las trece entradas eran una sola lista de trece párrafos seguidos, sin un solo
 descanso visual. Tres cambios, por orden de lo que más arregla:

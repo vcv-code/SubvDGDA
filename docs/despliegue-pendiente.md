@@ -97,3 +97,24 @@ Herramientas).
 - **Al cargar una convocatoria nueva**: `tests/test_tipo_beneficiario.py`
   saltará si alguna entidad se presenta a los dos tipos sin estar revisada. Es
   lo esperado; se mira cada caso una vez y se apunta.
+- **Al reimprimir cualquier documento de `documentos/`**: hacerlo desde
+  **Chrome**, no desde Edge, y comprobar después que el PDF no lleva la ruta
+  del disco en el pie. Ver `documentos/README.md`.
+- **Pendiente de antes:** reimprimir
+  `nota-compra-publica-pienso-colonias.pdf`, que es anterior a los cambios del
+  11-11-2026.
+
+---
+
+## Dos cosas menores, anotadas para cuando toque
+
+Ninguna rompe nada; están aquí para no volver a descubrirlas.
+
+- **Las cajas de error usan `<h3>` y llevan el `display:none` en línea.** Son
+  cinco (`index`, `buscador`, `entidad`, `estadisticas-epas`,
+  `estadisticas-eell`). El `<h3>` deja un salto de nivel desde el `<h1>` en dos
+  de esas páginas —solo cuando la caja se muestra, porque nace oculta— y el
+  estilo en línea contradice la norma de no meter CSS en el HTML. Vienen de
+  antes de este trabajo.
+- **Los PDF de `assets/docs/` ocupan 14 MB**, de los que el de protecciones son
+  1,7 MB. No es problema hoy; si algún día lo es, se recomprimen.

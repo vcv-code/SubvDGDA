@@ -42,6 +42,19 @@ caracterizar a terceros.
 5. Copiar el PDF a `frontend/assets/docs/` con el nombre que espera
    `frontend/recursos.html`.
 
+> **Usar Chrome, no Edge.** Desde Edge 158 el diálogo de impresión ya no
+> ofrece la casilla «Encabezados y pies de página», así que el PDF sale con la
+> fecha y el título arriba y, lo que es peor, **con la ruta del disco de quien
+> lo imprime** —`file:///C:/Users/…`, nombre de usuario incluido— abajo, en
+> todas las páginas. Pasó con el resumen del RD 986/2026 y se detectó
+> extrayendo el texto del PDF, no mirándolo. Si solo hay Edge a mano, su
+> diálogo tiene abajo «Imprimir usando el diálogo de sistema… (Ctrl+Shift+P)»,
+> que sí trae la opción.
+>
+> **Cómo comprobar que salió limpio:** extraer el texto y buscar `file:///`,
+> un sello de fecha y hora, o una numeración tipo `1/4`. Si aparece alguno,
+> está mal impreso.
+
 > **No usar el driver «Adobe PDF».** Pierde la tabla ToUnicode y el texto se
 > extrae como `(cid:NN)`: no se puede copiar ni buscar. El PDF bueno lleva
 > `Producer: Skia/PDF`; el malo, `Acrobat Distiller` + `PScript5.dll`.
