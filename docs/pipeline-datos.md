@@ -691,6 +691,37 @@ convocatorias entre sin que alguien la haya mirado**. Al cargar la próxima
 convocatoria es normal que ese test salte: se revisa cada caso con el criterio
 de arriba y se apunta en la lista que corresponda.
 
+### Dos trampas de EELL 2025, y cómo se esquivan
+
+Las dos salieron el 30 de noviembre de 2026, cuadrando el dataset contra la
+base. La web nunca enseñó mal ninguna cifra; las dos habrían mordido a quien
+rehiciera el cruce de otra manera.
+
+**1. El BOE publica dos municipios con el mismo NIF.** En
+`eell_2025_beneficiarias.xlsx`, el NIF `P4601200A` aparece dos veces: en el
+Ayuntamiento de Alborache, que es el suyo —código INE 46012—, y en el de
+Bellreguard, que es el 46048 y tiene `P4604800E`. Si el parser cruzara el
+listado completo con el de beneficiarias **por NIF**, uno pisaría al otro y se
+perderían 22.500 €.
+
+No pasa porque `parser_eell_BOE_2025.py` cruza **por expediente**, que sí es
+único. Conviene no «mejorarlo»: hay un test que fija ese comportamiento y que
+además comprueba que el NIF duplicado siga en el anexo, para avisar el día que
+el Ministerio lo corrija.
+
+**2. Un `no_beneficiaria` con dinero.** El xlsx base trae, para algunas
+entidades que se quedan justo en la línea de corte, el importe que habrían
+recibido. El parser lo copiaba sin mirar el estado, y el Ayuntamiento de Ejea
+de los Caballeros —79 puntos, que es **exactamente** el umbral de 2025—
+quedaba como no beneficiaria y con 63.365,28 €.
+
+En la web no se veía: `cargar_dataset` solo crea concesiones para las
+concedidas, así que la base sumaba bien. Pero `dataset_unificado.json` se
+publica en el repo, y sumado entero daba 16.848.845,14 € en vez de
+16.785.479,86. Corregido en el parser (`importe` solo si `estado ==
+"concedida"`) y en el fichero, y vigilado por
+`tests/test_coherencia_dataset.py`.
+
 ## Organización del proyecto
 
 ```text

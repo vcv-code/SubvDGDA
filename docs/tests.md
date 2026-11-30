@@ -146,6 +146,7 @@ difieren en los que usan `@pytest.mark.parametrize`: `test_accesibilidad_modales
 | `test_recordatorio_licitaciones.py` | 6 | 6 | Aviso por correo de los plazos de las licitaciones de pienso |
 | `test_recordatorio_transparencia.py` | 7 | 7 | Aviso por correo del vencimiento de las solicitudes de transparencia |
 | `test_recuperar_password.py` | 9 | 9 | Flujo de recuperación/reset de contraseña |
+| `test_coherencia_dataset.py` | 5 | 5 | **Coherencia del dataset publicado**: que solo las concedidas lleven importe y todas lo lleven, que el total del fichero sea el de la web, que no haya expedientes repetidos, y que las beneficiarias de EELL 2025 cuadren con el anexo del BOE |
 | `test_tipo_beneficiario.py` | 5 | 10 | **Protectora o entidad local**: que ningún CIF de administración pública cuente como protectora, que toda entidad presentada a los dos tipos de convocatoria esté revisada a mano, y que el cargador y la migración digan lo mismo |
 | `test_recursos_documentos.py` | 23 | 23 | Lista de Herramientas: las trece entradas repartidas en cuatro grupos sin perder ni duplicar ninguna, el contraste de los enlaces sobre cada pastel **calculado**, las portadas de los PDF apuntando al documento que dicen, y que los PDF propios existen de verdad en `assets/docs/` y no solo enlazados |
 | `test_refresh_token.py` | 7 | 7 | Rotación y revocación del refresh token |
@@ -304,6 +305,28 @@ Cubre las **dos copias** del detector —`bdns_lookup._detectar_tipo` y `check_b
 El riesgo que cubre es asimétrico, y por eso el detector prefiere descartar: clasificar de menos hace que la carga caiga al respaldo de `_FECHAS` y que el cron registre «Tipo no detectado — Omitida», dos fallos visibles; clasificar de más escribe el número, la fecha y el título equivocados en la base, o da de alta una convocatoria que no toca, sin que nadie se entere.
 
 El último test es una segunda red sobre `cargar_indice_bdns()`: aunque el detector fallara, dos convocatorias en la misma clave `(año, tipo)` deben avisar y conservar la primera, en vez de que la última gane en silencio.
+
+#### test_coherencia_dataset.py — el fichero que se publica
+
+`data/final/dataset_unificado.json` va en el repo, así que cualquiera puede
+sumarlo por su cuenta. Si sus totales no coinciden con los de la web, el que
+queda mal es el proyecto.
+
+Lo que vigila son incoherencias que **no rompen nada**. `cargar_dataset` filtra
+por estado al crear las concesiones, así que la base sale bien aunque el
+fichero esté mal, y nadie se entera.
+
+Es lo que pasó con el Ayuntamiento de Ejea de los Caballeros: 79 puntos, que es
+exactamente el umbral de corte de EELL 2025. El xlsx del BOE trae, para algunas
+de las que se quedan en la línea, lo que habrían recibido, y el parser lo
+copiaba sin mirar el estado. Quedó como no beneficiaria y con 63.365,28 €: el
+fichero sumaba 16.848.845,14 € y la web 16.785.479,86.
+
+El último test compara las beneficiarias de EELL 2025 con el anexo oficial y
+documenta una errata del propio BOE: **publica a dos municipios con el mismo
+NIF** —`P4601200A`, que es el de Alborache, puesto también en Bellreguard—. El
+parser cruza por expediente y no le afecta; el test fija ese comportamiento y
+avisa si algún día el Ministerio corrige el anexo.
 
 #### test_tipo_beneficiario.py — protectora o entidad local
 
