@@ -265,3 +265,32 @@
 - [ ] En todas las páginas: Tab hasta el skip-nav → Enter → foco salta al contenido principal
 - [ ] En `login.html`: completar formulario solo con teclado → enviar → redirigir a privado
 - [ ] En `buscador.html`: usar los filtros y el botón "Buscar" solo con teclado
+
+---
+
+## 12. Dos cosas señaladas y no corregidas
+
+Salieron revisando el reparto de páginas del 30-11-2026. Ninguna rompe nada;
+están aquí para no volver a descubrirlas desde cero.
+
+### Las cajas de error usan `<h3>` y llevan el `display:none` en línea
+
+Son cinco: `index.html`, `buscador.html`, `entidad.html`,
+`estadisticas-epas.html` y `estadisticas-eell.html`. Dos problemas pequeños en
+el mismo sitio:
+
+- El `<h3>` deja **un salto de nivel desde el `<h1>`** en dos de esas páginas.
+  Solo se manifiesta cuando la caja se muestra, porque nace oculta, pero
+  entonces quien navega por encabezados oye un nivel que no existe.
+- El `style="display:none;"` va **en línea**, lo que contradice la norma del
+  proyecto de que el CSS vive en `styles.css`.
+
+Las dos vienen de antes de ese trabajo. El arreglo es una línea por página en
+cada caso, pero toca cinco ficheros y conviene hacerlo de una vez y mirando el
+resultado con la caja visible, no a ciegas.
+
+### Los PDF de `assets/docs/` ocupan 14 MB
+
+De los que el de protecciones son 1,7 MB y el del método CER, 1,9. No es
+problema hoy —se sirven con caché de un año y nadie los descarga todos—, pero
+si algún día el repositorio pesa demasiado, es lo primero que recomprimir.
