@@ -130,7 +130,7 @@ difieren en los que usan `@pytest.mark.parametrize`: `test_accesibilidad_modales
 | `test_health_check.py` | 15 | 15 | Aviso de caída: que salga **un solo correo** por incidente, que avise al recuperarse, que detecte una base de datos caída aunque el proceso viva, y que ni un fallo de correo ni uno de escritura tumben la comprobación |
 | `test_https_config.py` | 9 | 9 | TLS/HTTPS y redirección (comprueba los ficheros, sin Docker) |
 | `test_informe_visitas.py` | 22 | 22 | Informes de visitas: formato de log a la par con Nginx, robots y centros de datos descontados sin tocar operadoras de consumo, y que los informes no acaben publicados |
-| `test_justificacion_eell.py` | 14 | 14 | Bloque de justificación de las ayudas (respuesta de transparencia) |
+| `test_justificacion_eell.py` | 15 | 15 | Bloque de justificación de las ayudas (respuesta de transparencia), que vive en `transparencia.html`: que no se afirme que alguien devolvió dinero, que el rótulo de cada desplegable cuadre con su lista, y que la página de EELL remita al bloque **sin volver a repetir las cifras** |
 | `test_logging.py` | 10 | 10 | Logging de la aplicación y **formato de los registros de Nginx** (procedencia y dispositivo, declarados en la política de privacidad) |
 | `test_mantenimiento.py` | 4 | 4 | Modo mantenimiento (503 controlado) |
 | `test_mapa_ccaa.py` | 7 | 7 | Que el tooltip de Leaflet no se enlace en táctil: enlazarlo y deshacerlo dejaba escuchadores huérfanos que reventaban al tocar el mapa |

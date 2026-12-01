@@ -767,6 +767,42 @@ motivo: son ocho párrafos de normativa seguidos y sobre el crema se leían como
 un muro sin bordes. El blanco, además, es el único fondo sobre el que el verde
 de enlace (#2E7D32) sube a 5,1:1, y aquí hay enlaces en casi todas las líneas.
 
+#### La justificación de las ayudas: dos versiones que no decían lo mismo
+
+Traído de la página de EELL el 30-11-2026. **No fue una mudanza por longitud:
+de estos datos había DOS versiones, una en cada página, y eran
+complementarias.** La de Transparencia tenía los porcentajes (8 % y 38 %), los
+denominadores (de 60 y de 55) y los importes; la de EELL, el relato, las
+veintiséis entidades una a una y la historia de haber tenido que reclamar.
+
+Mover una y borrar la otra se habría llevado por delante lo cuantitativo, así
+que se fusionaron. Lo que la versión corta aportaba y había que conservar: las
+cifras —ahora en el rótulo de cada desplegable, que es lo único que se ve sin
+abrirlo y donde el buscador del navegador sí entra—, el comentario de
+mantenimiento que explica de dónde salen el 60 y el 55, el alcance («solo de
+entidades locales; de las protectoras no hay equivalente»), el «es su
+antesala», el «debería publicarse sola», la «foto a la fecha de esa respuesta»
+y el enlace al Portal de Transparencia.
+
+**El motivo de fondo no era el espacio: era que al llegar la información
+actualizada —que se sigue pidiendo— habría habido que tocar dos páginas, y la
+corta es la que se olvida.**
+
+Y encaja aquí por sentido: estos datos existen porque hubo que reclamar ante el
+Consejo de Transparencia, y el bloque termina mandando a Herramientas a
+explicar cómo se reclama.
+
+**Lo que rompía sin dar error:** `scripts/recordatorio_transparencia.py` lee de
+la web la fecha de la respuesta para no duplicarla, y leía
+`estadisticas-eell.html`. El recordatorio semestral habría salido diciendo «no
+se ha podido leer la fecha». Es el mismo tropiezo que tuvo
+`recordatorio_licitaciones.py` cuando se partió Recursos en tres.
+
+En la página de EELL queda un enlace al ancla `#justificacion`, porque quien
+mira esas cifras quiere saber qué pasó después. Un test comprueba que ese
+enlace siga ahí **y que las cifras no vuelvan a aparecer en EELL**: si vuelven,
+vuelve el problema.
+
 Lo vigila `tests/test_paginas_transparencia_herramientas.py`.
 
 #### Herramientas: grupos temáticos, portadas reales y dos entradas plegadas

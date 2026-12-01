@@ -28,7 +28,7 @@ MOD = _modulo()
 
 def test_lee_la_fecha_de_la_pagina():
     """Si esto falla, lo más probable es que se haya reescrito la entradilla
-    del bloque en estadisticas-eell.html."""
+    del bloque en transparencia.html."""
     pub = MOD.fecha_publicada()
     assert pub is not None, "no se encuentra «A <día> de <mes> de <año> respondió»"
     mes, anio = pub
