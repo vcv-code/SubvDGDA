@@ -56,6 +56,7 @@
     const filtroAnio    = document.getElementById('exc-filtro-anio');
     const filtroCcaa    = document.getElementById('exc-filtro-ccaa');
     const filtroCausa   = document.getElementById('exc-filtro-causa');
+    const avisoDesistidas = document.getElementById('exc-aviso-desistidas');
 
     const spinner       = document.getElementById('exc-spinner');
     const tablaCarga    = document.getElementById('exc-tabla-carga');
@@ -194,6 +195,11 @@
                 actualizarPaginacion(pagina);
                 actualizarInfoResultados(resultados.length, pagina);
             }
+            // El aviso se recalcula aquí y no al cambiar el desplegable: esta
+            // tabla busca bajo demanda, así que entre elegir un año y pulsar
+            // «Buscar» el aviso hablaría de una convocatoria y la tabla
+            // mostraría otra.
+            actualizarAvisoDesistidas();
 
         } catch (error) {
             console.error('Error al buscar exclusiones:', error);
@@ -513,9 +519,57 @@
     btnDescargarCsv.addEventListener('click', descargarCSV);
 
 
+    /**
+     * actualizarAvisoDesistidas()
+     * Dice cuántas desistidas quedan fuera de esta tabla, y enlaza a ellas.
+     *
+     * Hace falta desde 2026, cuando apareció una causa que le toca a los dos
+     * estados: no subsanar tras el requerimiento son 11 excluidas —que sí
+     * salen aquí— y 45 desistidas, que no. Quien mirara solo esta tabla
+     * contaría once de cincuenta y seis, y no tendría forma de saberlo.
+     *
+     * La cifra sale de GET /estadisticas/ y no se escribe a mano, para que no
+     * se quede desfasada en la siguiente convocatoria.
+     *
+     * El aviso NO dice que las desistidas compartan causa con las de la tabla,
+     * aunque en 2026 sea así: hasta esa convocatoria las desistidas no traían
+     * causa ninguna, de modo que la frase sería falsa al filtrar 2023 o 2024.
+     * Se limita a decir cuántas son y qué son.
+     */
+    async function actualizarAvisoDesistidas() {
+        if (!avisoDesistidas) return;
+        if (typeof window.datosPorAnio !== 'function') return;
+
+        const filas = await window.datosPorAnio();
+        const anio  = filtroAnio.value;
+        const n = filas
+            .filter(f => f.tipo === TIPO && (!anio || String(f.anio) === anio))
+            .reduce((suma, f) => suma + (f.desistidas || 0), 0);
+
+        if (!n) { avisoDesistidas.hidden = true; return; }
+
+        const params = new URLSearchParams({ tipo: TIPO, estado: 'desistida' });
+        if (anio) params.set('anio', anio);
+        const donde = anio ? `la convocatoria de ${anio}` : 'el conjunto de convocatorias';
+        avisoDesistidas.innerHTML =
+            `Esta tabla recoge solo las <strong>excluidas</strong>. En ${donde} hay además `
+          + `<strong>${n}</strong> solicitudes <strong>desistidas</strong> —las que no `
+          + `completaron el trámite en plazo—, que no aparecen aquí. `
+          + `<a href="buscador.html?${params}#buscador">Verlas en el buscador general</a>.`;
+        avisoDesistidas.hidden = false;
+    }
+
+
     // ─────────────────────────────────────────────────────────
-    // ARRANQUE: solo se descarga la leyenda (búsqueda bajo demanda)
+    // ARRANQUE: los años disponibles y la leyenda (búsqueda bajo demanda)
     // ─────────────────────────────────────────────────────────
+    // Los años se piden limitados a entidades locales, que es de lo único que
+    // trata esta tabla. La función vive en solicitudes.js, que buscador.html
+    // carga antes que este fichero; si algún día se usara esta tabla en otra
+    // página sin aquel, el filtro se queda con su «Todos» y sigue funcionando.
+    if (typeof window.rellenarSelectAnios === 'function') {
+        window.rellenarSelectAnios(filtroAnio, TIPO);
+    }
     cargarLeyenda();
 
 })();

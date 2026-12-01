@@ -329,10 +329,22 @@ def test_ninguna_convocatoria_epa_financio_2021():
     financiados = {v[1] for (a, t), v in _PERIODO_SUBVENCIONABLE.items() if t == "epa"}
     assert "2021" not in financiados
 
-def test_la_eell_de_2026_no_declara_periodo():
-    """Su extracto no fija ventana de gasto. Deducirla sería inventar."""
+def test_la_eell_de_2026_financia_2027_porque_lo_dice_su_resolucion():
+    """Este test decía lo contrario hasta el 24 de noviembre de 2026.
+
+    El extracto del BOE no fijaba ventana de gasto, y la pauta de los años
+    anteriores apuntaba a 2027, así que el campo estaba en blanco a propósito:
+    una deducción no es una fuente. La resolución definitiva sí lo declara —
+    «El plazo de ejecución de los proyectos subvencionados comprenderá del 1 de
+    enero al 31 de diciembre de 2027», resuelvo SEXTO—, y entonces el dato deja
+    de ser deducido y pasa a estar citado.
+
+    Lo que el test protege sigue siendo lo mismo: que el año financiado salga
+    de un documento. Si alguien lo cambia, que tenga que venir aquí y decir de
+    dónde lo saca.
+    """
     from scripts.data_processing.cargar_dataset import _PERIODO_SUBVENCIONABLE
-    assert _PERIODO_SUBVENCIONABLE[(2026, "eell")][1] is None
+    assert _PERIODO_SUBVENCIONABLE[(2026, "eell")] == (12, "2027", None)
 
 def test_periodo_meses_deriva_de_la_tabla_unica():
     """_PERIODO no puede desincronizarse de _PERIODO_SUBVENCIONABLE."""

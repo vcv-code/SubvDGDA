@@ -618,6 +618,110 @@ sus provincias coincide con la del CIF. Así, de 1.750 ayuntamientos salieron 7
 sospechosos, de los que 4 eran nombres abreviados, 1 el cambio de provincia de
 Gátova y 2 los errores reales de la tabla anterior.
 
+### El tipo de beneficiario se deduce de la convocatoria (corregido)
+
+Detectado el 28 de noviembre de 2026 al cuadrar los KPI de la portada contra
+la base, y corregido el 30.
+
+`cargar_dataset.py`, en `cargar_beneficiarios()`, asignaba:
+
+```python
+tipo = "asociacion" if r["tipo"] == "epa" else "entidad_local"
+```
+
+Es decir, **el tipo salía de la primera convocatoria en la que aparecía la
+entidad**, y ganaba la primera que se leyera —el orden del fichero, no un
+criterio—. Acierta en 3.355 de 3.361 casos, porque a las convocatorias de EPA
+se presentan protectoras y a las de EELL, ayuntamientos. Falla en los cruces,
+que existen: **doce entidades aparecen en los dos tipos de convocatoria**.
+
+**La señal buena no es la letra del CIF: es el propio BOE.** La causa de
+exclusión nº 1 de cada convocatoria dice literalmente «la entidad solicitante
+no es una entidad de protección animal» (EPA) o «no reúne la condición de
+beneficiaria» (EELL). Cuando el Ministerio excluye a alguien por eso, está
+diciendo que la etiqueta que le pondríamos es la equivocada. La letra del CIF
+confirma, pero solo en un sentido: **la P es exclusiva de corporaciones
+locales y no admite excepciones; la G no vale**, porque la usan las
+asociaciones y también algunas mancomunidades, que sí son entidades locales.
+
+Las seis corregidas:
+
+| CIF | Entidad | Estaba | Es | Prueba |
+|---|---|---|---|---|
+| P1608400F | Ayuntamiento de Chumillas | protectora | entidad local | excluido de EPA 2025: «no es una entidad de protección animal» |
+| P2800900I | Ayuntamiento de Algete | protectora | entidad local | igual |
+| G06968168 | Asociación Vecinal Margarida | entidad local | asociación | excluida de EELL 2026: «no reúne la condición de beneficiaria» |
+| G09726068 | El Refugio de Lluna | entidad local | asociación | igual |
+| G13661483 | Associació Protectora Gatcanyet | entidad local | asociación | desistió antes de ser evaluada; nombre y CIF |
+| G70706387 | Asoc. Felina Purísima Concepción | entidad local | asociación | igual |
+
+**Cuatro que parecen errores y no lo son**, y conviene no «arreglarlas»:
+
+- Tres **mancomunidades** con CIF G o V (Debabarrena, El Molar, Tramuntana).
+  Son entidades locales; las excluyeron por documentación, no por no poder ser
+  beneficiarias.
+- La **Asoc. Comarcal Castillos del Medio Tajo**: el nombre dice «asociación»
+  y el CIF empieza por G, pero en EELL 2025 quedó `no_beneficiaria`, o sea que
+  **fue admitida** y solo se quedó sin crédito. Si no pudiera ser beneficiaria
+  la habrían excluido por la causa 1. Se respeta el criterio del Ministerio.
+
+**Y cuatro que no son ni una cosa ni la otra:** dos personas físicas y dos
+empresas, las cuatro excluidas por no poder ser beneficiarias. El campo solo
+admite dos valores, así que cada una se queda del lado de la convocatoria a la
+que se presentó. Son 4 de 3.361 y ninguna cobró; darles categoría propia
+obligaría a enseñarlas en la portada —ruido— o a esconderlas, y entonces el
+desglose dejaría de sumar el total.
+
+**Qué cambió en la web.** El KPI de la portada pasa de «1.339 protectoras y
+2.022 entidades locales» a **«1.341 y 2.020»**. Nada más: las seis salieron
+excluidas o desistidas, así que no se mueven el importe (16.785.479,86 €), las
+concesiones (2.659), las entidades con ayuda (1.263) ni el total (3.361).
+
+**El arreglo va en dos sitios y tiene que ser así.** `cargar_dataset` es
+aditivo: busca al beneficiario por CIF y, si ya existe, lo reutiliza sin
+tocarle el tipo. Por eso hay:
+
+- la lista `TIPO_BENEF_REVISADO` en el script, para las bases nuevas;
+- `scripts/migraciones/2026-11-30_tipo_beneficiario.sql`, para las que ya
+  están cargadas.
+
+`tests/test_tipo_beneficiario.py` comprueba que las dos dicen lo mismo, y
+sobre todo que **ninguna entidad nueva que se presente a las dos
+convocatorias entre sin que alguien la haya mirado**. Al cargar la próxima
+convocatoria es normal que ese test salte: se revisa cada caso con el criterio
+de arriba y se apunta en la lista que corresponda.
+
+### Dos trampas de EELL 2025, y cómo se esquivan
+
+Las dos salieron el 30 de noviembre de 2026, cuadrando el dataset contra la
+base. La web nunca enseñó mal ninguna cifra; las dos habrían mordido a quien
+rehiciera el cruce de otra manera.
+
+**1. El BOE publica dos municipios con el mismo NIF.** En
+`eell_2025_beneficiarias.xlsx`, el NIF `P4601200A` aparece dos veces: en el
+Ayuntamiento de Alborache, que es el suyo —código INE 46012—, y en el de
+Bellreguard, que es el 46048 y tiene `P4604800E`. Si el parser cruzara el
+listado completo con el de beneficiarias **por NIF**, uno pisaría al otro y se
+perderían 22.500 €.
+
+No pasa porque `parser_eell_BOE_2025.py` cruza **por expediente**, que sí es
+único. Conviene no «mejorarlo»: hay un test que fija ese comportamiento y que
+además comprueba que el NIF duplicado siga en el anexo, para avisar el día que
+el Ministerio lo corrija.
+
+**2. Un `no_beneficiaria` con dinero.** El xlsx base trae, para algunas
+entidades que se quedan justo en la línea de corte, el importe que habrían
+recibido. El parser lo copiaba sin mirar el estado, y el Ayuntamiento de Ejea
+de los Caballeros —79 puntos, que es **exactamente** el umbral de 2025—
+quedaba como no beneficiaria y con 63.365,28 €.
+
+En la web no se veía: `cargar_dataset` solo crea concesiones para las
+concedidas, así que la base sumaba bien. Pero `dataset_unificado.json` se
+publica en el repo, y sumado entero daba 16.848.845,14 € en vez de
+16.785.479,86. Corregido en el parser (`importe` solo si `estado ==
+"concedida"`) y en el fichero, y vigilado por
+`tests/test_coherencia_dataset.py`.
+
 ## Organización del proyecto
 
 ```text

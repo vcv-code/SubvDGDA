@@ -10,25 +10,15 @@
  *   · Nuevos vs recurrentes por año
  *   · Top beneficiarios por importe
  *
- * ENDPOINT:
- *   GET /estadisticas/epas
- *   Respuesta esperada: {
- *     importe_medio:         number,
- *     mediana:               number,
- *     beneficiarios_unicos:  number,
- *     nuevas_entidades:      number,
- *     distribucion_importes: [{ rango: string, cantidad: number }, ...],
- *     por_anio: [
- *       {
- *         anio:              number,
- *         media:             number,
- *         mediana:           number,
- *         nuevos:            number,
- *         recurrentes:       number,
- *         top_beneficiarios: [{ nombre: string, importe: number }, ...]
- *       }, ...
- *     ]
- *   }
+ * ENDPOINTS (dos, y no es un descuido):
+ *   · GET /estadisticas/epas — lo propio de EPA. La forma de la respuesta no
+ *     se copia aquí: está en backend/app/schemas.py (EstadisticasEpaOut), y
+ *     una copia en comentario se queda vieja sin que nadie se entere. Lo que
+ *     sí conviene recordar es que el top de beneficiarios se lee de
+ *     `top_acumulado` (raíz) y no de `por_anio[].top_beneficiarios`.
+ *   · GET /estadisticas/ — el general, en una segunda llamada que no bloquea.
+ *     Los recuentos por estado de cada convocatoria y las notas de corte solo
+ *     están ahí.
  */
 
 
@@ -37,8 +27,6 @@
 // ─────────────────────────────────────────────────────────────
 
 const API_URL = '';
-
-const ANIOS = [2021, 2022, 2023, 2024, 2025];
 
 const COLORES = {
     verdeOscuro:  '#1A3429',
@@ -92,8 +80,18 @@ const causasFrecuentesPendiente = document.getElementById('causas-frecuentes-pen
 const graficoCausasFrecuentes   = document.getElementById('grafico-causas-frecuentes');
 const causasFrecuentesSub       = document.getElementById('causas-frecuentes-sub');
 
-// Rojo del estado "excluida" (mismo que los badges y chips del buscador)
-const COLOR_EXCLUIDA = '#C62828';
+// Los colores de los tres estados salen de las variables `--estado-*` del
+// CSS, que es donde los definen los badges y los chips del buscador. Así un
+// color significa lo mismo en toda la web y solo hay un sitio donde cambiarlo.
+// Los literales son red de seguridad: si la variable faltara, `getPropertyValue`
+// devuelve cadena vacía y Chart.js pintaría las barras transparentes.
+const _raiz = getComputedStyle(document.documentElement);
+function colorEstado(nombre, respaldo) {
+    return _raiz.getPropertyValue(`--estado-${nombre}`).trim() || respaldo;
+}
+const COLOR_EXCLUIDA        = colorEstado('excluida',        '#C62828');  // rojo
+const COLOR_DESISTIDA       = colorEstado('desistida',       '#6B7280');  // gris
+const COLOR_NO_BENEFICIARIA = colorEstado('no-beneficiaria', '#B45309');  // ámbar
 const graficoTop            = document.getElementById('grafico-top-beneficiarios');
 
 
@@ -128,13 +126,18 @@ async function cargarEstadisticasEpas() {
         }
 
         const datos = await respuesta.json();
+        mostrarRangoAnios(datos.por_anio || []);
         poblarKpis(datos);
         poblarGraficoDistribucion(datos.distribucion_importes || []);
         poblarGraficoMediaMediana(datos.por_anio || []);
         poblarGraficoNuevosRecurrentes(datos.por_anio || []);
-        poblarGraficoTopBeneficiarios(datos.por_anio || []);
-        poblarGraficoExclusionesAnio(datos.exclusiones || {});
+        poblarGraficoTopBeneficiarios(datos.top_acumulado || []);
         poblarGraficoCausasFrecuentes(datos.exclusiones || {});
+
+        // Segunda llamada, al endpoint general: los totales por estado de cada
+        // año y las notas de corte NO están en /estadisticas/epas. Va aparte y
+        // sin bloquear: si falla, el resto de la página se queda igual.
+        cargarTotalesPorAnio();
 
     } catch (error) {
         console.error('Error al cargar estadísticas EPAs:', error);
@@ -406,21 +409,32 @@ function poblarGraficoNuevosRecurrentes(porAnio) {
 
 // ─────────────────────────────────────────────────────────────
 // FUNCIÓN: poblarGraficoTopBeneficiarios
-// Barras horizontales: top beneficiarios por importe acumulado.
+// Barras horizontales: top por importe SUMANDO TODAS las convocatorias.
 // ─────────────────────────────────────────────────────────────
 /**
- * @param {Array} porAnio - Se usa el campo top_beneficiarios del último año disponible,
- *                          o un campo top_beneficiarios a nivel raíz del objeto datos.
+ * @param {Array} topAcumulado - datos.top_acumulado del endpoint: ya viene
+ *                               ordenado y con el nº de convocatorias de cada
+ *                               entidad.
  *
- * NOTA: La estructura exacta de este campo depende del diseño final del endpoint.
- * Cuando el backend lo implemente, ajustar para leer desde el lugar correcto.
+ * POR QUÉ EL ACUMULADO Y NO EL DEL ÚLTIMO AÑO
+ * ───────────────────────────────────────────
+ * Antes pintaba `por_anio[último].top_beneficiarios` mientras el subtítulo de
+ * la tarjeta prometía «mayor importe acumulado»: dos cosas distintas, y no es
+ * un matiz: de los diez nombres del top de 2025 solo dos están en el top
+ * acumulado. Además el top de un solo año no dice nada, porque el importe EPA
+ * está topado (ningún año pasa de ~8.200 €) y salían tres entidades empatadas
+ * en 7.793 €. El acumulado sí responde a la pregunta que se hace quien mira:
+ * quién ha conseguido la ayuda una y otra vez.
+ *
+ * El eje empieza en cero a propósito. La versión anterior lo arrancaba en
+ * 7.000 con `max` 8.500, escrito a mano a la medida de los datos de 2025:
+ * además de romperse con cualquier otro año, convertía 410 € de diferencia en
+ * barras de longitud muy distinta.
  */
-function poblarGraficoTopBeneficiarios(porAnio) {
-    // Tomar el top del último año disponible con datos
-    const ultimo = [...porAnio].reverse().find(d => d.top_beneficiarios?.length > 0);
-    if (!ultimo) return;
+function poblarGraficoTopBeneficiarios(topAcumulado) {
+    const top = (topAcumulado || []).slice(0, 10);
+    if (!top.length) return;
 
-    const top = ultimo.top_beneficiarios.slice(0, 10);
     if (topPendiente) topPendiente.style.display = 'none';
     if (graficoTop)   graficoTop.style.display   = 'block';
 
@@ -430,12 +444,23 @@ function poblarGraficoTopBeneficiarios(porAnio) {
         .replace(/^ASOC\b/i,           'A.')
         .replace(/PROTECTORA\b/gi,     'P.');
 
+    // Segunda línea de la etiqueta: en cuántas convocatorias ha cobrado. Es lo
+    // que explica el importe acumulado, así que va junto al nombre y no solo
+    // en el tooltip.
+    const etiqueta = (d, i) => {
+        const nombre = `${i + 1}ª - ${abreviar(d.nombre)}`;
+        if (!d.convocatorias) return nombre;
+        return [nombre, d.convocatorias === 1
+            ? '1 convocatoria'
+            : `${d.convocatorias} convocatorias`];
+    };
+
     const instancia = new Chart(graficoTop, {
         type: 'bar',
         data: {
-            labels: top.map((d, i) => `${i + 1}ª - ${abreviar(d.nombre)}`),
+            labels: top.map(etiqueta),
             datasets: [{
-                label:           'Importe (€)',
+                label:           'Importe acumulado (€)',
                 data:            top.map(d => d.importe),
                 backgroundColor: COLORES.azul,
                 borderRadius:    4,
@@ -451,23 +476,23 @@ function poblarGraficoTopBeneficiarios(porAnio) {
                 tooltip: {
                     callbacks: {
                         title: ctx => top[ctx[0].dataIndex].nombre,
-                        label: ctx => ` ${formatearEuros(ctx.parsed.x)}`,
+                        label: ctx => {
+                            const d = top[ctx.dataIndex];
+                            const imp = ` ${formatearEuros(ctx.parsed.x)}`;
+                            if (!d.convocatorias) return imp;
+                            return [imp, ` en ${d.convocatorias} convocatoria${d.convocatorias === 1 ? '' : 's'}`];
+                        },
                     },
                 },
             },
             scales: {
                 x: {
-                    min:  7000,
-                    max:  8500,
+                    beginAtZero: true,
                     grid:  { color: COLORES.grisMedio },
                     ticks: {
-                        font:      { family: 'Inter', size: 11 },
-                        color:     COLORES.grisTexto,
-                        stepSize:  500,
-                        callback:  v => {
-                            const k = v / 1000;
-                            return (k % 1 === 0 ? k : k.toFixed(1).replace('.', ',')) + ' K';
-                        },
+                        font:     { family: 'Inter', size: 11 },
+                        color:    COLORES.grisTexto,
+                        callback: v => formatearEjeY(v),
                     },
                 },
                 y: {
@@ -476,6 +501,7 @@ function poblarGraficoTopBeneficiarios(porAnio) {
                         font:       { family: 'Inter', size: 10 },
                         color:      COLORES.grisTexto,
                         crossAlign: 'far',
+                        autoSkip:   false,
                     },
                     afterFit: (axis) => { axis.width = 290; },
                 },
@@ -483,47 +509,217 @@ function poblarGraficoTopBeneficiarios(porAnio) {
         },
     });
     configurarDescarga(instancia, 'btn-dl-top', 'top-beneficiarios-epa.png');
-    configurarModal(instancia, 'Top beneficiarios EPA', `
-<p>Las entidades con mayor importe acumulado suelen ser protectoras que han obtenido buenas puntuaciones de forma continuada en varias convocatorias. El sistema tiende a premiar la trayectoria, la capacidad de gestión y la consolidación de proyectos a largo plazo.</p>
-<p>Sin embargo, incluso entre las entidades mejor posicionadas, los importes concedidos siguen siendo relativamente reducidos si se comparan con los costes reales que asumen las protectoras: atención veterinaria, alimentación, esterilizaciones, rescates, transporte o mantenimiento de instalaciones.</p>
-<p>Además, el modelo actual genera cierta incertidumbre económica, ya que las asociaciones deben ejecutar y justificar proyectos completos antes de conocer con exactitud qué importe recibirán o incluso si finalmente obtendrán subvención.</p>
-`);
 
-    const tituloEl = graficoTop.closest('.card-grafico')?.querySelector('.card-grafico__titulo');
-    if (tituloEl) tituloEl.textContent = `Top beneficiarios ${ultimo.anio}`;
+    // Cifras del propio top, no escritas a mano: cuántas repiten y cuántas
+    // están en todas las convocatorias que hay.
+    const repiten  = top.filter(d => d.convocatorias > 1).length;
+    const maxConv  = Math.max(...top.map(d => d.convocatorias || 0));
+    const enElMax  = top.filter(d => d.convocatorias === maxConv).length;
+    configurarModal(instancia, 'Top beneficiarios EPA', `
+<p>Suma lo recibido por cada entidad en todas las convocatorias, no en una sola. Hace falta mirarlo así porque el importe de cada año está topado: ninguna protectora pasa de unos 8.200 € por convocatoria, y en el reparto de un año concreto las primeras aparecen prácticamente empatadas.</p>
+<p>Visto en acumulado se ve lo que de verdad distingue a estas entidades: ${repiten} de las ${top.length} han obtenido la ayuda en más de una convocatoria, y ${enElMax} la han obtenido en ${maxConv}. No reciben más dinero de golpe, lo reciben más veces, porque mantienen la puntuación alta convocatoria tras convocatoria.</p>
+<p>Aun así, los importes siguen siendo reducidos frente a los costes reales que asumen: atención veterinaria, alimentación, esterilizaciones, rescates, transporte o mantenimiento de instalaciones. Y el modelo obliga a ejecutar y justificar el proyecto completo antes de saber con exactitud qué importe se recibirá, o incluso si se recibirá.</p>
+`);
 }
 
 
 // ─────────────────────────────────────────────────────────────
-// FUNCIÓN: poblarGraficoExclusionesAnio
-// Barras: nº de solicitudes EPA excluidas por convocatoria.
-// Datos: exclusiones.por_anio[{ anio, total }]
+// FUNCIÓN: cargarTotalesPorAnio
 // ─────────────────────────────────────────────────────────────
-function poblarGraficoExclusionesAnio(exclusiones) {
-    const porAnio = exclusiones.por_anio || [];
-    if (!porAnio.length) return;
+/**
+ * cargarTotalesPorAnio()
+ * Una sola petición para las dos cosas de la página que necesitan los
+ * recuentos por estado de cada convocatoria EPA:
+ *   · la gráfica de las tres barras por año (poblarGraficoFueraAnio);
+ *   · el bloque «Admitidas, pero sin presupuesto» y sus notas de corte.
+ *
+ * Usa GET /estadisticas/ y no /estadisticas/epas porque los totales por estado
+ * y los umbrales solo los sirve el general. Es una segunda llamada, pero el
+ * endpoint va con Cache-Control de una hora y la portada ya lo pide, así que
+ * normalmente sale de caché.
+ *
+ * Nada va escrito a mano: si un año cambia o se añade otro, el bloque y la
+ * gráfica se actualizan solos.
+ */
+async function cargarTotalesPorAnio() {
+    const lista  = document.getElementById('sin-credito-lista');
+    const cierre = document.getElementById('sin-credito-cierre');
+
+    try {
+        const resp = await fetch(`${API_URL}/estadisticas/`);
+        if (!resp.ok) throw new Error(`Error ${resp.status}`);
+        const datos = await resp.json();
+
+        const anios = (datos.por_anio || [])
+            .filter(f => f.tipo === 'epa')
+            .sort((a, b) => a.anio - b.anio);
+        if (!anios.length) { if (lista) lista.innerHTML = ''; return; }
+
+        poblarGraficoFueraAnio(anios);
+        poblarSinCredito(anios, datos.umbrales || [], lista, cierre);
+
+    } catch (error) {
+        console.error('Error al cargar los totales por año:', error);
+        if (lista)  lista.innerHTML = '';
+        if (cierre) cierre.textContent = '';
+        // Y la gráfica dice que no hay datos, en lugar de dejar un «Cargando…»
+        // eterno que se lee como que la página sigue trabajando.
+        if (exclusionesAnioPendiente) {
+            exclusionesAnioPendiente.textContent = 'No se pudieron cargar los datos.';
+        }
+    }
+}
+
+
+// ─────────────────────────────────────────────────────────────
+// FUNCIÓN: poblarSinCredito
+// Lista «Admitidas, pero sin presupuesto», año a año.
+//
+// DIFERENCIA CON EELL, Y NO ES MENOR: el corte de EPA va POR LÍNEA DE
+// ACTUACIÓN. Animales abandonados y colonias felinas se puntúan y se
+// cortan por separado, así que el umbral llega en `por_linea` y el campo
+// `umbral` viene vacío. Dar una sola nota de corte para EPA sería
+// inventarse un dato que la resolución no da.
+//
+// Y hasta 2023 no hubo corte ninguno: toda protectora admitida cobraba.
+// Esos años se dicen con todas las letras en vez de dejarlos en blanco.
+// ─────────────────────────────────────────────────────────────
+const NOMBRE_LINEA = {
+    animales_abandonados: 'animales abandonados',
+    colonias_felinas:     'colonias felinas',
+};
+
+function poblarSinCredito(anios, umbrales, lista, cierre) {
+    if (!lista) return;
+
+    const porAnio = {};
+    umbrales
+        .filter(u => u.tipo === 'epa')
+        .forEach(u => { porAnio[u.anio] = u; });
+
+    const n = v => (v || 0).toLocaleString('es-ES');
+
+    lista.innerHTML = anios.map(f => {
+        const pct = f.total ? Math.round(100 * f.no_beneficiarias / f.total) : 0;
+        const u = porAnio[f.anio];
+
+        // Tres casos distintos y los tres se dicen, en vez de dejar un hueco:
+        // sin corte, con corte por línea, y con corte sin detalle de líneas.
+        let nota = '';
+        if (u && !u.hubo_corte) {
+            nota = ' <strong>No hubo corte:</strong> todas las admitidas recibieron ayuda.';
+        } else if (u && (u.por_linea || []).length) {
+            const partes = u.por_linea.map(l =>
+                `${NOMBRE_LINEA[l.linea] || l.linea}: <strong>${l.umbral.toLocaleString('es-ES')}</strong>`);
+            nota = ` Nota más baja que entró — ${partes.join('; ')}.`;
+        } else if (u && u.umbral != null) {
+            nota = ` Nota más baja que entró: <strong>${u.umbral.toLocaleString('es-ES')}</strong>.`;
+        }
+
+        // Los años sin corte se redactan aparte. Encadenar «ninguna se quedó
+        // sin presupuesto» con «no hubo corte» decía dos veces lo mismo.
+        if (!f.no_beneficiarias) {
+            return `<li><strong>${f.anio}:</strong> de ${n(f.total)} solicitudes, `
+                 + `las <strong>${n(f.concedidas)}</strong> que pasaron el filtro formal `
+                 + 'recibieron ayuda. <strong>No hubo corte:</strong> el presupuesto '
+                 + 'alcanzó para todas.</li>';
+        }
+
+        const cuerpo = `${n(f.concedidas)} recibieron ayuda y `
+                     + `<strong>${n(f.no_beneficiarias)} (${pct}&nbsp;%)</strong> se quedaron `
+                     + 'sin presupuesto.';
+        return `<li><strong>${f.anio}:</strong> de ${n(f.total)} solicitudes, ${cuerpo}${nota}</li>`;
+    }).join('');
+
+    if (!cierre) return;
+
+    // El cierre se construye a partir de lo que digan los datos. Si algún año
+    // dejara de haber corte, la frase cambia sola en vez de seguir afirmando
+    // que la situación empeora.
+    const sinCorte = anios.filter(f => !f.no_beneficiarias).map(f => f.anio);
+    const ultimo   = anios[anios.length - 1];
+    const pctFin   = ultimo.total ? Math.round(100 * ultimo.no_beneficiarias / ultimo.total) : 0;
+
+    if (sinCorte.length && ultimo.no_beneficiarias) {
+        const desde = sinCorte[sinCorte.length - 1] + 1;
+        cierre.innerHTML =
+            `Hasta ${sinCorte[sinCorte.length - 1]} no sobraba nadie: toda protectora `
+            + `admitida cobraba. Desde ${desde} el dinero se acaba antes de llegar a `
+            + `todas, y en ${ultimo.anio} se quedó fuera por esa razón el `
+            + `<strong>${pctFin}&nbsp;%</strong> de las solicitudes. No es que se presenten `
+            + 'peores proyectos: es que el presupuesto no ha crecido al ritmo de las '
+            + 'solicitudes, así que la nota de corte sube y quedarse fuera depende cada '
+            + 'vez menos de hacerlo mal.';
+    } else if (ultimo.no_beneficiarias) {
+        cierre.innerHTML =
+            `En ${ultimo.anio} se quedó sin presupuesto el <strong>${pctFin}&nbsp;%</strong> `
+            + 'de las solicitudes pese a cumplir los requisitos.';
+    } else {
+        cierre.textContent =
+            'En la última convocatoria todas las solicitudes admitidas recibieron ayuda.';
+    }
+}
+
+
+// ─────────────────────────────────────────────────────────────
+// FUNCIÓN: poblarGraficoFueraAnio
+// Barras agrupadas: las tres maneras de quedarse sin ayuda, por
+// convocatoria. Misma gráfica que en la página de EELL, y a propósito:
+// son las mismas tres situaciones y conviene que se lean igual.
+//
+// En EPA cuenta además una historia que la página no tenía: la barra
+// ámbar NO EXISTE hasta 2024. Las tres primeras convocatorias no
+// dejaron a nadie fuera por falta de dinero.
+//
+// Datos: filas de `por_anio` de GET /estadisticas/ filtradas a EPA.
+// ─────────────────────────────────────────────────────────────
+function poblarGraficoFueraAnio(anios) {
+    if (!anios || !anios.length || !graficoExclusionesAnio) return;
     if (exclusionesAnioPendiente) exclusionesAnioPendiente.style.display = 'none';
-    if (graficoExclusionesAnio)   graficoExclusionesAnio.style.display   = 'block';
+    graficoExclusionesAnio.style.display = 'block';
+
+    const SERIES = [
+        { clave: 'excluidas',        etiqueta: 'Excluidas (defecto formal)', color: COLOR_EXCLUIDA },
+        { clave: 'desistidas',       etiqueta: 'Desistidas',                 color: COLOR_DESISTIDA },
+        { clave: 'no_beneficiarias', etiqueta: 'Admitidas sin presupuesto',  color: COLOR_NO_BENEFICIARIA },
+    ];
+
+    const totalPorAnio = {};
+    anios.forEach(f => { totalPorAnio[f.anio] = f.total; });
 
     const instancia = new Chart(graficoExclusionesAnio, {
         type: 'bar',
         data: {
-            labels: porAnio.map(d => d.anio),
-            datasets: [{
-                label:           'Solicitudes excluidas',
-                data:            porAnio.map(d => d.total),
-                backgroundColor: COLOR_EXCLUIDA,
+            labels: anios.map(f => f.anio),
+            datasets: SERIES.map(s => ({
+                label:           s.etiqueta,
+                data:            anios.map(f => f[s.clave] || 0),
+                backgroundColor: s.color,
                 borderRadius:    4,
                 borderSkipped:   false,
-            }],
+            })),
         },
         options: {
             ...OPCIONES_BASE,
             plugins: {
                 ...OPCIONES_BASE.plugins,
+                legend: {
+                    display: true, position: 'bottom',
+                    labels: {
+                        usePointStyle: true, pointStyle: 'rect',
+                        boxWidth: 12, boxHeight: 12, padding: 14,
+                        font: { family: 'Inter', size: 11 }, color: COLORES.grisTexto,
+                    },
+                },
                 tooltip: {
                     callbacks: {
-                        label: ctx => ` ${ctx.parsed.y.toLocaleString('es-ES')} excluidas`,
+                        label: (ctx) => {
+                            const n = ctx.parsed.y;
+                            const total = totalPorAnio[ctx.label] || 0;
+                            const pct = total ? Math.round(100 * n / total) : 0;
+                            return ` ${ctx.dataset.label}: ${n.toLocaleString('es-ES')}`
+                                 + ` (${pct} % de las ${total.toLocaleString('es-ES')} presentadas)`;
+                        },
                     },
                 },
             },
@@ -540,12 +736,41 @@ function poblarGraficoExclusionesAnio(exclusiones) {
             },
         },
     });
-    configurarDescarga(instancia, 'btn-dl-exclusiones-anio', 'exclusiones-por-anio-epa.png');
-    configurarModal(instancia, 'Exclusiones EPA por año', `
-<p>Las exclusiones de protectoras han sido muy variables: 21 en 2021, 59 en 2022 (el año con más tropiezos documentales de la primera etapa), solo 13 y 14 en 2023 y 2024, y un salto hasta 110 en 2025. Ese repunte acompaña al crecimiento de la convocatoria —cada año se presentan más asociaciones— y a un control formal más minucioso: la resolución de 2025 detalla 27 causas distintas de exclusión.</p>
-<p>Un matiz de lectura: en 2021–2023 el BOE llama a estas solicitudes "desestimadas", pero todas llevan una causa formal de exclusión (documentación que falta, plazos, requisitos de registro), así que se contabilizan igual en toda la serie.</p>
-<p>Quedar excluida no significa no necesitar la ayuda: son requisitos administrativos que muchas asociaciones pequeñas, gestionadas por voluntariado, no siempre pueden cubrir sin apoyo técnico.</p>
+    configurarDescarga(instancia, 'btn-dl-exclusiones-anio', 'quien-se-queda-fuera-epa.png');
+    // Texto a mano sobre una gráfica que crece sola: añadir el año nuevo al
+    // enumerarlos y comprobar que el relato sigue coincidiendo con las barras.
+    // Última actualización: EPA 2025.
+    configurarModal(instancia, 'Quién se queda sin ayuda (EPA)', `
+<p>Hay tres maneras distintas de no recibir la subvención, y la gráfica las separa con los mismos colores que los estados del buscador: <strong>excluidas</strong> (rojo) y <strong>desistidas</strong> (gris), que quedan fuera por un defecto del expediente, y <strong>admitidas sin presupuesto</strong> (ámbar), que lo hicieron todo bien y se quedaron sin dinero porque el crédito se agotó.</p>
+<p><strong>Lo que primero llama la atención es lo que no hay: la barra ámbar no existe hasta 2024.</strong> En 2021, 2022 y 2023 toda protectora que superaba los requisitos recibió ayuda; no sobraba nadie. En 2024 aparecen 230 solicitudes admitidas sin dinero y en 2025 son 279, un tercio de las presentadas. Es, con diferencia, el cambio más importante que ha tenido esta convocatoria, y no tiene que ver con la calidad de los proyectos.</p>
+<p>Las exclusiones han sido muy variables: 21 en 2021, 58 en 2022, solo 12 y 14 en 2023 y 2024, y un salto hasta 110 en 2025. Ese repunte acompaña al crecimiento de la convocatoria —cada año se presentan más asociaciones— y a un control formal más minucioso: la resolución de 2025 detalla 27 causas distintas de exclusión frente a las 7 de 2024.</p>
+<p>La barra gris de 2023 es otra rareza que conviene mirar: <strong>137 desistimientos</strong>, muchísimos más que en cualquier otro año. Un matiz de lectura relacionado: en 2021–2023 el BOE llama «desestimadas» a parte de estas solicitudes, pero todas llevan una causa formal, así que se contabilizan igual en toda la serie.</p>
+<p>Quedar fuera no significa no necesitar la ayuda: son requisitos administrativos que muchas asociaciones pequeñas, gestionadas por voluntariado, no siempre pueden cubrir sin apoyo técnico.</p>
 `);
+}
+
+
+// ─────────────────────────────────────────────────────────────
+// FUNCIÓN: mostrarRangoAnios
+// Escribe el rango de convocatorias en el subtítulo de la cabecera.
+// ─────────────────────────────────────────────────────────────
+/**
+ * El rango estaba escrito a mano en el HTML y envejece sin avisar: en cuanto
+ * entra una convocatoria nueva, la página sigue anunciando el año anterior y
+ * nada falla. Ya ocurrió en la portada.
+ *
+ * @param {Array} porAnio - objetos con campo `anio`.
+ */
+function mostrarRangoAnios(porAnio) {
+    const destino = document.getElementById('rango-anios');
+    if (!destino) return;
+
+    const anios = [...new Set((porAnio || []).map(d => d.anio))].sort((a, b) => a - b);
+    if (!anios.length) return;
+
+    const primero = anios[0];
+    const ultimo  = anios[anios.length - 1];
+    destino.textContent = primero === ultimo ? ` (${primero})` : ` (${primero}–${ultimo})`;
 }
 
 
@@ -623,8 +848,26 @@ function poblarGraficoCausasFrecuentes(exclusiones) {
         },
     });
     configurarDescarga(instancia, 'btn-dl-causas-frecuentes', 'causas-exclusion-epa.png');
+    // El año y las cifras SE GENERAN. Estaban escritos («En 2025 casi todo el
+    // top...») mientras la gráfica elige el año sola con `causas_anio`: en
+    // cuanto entre la convocatoria siguiente, el texto explicaría un año y las
+    // barras mostrarían otro, sin que nada falle. Ya pasó en la página de EELL.
+    const anioCausas = exclusiones.causas_anio;
+    const listaTop = causas.slice(0, 4).map(c => {
+        // El motivo oficial suele venir con la forma «Concepto: estado.», y
+        // para una frase corrida vale el concepto. Pero no todos lo traen: el
+        // del artículo 13.2 de la Ley General de Subvenciones es una frase
+        // entera, así que hay que recortar o la frase se va de madre. El
+        // motivo completo sigue estando en el tooltip de la barra.
+        let concepto = (c.motivo || '').split(':')[0].replace(/\.$/, '').trim();
+        if (concepto.length > 80) {
+            concepto = concepto.slice(0, 80).replace(/[\s,;]+\S*$/, '') + '…';
+        }
+        return `${concepto.charAt(0).toLowerCase()}${concepto.slice(1)} (${c.total})`;
+    }).join('; ');
+
     configurarModal(instancia, 'Causas de exclusión más frecuentes (EPA)', `
-<p>En 2025 casi todo el top es documentación registral básica: no presentar la inscripción de la entidad (44 solicitudes), la copia de la tarjeta de identificación fiscal definitiva (43, más otras 21 por presentarla provisional), los estatutos (38) o incurrir en alguna de las prohibiciones del artículo 13.2 de la Ley General de Subvenciones (37). Una misma solicitud puede acumular varias causas, por eso la suma supera el total de excluidas.</p>
+<p>Causas que más se repiten en la convocatoria de ${anioCausas}, por orden: ${listaTop}. Una misma solicitud puede acumular varias, por eso la suma supera el total de excluidas.</p>
 <p>El patrón apunta a asociaciones pequeñas, a menudo recién constituidas o gestionadas íntegramente por voluntariado, que se quedan fuera por papeles que no dependen del proyecto en sí sino de su situación administrativa. Un acompañamiento técnico previo (o una fase de subsanación más accesible) reduciría buena parte de estas exclusiones.</p>
 <p>La gráfica muestra solo la última convocatoria porque cada año usa su propia numeración de causas y no son mezclables entre sí. Pasa el cursor por cada barra para ver el motivo oficial completo.</p>
 `);
@@ -644,12 +887,25 @@ function configurarDescarga(instanciaChart, btnId, nombreArchivo) {
     const btn = document.getElementById(btnId);
     if (!btn) return;
     btn.style.display = 'inline-flex';
-    btn.addEventListener('click', () => {
-        const url = instanciaChart.toBase64Image('image/png', 1);
-        const a   = document.createElement('a');
-        a.href     = url;
-        a.download = nombreArchivo;
-        a.click();
+    btn.addEventListener('click', async () => {
+        // Se fotografía la TARJETA, no el lienzo. `toBase64Image()` exportaba
+        // solo el gráfico: un rosco de colores sin título, sin leyenda y sin
+        // la nota que dice de qué convocatoria es. Y una imagen se reenvía
+        // justo fuera de la página que la explicaba.
+        const tarjeta = instanciaChart.canvas.closest('.card-grafico');
+        if (!tarjeta || typeof window.descargarTarjetaPng !== 'function') return;
+
+        const texto = btn.textContent;
+        btn.disabled = true;
+        btn.textContent = '…';
+        try {
+            await window.descargarTarjetaPng(tarjeta, nombreArchivo);
+        } catch (err) {
+            console.error('No se pudo generar la imagen:', err);
+        } finally {
+            btn.disabled = false;
+            btn.textContent = texto;
+        }
     });
 }
 
@@ -658,9 +914,30 @@ function formatearEuros(valor) {
     return num.toString().replace(/\B(?=(\d{3})+(?!\d))/g, '.') + ' €';
 }
 
+/**
+ * formatearEjeY(n)
+ * Abrevia una marca del eje: 200.000 → «200 K», 1.800.000 → «1,8 M».
+ *
+ * Dos arreglos sobre la versión anterior, que redondeaba con `toFixed`:
+ *
+ * 1. `toFixed(0)` dejaba el eje con DOS MARCAS IGUALES cuando el paso era de
+ *    500: 1.500 y 2.000 salían las dos como «2 K». Una escala con dos marcas
+ *    iguales no se puede leer. Ya pasó en la portada y allí se retiró la
+ *    función por eso; aquí seguía viva y a la espera de que alguna gráfica
+ *    cayera en un paso de 500.
+ * 2. `toFixed(1)` escribía «1.2 M», con punto decimal inglés, en una web
+ *    que escribe el punto como separador de millares.
+ *
+ * `toLocaleString` con `maximumFractionDigits: 1` resuelve las dos: da
+ * «1,5 K» cuando hace falta el decimal y «2 K» cuando no.
+ */
 function formatearEjeY(n) {
-    if (n >= 1_000_000) return (n / 1_000_000).toFixed(1) + ' M';
-    if (n >= 1_000)     return (n / 1_000).toFixed(0) + ' K';
+    if (n >= 1_000_000) {
+        return (n / 1_000_000).toLocaleString('es-ES', { maximumFractionDigits: 1 }) + ' M';
+    }
+    if (n >= 1_000) {
+        return (n / 1_000).toLocaleString('es-ES', { maximumFractionDigits: 1 }) + ' K';
+    }
     return n;
 }
 

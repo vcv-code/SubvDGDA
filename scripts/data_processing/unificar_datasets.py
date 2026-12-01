@@ -15,13 +15,17 @@ Esquema final de cada registro:
     "puntuacion":    float | None,
     "importe":       float,        # 0.0 si no consta
     "estado":          str,          # concedida | no_beneficiaria | excluida | desistida
-    "tramo":           int | None,  # 1, 2 o 3 solo para EELL 2025 concedidas; None en el resto
+    "tramo":           int | None,  # 1, 2 o 3 en EELL 2025 y 2026; None en el resto.
+                                    # En 2026 lo traen también las no beneficiarias,
+                                    # porque el corte de puntos fue distinto por tramo.
     "causa_exclusion": str | None,  # código(s) de causa, solo en excluidas EELL; None en el resto
     "provincia":       str | None,  # derivada del CIF para EELL; None para EPA
     "ccaa":            str | None,  # derivada del CIF para EELL; None para EPA
     "periodo_meses":   int,         # duración del periodo subvencionable
-                                    # EPA: 6 (2023/2024) o 12 (resto); EELL: siempre 12
-    "es_agrupacion":   bool,        # True solo en EELL 2025 concedidas como agrupación; False en el resto
+                                    # EPA: 6 (2023/2024) o 12 (resto).
+                                    # EELL: 6 en 2023 y 12 en el resto — NO
+                                    # siempre 12, como decía aquí antes.
+    "es_agrupacion":   bool,        # True en EELL 2025 y 2026 concedidas como agrupación; False en el resto
     "municipios_agrupacion": list | None,
                              # Solo cuando es_agrupacion=True.
                              # Lista de {cif, nombre, importe_asignado} con todos los
@@ -33,7 +37,7 @@ Notas sobre el periodo subvencionable:
   EPA  2021, 2022, 2025 → anual (12 meses)
   EPA  2023, 2024       → semestral (6 meses)
   EELL 2023             → semestral (6 meses): oct 2023 a mar 2024
-  EELL 2024, 2025       → anual (12 meses)
+  EELL 2024, 2025, 2026 → anual (12 meses)
   Tenerlo en cuenta al comparar importes entre años.
 
   Ojo además con el AÑO que financia cada convocatoria, que no es el suyo: las
@@ -500,9 +504,11 @@ def cargar_eell(archivos):
     El campo '_meta' se descarta.
     """
     registros = []
+    contador_sin_exp = {}   # {anio: contador} para IDs sintéticos únicos
 
     for ruta, anio in archivos:
         corregidos_en_archivo = 0
+        sin_exp_en_archivo = 0
         if not os.path.exists(ruta):
             print(f"  AVISO: no encontrado → {ruta}")
             continue
@@ -510,8 +516,24 @@ def cargar_eell(archivos):
         data = json.load(open(ruta, encoding="utf-8"))
 
         for item in data:
-            if not item.get("num_expediente"):
-                continue
+            expediente_raw = item.get("num_expediente")
+
+            # Antes aquí había un `continue` que descartaba sin avisar los
+            # registros sin número de expediente. Ningún año anterior tenía,
+            # así que nunca se notó; la resolución de EELL 2026 trae once
+            # solicitudes «Sin Nº de expediente» —presentadas fuera de plazo,
+            # no llegaron a tener número— y las once desaparecían. Peor aún:
+            # desaparecían juntas, porque al compartir expediente vacío la
+            # deduplicación posterior las colapsaba en una.
+            #
+            # Se les da un ID sintético, igual que en `cargar_epas` para las
+            # excluidas de EPA 2025 que el BOE no numera. Son solicitudes
+            # reales, de entidades con nombre, y su causa de exclusión es
+            # precisamente la que interesa publicar.
+            if not expediente_raw:
+                contador_sin_exp[anio] = contador_sin_exp.get(anio, 0) + 1
+                expediente_raw = f"SIN_EXP_EELL_{anio}_{contador_sin_exp[anio]:03d}"
+                sin_exp_en_archivo += 1
 
             importe = limpiar_importe(item.get("importe"))
             estado_raw = limpiar_estado(item.get("estado"))
@@ -542,7 +564,7 @@ def cargar_eell(archivos):
             registros.append({
                 "anio": anio,
                 "tipo": "eell",
-                "num_expediente": str(item["num_expediente"]).strip(),
+                "num_expediente": str(expediente_raw).strip(),
                 "entidad": entidad_eell,
                 "cif": cif_limpio,
                 "puntuacion": puntuacion,
@@ -562,7 +584,9 @@ def cargar_eell(archivos):
             })
 
         aviso_correc = f" ({corregidos_en_archivo} errata/s de origen corregida/s)" if corregidos_en_archivo else ""
-        print(f"  EELL {anio}: {len(data)} registros cargados desde {os.path.basename(ruta)}{aviso_correc}")
+        aviso_sin_exp = f" ({sin_exp_en_archivo} sin expediente → ID sintético)" if sin_exp_en_archivo else ""
+        print(f"  EELL {anio}: {len(data)} registros cargados desde "
+              f"{os.path.basename(ruta)}{aviso_correc}{aviso_sin_exp}")
 
     return registros
 
@@ -609,22 +633,26 @@ def validar_y_mostrar(final):
     agrupaciones = [r for r in final if r.get("es_agrupacion")]
     if agrupaciones:
         total_muns = sum(len(r["municipios_agrupacion"]) for r in agrupaciones if r["municipios_agrupacion"])
-        print(f"\nAgrupaciones EELL 2025:")
+        print(f"\nAgrupaciones EELL (2025 y 2026):")
         print(f"  Nº agrupaciones:       {len(agrupaciones)}")
         print(f"  Nº municipios miembro: {total_muns}")
-        for r in sorted(agrupaciones, key=lambda x: x.get("tramo", 0)):
+        # Desde 2026 hay agrupaciones de más de un año, así que el año va
+        # delante: sin él, dos filas «Tramo 1» seguidas parecen de la misma
+        # convocatoria.
+        for r in sorted(agrupaciones, key=lambda x: (x["anio"], x.get("tramo") or 0)):
             n = len(r["municipios_agrupacion"]) if r["municipios_agrupacion"] else 0
-            print(f"    Tramo {r['tramo']} | {r['entidad'][:55]:55s} | {n} municipios")
+            print(f"    {r['anio']} | Tramo {r['tramo']} | {r['entidad'][:50]:50s} | {n} municipios")
 
     print("\nComparación con Excel de referencia (JSON procesados, antes de deduplicación):")
     print("  EPAs: 2021=328, 2022=654, 2023=651, 2024=881, 2025=840")
     print("  Nota EPA 2025: 110 excluidas sin num_expediente → ID sintético SIN_EXP_2025_XXX")
-    print("  EELL: 2023=593, 2024=1137, 2025=1315")
+    print("  EELL: 2023=593, 2024=1137, 2025=1315, 2026=1142")
     print("  Totales unificados esperados (tras dedup por tipo+expediente+anio):")
     print("    EPA=3351 (SUBV2022271 Peludosos dedup intra-año: se conserva la concedida;")
     print("              SUBV2022659 y 2023B628 reatribuidas a su convocatoria y deduplicadas), EELL=3045, Total=6396")
-    print("  Periodos subvencionables: EPA 2021/2022/2025 y EELL 2024/2025 = anual (12m);")
+    print("  Periodos subvencionables: EPA 2021/2022/2025 y EELL 2024/2025/2026 = anual (12m);")
     print("                           EPA 2023/2024 y EELL 2023 = semestral (6m)")
+    print("  EELL 2026 financia gastos de 2027 (resuelvo SEXTO de su resolución definitiva).")
     print("  → Al comparar importes entre años tener en cuenta la diferencia de periodo.")
 
     print("======================================\n")
@@ -648,6 +676,7 @@ def main():
         ("data/processed/eell/2023/resolucion-def-EELL2023.json", 2023),
         ("data/processed/eell/2024/resolucion-def-EELL2024.json", 2024),
         ("data/processed/eell/2025/eell_2025_completo.json",      2025),
+        ("data/processed/eell/2026/resolucion-def-EELL2026.json",  2026),
     ]
 
     print("Cargando EPAs...")

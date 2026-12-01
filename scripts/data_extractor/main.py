@@ -5,6 +5,7 @@ from collections import Counter
 # EELL
 from scripts.data_extractor.parser_eell_PDF_base import parsear_eell_base
 from scripts.data_extractor.parser_eell_BOE_2025 import parsear_eell_2025
+from scripts.data_extractor.parser_eell_PDF_2026 import parsear_eell_2026
 
 # EPAs
 from scripts.data_extractor.parser_EPAs_BOE_base import parsear_boe_epa_base
@@ -12,6 +13,10 @@ from scripts.data_extractor.parser_EPAs_BOE_2025 import parsear_boe_epa_2025
 
 
 BASE_DIR = os.path.dirname(__file__)
+
+# Años cuyas resoluciones comparten la estructura de anexos que entiende
+# parser_eell_PDF_base. 2026 ya no está: ver parser_eell_PDF_2026.
+ANIOS_PARSER_BASE = ("2021", "2022", "2023", "2024")
 
 PDF_DIR = os.path.join(BASE_DIR, "../../data/raw/eell")
 OUTPUT_DIR = os.path.join(BASE_DIR, "../../data/processed")
@@ -32,6 +37,8 @@ def obtener_anio(nombre_archivo):
         return "2024"
     elif "2025" in nombre_archivo:
         return "2025"
+    elif "2026" in nombre_archivo:
+        return "2026"
     return "otros"
 
 
@@ -71,9 +78,24 @@ def procesar_archivo_eell(ruta):
         print(f"Procesando EELL (2025 PDF): {nombre}")
         return parsear_eell_2025(ruta)
 
-    elif ruta.lower().endswith(".pdf"):
-        print(f"Procesando EELL (base): {nombre}")
+    elif ruta.lower().endswith(".pdf") and "2026" in nombre:
+        print(f"Procesando EELL (2026 PDF): {nombre}")
+        return parsear_eell_2026(ruta)
+
+    elif ruta.lower().endswith(".pdf") and any(a in nombre for a in ANIOS_PARSER_BASE):
+        print(f"Procesando EELL (base {ANIOS_PARSER_BASE[0]}-{ANIOS_PARSER_BASE[-1]}): {nombre}")
         return parsear_eell_base(ruta)
+
+    elif ruta.lower().endswith(".pdf"):
+        # Antes caía aquí cualquier PDF y se procesaba con el parser base.
+        # En 2026 los anexos cambiaron de contenido sin cambiar de número, así
+        # que ese «por defecto» no habría dado error: habría publicado a 949
+        # entidades como desistidas cuando se quedaron sin crédito. Mejor
+        # negarse y obligar a mirar el PDF nuevo.
+        raise ValueError(
+            f"{nombre}: no hay parser para este año. NO se usa el parser base "
+            f"por defecto: comprueba qué contiene cada anexo antes de elegir, "
+            f"que en 2026 cambiaron de significado.")
 
     else:
         print(f"Formato no soportado: {nombre}")

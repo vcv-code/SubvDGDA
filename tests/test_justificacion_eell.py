@@ -12,17 +12,28 @@ alguien devolvió dinero. La respuesta dice literalmente que no hay renuncias,
 ni pérdidas del derecho al cobro, ni expedientes de reintegro: lo único que
 consta son justificaciones presentadas fuera de plazo. Son cosas distintas, y
 confundirlas sería afirmar algo falso sobre ayuntamientos a los que se nombra.
+
+DÓNDE VIVE EL BLOQUE. En `transparencia.html`, desde el 30-11-2026. Estaba en
+la página de EELL y de los mismos datos había DOS versiones, una en cada
+página, que no decían lo mismo: allí el relato y las entidades una a una, aquí
+los porcentajes y los importes. Se fusionaron, porque al llegar información
+nueva habría habido que tocar las dos y la corta es la que se olvida.
 """
 import re
 from pathlib import Path
 
-HTML = Path("frontend/estadisticas-eell.html").read_text(encoding="utf-8")
+HTML = Path("frontend/transparencia.html").read_text(encoding="utf-8")
+EELL = Path("frontend/estadisticas-eell.html").read_text(encoding="utf-8")
 CSS = Path("frontend/css/styles.css").read_text(encoding="utf-8")
 
 
 def _bloque():
-    ini = HTML.index('<!-- /fila 5 exclusiones -->')
-    return HTML[ini:HTML.index('<!-- /fila 6 justificación -->')]
+    # Se ancla en el COMIENZO del bloque y no en lo que haya antes: con un
+    # ancla anterior, cualquier bloque intercalado entraba en esta porción y
+    # hacía fallar tests que no tenían nada que ver. Pasó ya una vez, al
+    # añadir el del mínimo de 10.000 € en la página de EELL.
+    ini = HTML.index('id="justificacion"')
+    return HTML[ini:HTML.index('<!-- /justificación -->')]
 
 
 def _texto_plano():
@@ -31,7 +42,27 @@ def _texto_plano():
 
 def test_el_bloque_existe():
     assert "la justificación de las ayudas" in HTML
-    assert '<!-- /fila 6 justificación -->' in HTML
+    assert '<!-- /justificación -->' in HTML
+
+
+def test_la_pagina_de_eell_remite_al_bloque_y_no_lo_repite():
+    """La mitad del arreglo que no se ve.
+
+    De estos datos había dos versiones, una en cada página. Quien mira las
+    cifras de EELL sigue queriendo saber qué pasó después con ese dinero, así
+    que allí queda un enlace; lo que no puede volver es una segunda copia de
+    las cifras, porque entonces vuelve el problema: al actualizar habría que
+    tocar dos páginas y una se queda vieja sin que nadie lo note.
+    """
+    assert 'transparencia.html#justificacion' in EELL, (
+        "la página de EELL ya no remite al bloque"
+    )
+    assert 'id="justificacion"' in HTML, "el ancla a la que remite no existe"
+    for cifra in ("5 de 60", "21 de 55", "188.000", "625.000"):
+        assert cifra not in EELL, (
+            f"«{cifra}» ha vuelto a la página de EELL: son las cifras que "
+            f"ahora viven solo en transparencia.html"
+        )
 
 
 def test_no_se_afirma_que_nadie_devolviera_dinero():
@@ -58,30 +89,54 @@ def test_estan_los_tres_hallazgos_negativos():
 
 
 def test_el_recuento_coincide_con_las_listas():
-    """Si se añade o quita una entidad, el titular del desplegable miente."""
+    """Si se añade o quita una entidad, el rótulo del desplegable miente.
+
+    El rótulo es lo ÚNICO que se ve sin desplegar, y además el buscador del
+    navegador no entra en un `<details>` cerrado: si ahí dice una cifra que no
+    es, no hay forma de que nadie lo note.
+
+    La cifra se saca del propio rótulo en vez de compararla con un literal.
+    Así el test sigue valiendo si se reescribe la frase —pasó al fusionar los
+    dos bloques, cuando el rótulo pasó de «5 entidades fuera de plazo» a
+    «5 de 60 fuera de plazo, el 8 %»— y sigue cazando lo que importa, que es
+    que el número y la lista dejen de coincidir.
+    """
     bloque = _bloque()
     det = bloque.split('<details')
     assert len(det) == 3, "deberían ser dos desplegables, 2023 y 2024"
 
-    n23 = det[1].count("<li>")
-    n24 = det[2].count("<li>")
-    assert n23 == 5, f"2023: {n23} entidades, el texto dice 5"
-    assert n24 == 21, f"2024: {n24} entidades, el texto dice 21"
-    assert "5 entidades fuera de plazo" in det[1]
-    assert "21 entidades fuera de plazo" in det[2]
+    for trozo, anio, esperado in ((det[1], 2023, 5), (det[2], 2024, 21)):
+        entidades = trozo.count("<li>")
+        rotulo = re.search(r"<summary[^>]*>(.*?)</summary>", trozo, re.S).group(1)
+        rotulo = " ".join(re.sub(r"<[^>]+>", " ", rotulo).split())
+        dice = int(re.search(rf"{anio}\s*—\s*(\d+)", rotulo).group(1))
+        assert entidades == esperado, (
+            f"{anio}: la lista tiene {entidades} entidades, se esperaban {esperado}"
+        )
+        assert dice == entidades, (
+            f"{anio}: el rótulo dice {dice} y la lista tiene {entidades} — «{rotulo}»"
+        )
 
 
 def test_los_expedientes_estan_bien_formados_y_no_se_repiten():
     """Un número de expediente mal copiado señala a quien no es.
 
-    Ojo: 2023 y 2024 NO usan el mismo formato en el original —2023 va sin
-    barra y 2024 con ella—, así que se respeta tal cual viene.
+    Los dos años van con barra, `EXP2023/008825`, que es el formato de la
+    resolución y el de la base. Antes los de 2023 se transcribían sin barra
+    porque así venían en la respuesta de transparencia, y eso tenía un efecto
+    que no se vio: pegados en el buscador de esta misma web devolvían CERO
+    resultados. Son los mismos cinco expedientes —se comprobó que los nombres
+    coinciden uno a uno con los de la base—, así que reproducir la errata de
+    la fuente solo conseguía que el número no llevara a ninguna parte.
     """
     exps = re.findall(r'class="justif__exp">([^<]+)</span>', _bloque())
     assert len(exps) == 26, f"{len(exps)} expedientes, deberían ser 26"
     assert len(set(exps)) == len(exps), "hay expedientes repetidos"
     for e in exps:
-        assert re.fullmatch(r"EXP2023\d{6}|EXP2024/\d{6}", e), f"formato raro: {e}"
+        assert re.fullmatch(r"EXP20\d{2}/\d{6}", e), (
+            f"formato raro: {e}. Debe ser EXPaaaa/nnnnnn, como en la base: si no, "
+            "el número no se encuentra en el buscador."
+        )
 
 
 def test_granada_aparece_en_los_dos_anios():
@@ -176,4 +231,6 @@ def test_se_cuenta_que_hubo_que_reclamar_las_dos_veces():
     assert "Consejo de Transparencia y Buen Gobierno" in texto
     assert "no es un caso aislado" in texto.lower()
     assert "las dos veces la reclamación prosperó" in texto
-    assert 'href="recursos.html"' in _bloque(), "falta el enlace al cómo"
+    # A Herramientas y no a Recursos: «cómo se reclama» es un trámite y vive
+    # con las guías, no con el directorio de organizaciones.
+    assert 'href="herramientas.html"' in _bloque(), "falta el enlace al cómo"

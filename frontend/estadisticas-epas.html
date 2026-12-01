@@ -6,28 +6,19 @@
     ¿Qué hace esta página?
     ──────────────────────
     Análisis específico de las convocatorias EPA (protectoras de animales):
-    importe medio, top beneficiarios, beneficiarios únicos, mediana,
-    media vs mediana, distribución de importes y nuevos vs recurrentes.
+    importe medio, tasa de concesión, beneficiarios únicos, distribución de
+    importes, media vs mediana, nuevas y recurrentes, top acumulado y quién se
+    queda fuera.
 
-    Endpoint objetivo (pendiente de backend):
-    ─────────────────────────────────────────
-    GET /estadisticas/epas
-    Respuesta esperada: {
-        importe_medio:         number,
-        beneficiarios_unicos:  number,
-        mediana:               number,
-        por_anio: [
-            {
-                anio:             number,
-                media:            number,
-                mediana:          number,
-                nuevos:           number,
-                recurrentes:      number,
-                top_beneficiarios: [{ nombre, importe }]
-            }, ...
-        ],
-        distribucion_importes: [{ rango, cantidad }]
-    }
+    DOS ENDPOINTS, y conviene saber por qué:
+    ────────────────────────────────────────
+    · GET /estadisticas/epas — todo lo propio de EPA. La forma exacta de la
+      respuesta está en backend/app/schemas.py (EstadisticasEpaOut); no se
+      copia aquí porque la copia se queda vieja y nadie se entera.
+    · GET /estadisticas/ — el general. Hacen falta los recuentos por estado de
+      cada convocatoria y las notas de corte, y eso solo lo da este. Alimenta
+      la gráfica «quién se queda sin ayuda» y el bloque de admitidas sin
+      presupuesto.
 
     Archivo JS: js/estadisticas-epas.js
 -->
@@ -38,11 +29,11 @@
     <link rel="canonical" href="https://subvencionesdgda.org/estadisticas-epas.html">
     <title>Estadísticas EPAs — Subvenciones Bienestar Animal</title>
     <meta name="description"
-          content="Análisis de subvenciones a protectoras de animales (EPAs): importes medios, beneficiarios únicos, mediana y distribución 2021–2025.">
+          content="Análisis de subvenciones a protectoras de animales (EPAs) desde 2021: importes medios, beneficiarios únicos, mediana y distribución.">
 
     <link rel="icon" href="assets/img/logo.png" type="image/png">
     <meta property="og:title" content="Estadísticas EPAs — Subvenciones Bienestar Animal">
-    <meta property="og:description" content="Análisis de subvenciones concedidas a protectoras de animales (EPAs) 2021–2025.">
+    <meta property="og:description" content="Análisis de subvenciones concedidas a protectoras de animales (EPAs) desde 2021.">
     <meta property="og:type" content="website">
     <meta property="og:image" content="assets/img/logo.png">
 
@@ -70,7 +61,9 @@
                 <li><a href="buscador.html">Buscador</a></li>
                 <li><a href="estadisticas-epas.html" class="activo" aria-current="page" title="Entidades Protectoras de Animales">EPAs</a></li>
                 <li><a href="estadisticas-eell.html">EELL</a></li>
+                <li><a href="transparencia.html">Transparencia</a></li>
                 <li><a href="recursos.html">Recursos</a></li>
+                <li><a href="herramientas.html">Herramientas</a></li>
             
             </ul>
             <button class="navbar__hamburger" type="button" aria-label="Abrir menú de navegación" aria-expanded="false">
@@ -101,8 +94,13 @@
                     <h1 class="bloque-titulo" id="epas-titulo">
                         Estadísticas EPAs
                     </h1>
+                    <!-- El rango de años lo pone estadisticas-epas.js a partir de los
+                         datos. Escrito a mano se queda viejo en silencio en cuanto
+                         entra una convocatoria nueva, que es justo lo que pasó en la
+                         portada. Sin JS la frase se lee igual, solo sin el rango. -->
                     <p class="bloque-subtitulo">
-                        Análisis de subvenciones concedidas a protectoras de animales (2021–2025).
+                        Análisis de subvenciones concedidas a protectoras de
+                        animales<span id="rango-anios"></span>.
                         Datos de BDNS y DGDA.
                     </p>
                     <p class="bloque-actualizacion">
@@ -117,6 +115,13 @@
                      MANTENIMIENTO — HAY QUE RETIRARLO A MANO al cargar la
                      resolución definitiva. Detalle del documento, de las cifras
                      y de lo que se espera que cambie en data/raw/epas/2026/README.md.
+
+                     OJO, ESTE TEXTO CADUCA DOS VECES, no una. Anunciaba el plazo
+                     de alegaciones en presente («vence el 18 de noviembre») y
+                     siguió diciéndolo nueve días después de vencer, en
+                     producción. Ahora está en pasado y solo caduca cuando salga
+                     la definitiva. Si se vuelve a escribir un plazo abierto,
+                     anotar aquí la fecha en la que hay que volver.
 
                      El enlace va a la ficha de la convocatoria en la BDNS y no a
                      un PDF suelto, y esto NO es igual que en EELL: la propuesta
@@ -136,7 +141,7 @@
                 <div class="aviso-banner aviso-banner--verde" id="aviso-provisional-epa-2026">
                     <span class="aviso-banner__icono" aria-hidden="true">📄</span>
                     <div class="aviso-banner__texto">
-                        <strong>Convocatoria 2026: ya hay propuesta provisional</strong>
+                        <strong>Convocatoria 2026: pendiente de resolución definitiva</strong>
                         <p>
                             Las cifras de esta página llegan hasta 2025. La convocatoria de
                             2026 sigue en trámite: el 4 de noviembre de 2026 se firmó la
@@ -149,12 +154,11 @@
                             <a href="https://www.infosubvenciones.es/bdnstrans/GE/es/convocatorias/904714"
                                target="_blank" rel="noopener noreferrer">Consultar la
                                 convocatoria en la Base de Datos Nacional de Subvenciones</a>.
-                            Es provisional: las entidades tienen <strong>diez días
-                            hábiles</strong> desde el día siguiente a su publicación para
-                            alegar. Se publicó el 4 de noviembre, así que el plazo vence el
-                            <strong>miércoles 18 de noviembre de 2026</strong>. Estos datos
-                            se incorporarán al análisis cuando se publique la resolución
-                            definitiva.
+                            El plazo de diez días hábiles para presentar alegaciones
+                            terminó el <strong>18 de noviembre de 2026</strong>, así que
+                            ahora solo queda esperar la resolución definitiva. Hasta que se
+                            publique, estas cifras pueden cambiar: son una propuesta, no el
+                            reparto final. Se incorporarán al análisis en cuanto salga.
                         </p>
                     </div>
                 </div>
@@ -222,8 +226,8 @@
                         </div>
                         <!--
                             Se rellena desde estadisticas-epas.js con
-                            datos.distribucion_importes cuando el endpoint esté disponible.
-                            Datos esperados: [{ rango: "0–5.000€", cantidad: 42 }, ...]
+                            datos.distribucion_importes.
+                            Forma: [{ rango: "< 2.000 €", cantidad: 42 }, ...]
                         -->
                         <div class="chart-container" id="grafico-distribucion-container">
                             <p class="estado-carga" id="distribucion-pendiente">Cargando...</p>
@@ -302,7 +306,8 @@
                             <div>
                                 <p class="card-grafico__titulo">Top beneficiarios</p>
                                 <p class="card-grafico__subtitulo">
-                                    Entidades con mayor importe acumulado
+                                    Entidades con mayor importe sumando todas las
+                                    convocatorias
                                 </p>
                             </div>
                             
@@ -313,9 +318,11 @@
                             </button>
                         </div>
                         <!--
-                            Barras horizontales: nombre de la entidad en eje Y.
-                            Datos esperados: por_anio[último].top_beneficiarios
-                                o un campo top_beneficiarios a nivel raíz.
+                            Barras horizontales: nombre de la entidad en eje Y y,
+                            debajo, en cuántas convocatorias ha cobrado.
+                            Datos: top_acumulado (raíz), NO
+                            por_anio[].top_beneficiarios, que es el top de un año
+                            suelto. Ver el porqué en estadisticas-epas.js.
                         -->
                         <div class="chart-container" id="grafico-top-container">
                             <p class="estado-carga" id="top-pendiente">Cargando...</p>
@@ -328,35 +335,39 @@
 
 
                 <!-- ─────────────────────────────────────────────────
-                     FILA 4: EXCLUSIONES — EVOLUCIÓN Y CAUSAS
+                     FILA 4: QUIÉN SE QUEDA FUERA — EVOLUCIÓN Y CAUSAS
                      Análisis agregado; el buscador de exclusiones
                      (buscador.html) muestra solo EELL, pero los datos
                      EPA están completos en la API.
+                     La primera gráfica NO se pinta desde /estadisticas/epas:
+                     necesita los tres estados y esos solo los da el endpoint
+                     general (cargarTotalesPorAnio en el JS).
                      ───────────────────────────────────────────────── -->
                 <div class="grid-2 mb-lg">
 
-                    <!-- Exclusiones por año -->
+                    <!-- Quién se queda sin ayuda, por año -->
                     <div class="card-grafico card-grafico--exclusiones">
                         <div class="card-grafico__cabecera">
                             <div>
-                                <p class="card-grafico__titulo">Exclusiones por año</p>
+                                <p class="card-grafico__titulo">Quién se queda sin ayuda</p>
                                 <p class="card-grafico__subtitulo">
-                                    Nº de solicitudes EPA excluidas en cada convocatoria
+                                    Solicitudes EPA no concedidas en cada convocatoria, por
+                                    motivo: excluidas, desistidas y admitidas sin presupuesto
                                 </p>
                             </div>
 
                             <button class="btn-descargar-png" id="btn-dl-exclusiones-anio"
                                     style="display:none;"
-                                    aria-label="Descargar gráfico de exclusiones por año como PNG">
+                                    aria-label="Descargar gráfico de solicitudes no concedidas por año como PNG">
                                 ↓ PNG
                             </button>
                         </div>
-                        <div class="chart-container" id="grafico-exclusiones-anio-container">
+                        <div class="chart-container chart-container--alto" id="grafico-exclusiones-anio-container">
                             <p class="estado-carga" id="exclusiones-anio-pendiente">
                                 Cargando...
                             </p>
                             <canvas id="grafico-exclusiones-anio" role="img" style="display:none;"
-                                aria-label="Gráfico de solicitudes EPA excluidas por año"></canvas>
+                                aria-label="Gráfico de barras agrupadas con las solicitudes EPA no concedidas en cada convocatoria, separadas en excluidas, desistidas y admitidas sin presupuesto"></canvas>
                         </div>
                     </div>
 
@@ -381,7 +392,7 @@
                                 ↓ PNG
                             </button>
                         </div>
-                        <div class="chart-container" id="grafico-causas-frecuentes-container">
+                        <div class="chart-container chart-container--alto" id="grafico-causas-frecuentes-container">
                             <p class="estado-carga" id="causas-frecuentes-pendiente">
                                 Cargando...
                             </p>
@@ -390,7 +401,47 @@
                         </div>
                     </div>
 
-                </div><!-- /fila 4 exclusiones -->
+                </div><!-- /fila 4 quién se queda fuera -->
+
+
+                <!-- ─────────────────────────────────────────────────
+                     FILA 5: ADMITIDAS PERO SIN PRESUPUESTO
+                     Se rellena desde GET /estadisticas/ (el general, no el de
+                     epas: los totales por estado y las notas de corte solo
+                     están ahí). Nada escrito a mano.
+
+                     OJO, NO ES IGUAL QUE EL DE EELL: el corte de EPA va POR
+                     LÍNEA DE ACTUACIÓN (animales abandonados y colonias
+                     felinas tienen notas distintas), así que el umbral llega
+                     en `por_linea` y no en `umbral`. Y hasta 2023 no hubo
+                     corte ninguno: toda protectora admitida cobraba.
+                     ───────────────────────────────────────────────── -->
+                <div class="card-grafico mb-lg">
+                    <div class="card-grafico__cabecera">
+                        <div>
+                            <p class="card-grafico__titulo">
+                                Admitidas, pero sin presupuesto
+                            </p>
+                            <p class="card-grafico__subtitulo">
+                                Protectoras que cumplían todo y se quedaron sin ayuda porque
+                                el crédito se agotó
+                            </p>
+                        </div>
+                    </div>
+
+                    <p class="justif__texto">
+                        Durante las tres primeras convocatorias esto no pasaba: toda
+                        protectora que superaba los requisitos recibía ayuda. Dejó de ser
+                        así, y hoy es el motivo principal por el que una asociación se
+                        queda sin nada, por delante de cualquier defecto de papeleo.
+                    </p>
+
+                    <ul class="justif__hallazgos" id="sin-credito-lista">
+                        <li class="estado-carga">Cargando…</li>
+                    </ul>
+
+                    <p class="justif__texto" id="sin-credito-cierre"></p>
+                </div><!-- /fila 5 sin presupuesto -->
 
             </div><!-- /contenedor -->
         </section>
@@ -471,6 +522,7 @@
     <script src="js/modal-grafica.js" defer></script>
     <script src="js/navbar.js" defer></script>
     <script src="js/scroll-arriba.js" defer></script>
+    <script src="js/captura-png.js" defer></script>
     <script src="js/estadisticas-epas.js" defer></script>
 
 </body>

@@ -1,0 +1,549 @@
+<!DOCTYPE html>
+<!--
+    transparencia.html — Qué obliga la ley a publicar y qué falta
+    Proyecto: Subvenciones Bienestar Animal — BDNS / DGDA
+
+    Vive aparte de la portada desde que el bloque creció: son dos
+    incumplimientos distintos —lo que no se comunica a la BDNS y lo que la Ley
+    7/2023 exige y aún no existe— y en la portada quedaban al final, detrás de
+    todos los gráficos, que es donde menos se leen.
+
+    OJO: esta página NO explica cómo pedir información pública. Eso es ayudar a
+    alguien a hacer un trámite y vive en herramientas.html. Aquí solo se dice
+    qué datos faltan y quién debería publicarlos.
+
+    La cifra de concesiones que nunca llegaron a la BDNS la calcula
+    js/transparencia.js a partir de /estadisticas/resumen-convocatorias. No se
+    escribe a mano para que se actualice sola al entrar nuevas resoluciones.
+-->
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link rel="canonical" href="https://subvencionesdgda.org/transparencia.html">
+    <title>Transparencia — Subvenciones Bienestar Animal</title>
+    <meta name="description"
+          content="Qué datos de bienestar animal obliga la ley a publicar, cuáles siguen sin publicarse y qué responden los ayuntamientos cuando se les pregunta.">
+
+    <link rel="icon" href="assets/img/logo.png" type="image/png">
+    <meta property="og:title" content="Transparencia — Subvenciones Bienestar Animal">
+    <meta property="og:description" content="Qué datos de bienestar animal obliga la ley a publicar, cuáles siguen sin publicarse y qué responden los ayuntamientos cuando se les pregunta.">
+    <meta property="og:type" content="website">
+    <meta property="og:image" content="assets/img/logo.png">
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="css/styles.css">
+
+</head>
+
+<body>
+
+    <!-- Enlace de salto: accesibilidad por teclado (WCAG 2.4.1) -->
+    <a class="skip-nav" href="#contenido-principal">Saltar al contenido principal</a>
+
+    <!-- NAVBAR — activo en Transparencia -->
+    <header>
+        <nav class="navbar" role="navigation" aria-label="Navegación principal">
+            <a class="navbar__logo" href="index.html" aria-label="Ir al inicio">
+                <img src="assets/img/logo.png" alt="Logo Subvenciones Bienestar Animal" width="49" height="54">
+                <span class="navbar__logo-text">Subvenciones DGDA</span>
+            </a>
+            <ul class="navbar__links">
+                <li><a href="index.html">Inicio</a></li>
+                <li><a href="buscador.html">Buscador</a></li>
+                <li><a href="estadisticas-epas.html" title="Entidades Protectoras de Animales">EPAs</a></li>
+                <li><a href="estadisticas-eell.html">EELL</a></li>
+                <li><a href="transparencia.html" class="activo" aria-current="page">Transparencia</a></li>
+                <li><a href="recursos.html">Recursos</a></li>
+                <li><a href="herramientas.html">Herramientas</a></li>
+            
+            </ul>
+            <button class="navbar__hamburger" type="button" aria-label="Abrir menú de navegación" aria-expanded="false">
+                <span></span>
+                <span></span>
+                <span></span>
+            </button>
+        </nav>
+    </header>
+
+
+    <main id="contenido-principal" class="fondo-crema">
+
+        <!-- UNA sola sección con la cabecera y las dos tarjetas dentro, con la
+             misma forma que Recursos y Herramientas: <h1> de la página,
+             subtítulo de una línea, y debajo las tarjetas, cada una con su
+             rótulo en <h2>. Separar la cabecera en su propia sección sumaba
+             los dos `padding` de `.seccion` y bajaba el contenido media
+             pantalla. -->
+        <section class="seccion" aria-labelledby="transparencia-titulo">
+            <div class="contenedor">
+
+                <!-- Cabecera -->
+                <div class="seccion__cabecera">
+                    <h1 class="seccion__titulo" id="transparencia-titulo">
+                        Transparencia
+                    </h1>
+                    <p class="seccion__subtitulo">
+                        Qué datos obliga la ley a publicar, cuáles faltan y qué responden los
+                        ayuntamientos cuando se les pregunta.
+                    </p>
+                </div>
+
+                <!-- Tarjeta blanca, como la de Herramientas: son ocho párrafos
+                     de texto legal seguidos y sobre el crema de la página se
+                     leían como un muro sin bordes. -->
+                <div class="recursos-bloque recursos-bloque--transparencia" aria-labelledby="estadistica-titulo">
+                    <div class="recursos-bloque__cabecera">
+                        <h2 class="recursos-bloque__titulo" id="estadistica-titulo">
+                            Lo que la ley obliga a publicar, y lo que falta
+                        </h2>
+                    </div>
+                    <div class="estadistica-texto">
+                        <h3 class="estadistica-subtitulo">Las subvenciones de esta web</h3>
+                        <p>
+                            La <a href="https://www.boe.es/buscar/act.php?id=BOE-A-2003-20977" target="_blank" rel="noopener noreferrer">Ley 38/2003 General de Subvenciones</a>
+                            obliga a <strong>toda administración que conceda subvenciones</strong>
+                            —Estado, comunidades autónomas y entidades locales— a comunicar a la
+                            <a href="https://www.pap.hacienda.gob.es/bdnstrans/GE/es/concesiones/consulta" target="_blank" rel="noopener noreferrer">Base de Datos Nacional de Subvenciones</a>
+                            no solo las convocatorias, sino también <strong>«las resoluciones de
+                            concesión recaídas»</strong>, con beneficiarios e importes (arts. 18.2 y
+                            20.2), antes de que acabe el mes siguiente
+                            (<a href="https://www.boe.es/buscar/act.php?id=BOE-A-2019-4671" target="_blank" rel="noopener noreferrer">RD 130/2019</a>).
+                            Esto es lo que ha aportado la DGDA:
+                        </p>
+                        <ul class="estadistica-lista estadistica-lista--estado">
+                            <li class="es-si"><strong>Las convocatorias:</strong> todas.</li>
+                            <!-- El recuento se actualiza a mano al resolverse cada convocatoria.
+                                 Para comprobarlo: GET /avisos/ devuelve las que NO tienen fecha
+                                 de resolución, así que las resueltas son el total menos esas. -->
+                            <li class="es-si"><strong>El PDF de cada resolución:</strong> también, las nueve ya resueltas.</li>
+                            <!-- Esto se puede comprobar en un minuto, y conviene rehacerlo cada vez
+                                 que se resuelva una convocatoria, porque el día que la DGDA empiece
+                                 a comunicarlas esta frase deja de ser cierta:
+                                   GET https://www.infosubvenciones.es/bdnstrans/api/concesiones/
+                                       busqueda?vpd=GE&numeroConvocatoria=<num>&page=0&pageSize=1
+                                 y se lee `totalElements`. Comprobado el 26-11-2026: la de EPA 2022
+                                 (645245) devuelve 592 concesiones y TODAS las demás devuelven 0,
+                                 incluida la de EELL 2026 (897468), resuelta dos días antes.
+                                 Ojo con el nombre del parámetro: con `numConvocatoria` la API no
+                                 filtra y responde concesiones de otras convocatorias, lo que hace
+                                 parecer que sí están publicadas. -->
+                            <li class="es-no"><strong>Las concesiones como datos</strong> —quién recibió cuánto, registrado una a una, que es lo que permite consultarlo, sumarlo y descargarlo—: <strong>solo las de 2022</strong>, dadas de alta en febrero de 2023.</li>
+                            <li class="es-no"><strong>Los importes «efectivamente percibidos» y las «resoluciones de reintegros»</strong>, que el art. 20.2 también exige: <strong>nunca</strong>.</li>
+                            <li class="es-total" id="bdns-cifra" hidden><strong id="bdns-cifra-num"></strong> de convocatorias que nunca se comunicaron.</li>
+                        </ul>
+                        <p>
+                            Un PDF hay que extraerlo a mano, y ese es el trabajo que hay detrás de
+                            esta web: cada resolución está reconstruida desde el BOE. Y el único año
+                            publicado como datos trae solo las concedidas —sin puntuaciones ni causas
+                            de exclusión—, le falta una concesión de 4.684,91 € y arrastra un CIF que
+                            el BOE ya había rectificado.
+                        </p>
+                        <p>
+                            Lo de los importes percibidos importa porque el dinero y el gasto no
+                            van a la vez, y las dos líneas no funcionan igual. A las <strong>entidades
+                            locales</strong> se les paga el <strong>100 % por anticipado</strong> y sin
+                            garantía
+                            (<a href="https://www.boe.es/buscar/act.php?id=BOE-A-2023-104" target="_blank" rel="noopener noreferrer">Orden DSA/1352/2022</a>,
+                            art. 19). En <strong>protectoras</strong> el anticipo solo procede «cuando
+                            la naturaleza de los gastos subvencionables lo permita»
+                            (<a href="https://www.boe.es/buscar/act.php?id=BOE-A-2021-16021" target="_blank" rel="noopener noreferrer">Orden DSA/1045/2021</a>,
+                            art. 14), y como la resolución llega con el periodo ya cumplido, lo habitual
+                            es que <strong>la entidad adelante el dinero de su bolsillo</strong> y cobre
+                            después. En ambos casos hay que justificar el gasto, y lo que no se
+                            justifica <strong>se reintegra con intereses</strong>.
+                        </p>
+                        <p>
+                            Qué ha pasado de verdad con ese dinero —cuántas entidades han
+                            renunciado, cuántas no justificaron en plazo y cuántos reintegros
+                            hay— no lo publica nadie: hubo que pedirlo por escrito y reclamar
+                            ante el Consejo de Transparencia para conseguirlo. Está
+                            <a href="#justificacion">más abajo</a>, con las cifras y con las
+                            entidades una a una.
+                        </p>
+
+                        <h3 class="estadistica-subtitulo">Los datos que la ley exige y aún no están</h3>
+                        <p>
+                            La <a href="https://www.boe.es/buscar/act.php?id=BOE-A-2023-7936" target="_blank" rel="noopener noreferrer">Ley 7/2023</a>
+                            obliga en sus artículos 13 a 15 al ministerio competente a
+                            <strong>elaborar y publicar una Estadística de Protección Animal</strong>,
+                            y a las comunidades autónomas, Ceuta, Melilla y las demás administraciones
+                            a facilitarle la información. El INE solo coordina su incorporación al Plan
+                            Estadístico Nacional, <strong>no como responsable de recopilarla</strong>.
+                            Tres años después:
+                        </p>
+                        <ul class="estadistica-lista">
+                            <li>En el <a href="https://www.ine.es/dyngs/IOE/operacion.htm?id=1259946004933" target="_blank" rel="noopener noreferrer">Inventario del INE</a> consta como operación <strong>54113</strong>, con el Ministerio de Derechos Sociales como responsable.</li>
+                            <li>Su estado es <strong>«En proyecto»</strong>.</li>
+                            <li>No figura en el Plan Estadístico Nacional 2025-2028 ni en el programa anual de 2026.</li>
+                        </ul>
+                        <p>
+                            La explicación oficial suele ser que <strong>falta el reglamento</strong>
+                            que desarrolle la ley, y es verdad que sigue en tramitación. Pero eso no
+                            alcanza a las obligaciones que la ley ya impone por sí sola:
+                        </p>
+                        <ul class="estadistica-lista">
+                            <li><strong>Los ayuntamientos</strong> deben «<strong>en todo caso</strong>, elevar anualmente» a su comunidad autónoma un informe estadístico sobre la implantación y evolución de los protocolos en su municipio (art. 39.1.g).</li>
+                            <li><strong>Las comunidades autónomas</strong> deben generar los protocolos marco, cuyo contenido mínimo —diez apartados— enumera la propia ley (art. 40).</li>
+                            <li><strong>Todas las administraciones</strong> deben facilitar al ministerio la información de su ámbito de competencia (art. 14).</li>
+                        </ul>
+                        <p>
+                            Lo que el reglamento concretará es la <strong>periodicidad y los
+                            indicadores</strong> (art. 15), no si hay que hacerlo. Aun así se usa como
+                            motivo: en septiembre de 2026 la Comunidad de Madrid respondió a una
+                            solicitud de acceso a la información que no dispone de ningún informe,
+                            comunicación ni documento sobre colonias felinas remitido por sus
+                            municipios, precisamente porque no se ha producido el desarrollo
+                            reglamentario. Está reclamado ante el Consejo de Transparencia.
+                        </p>
+                        <p>
+                            Avanza: en junio de 2026 el Ministerio
+                            <a href="https://www.dsca.gob.es/en/comunicacion/notas-prensa/estudio-gobierno-estima-que-espana-hay-mas-15-millones-animales-compania" target="_blank" rel="noopener noreferrer">publicó un primer resultado</a>,
+                            15,17 millones de animales de compañía. Pero es un dato <strong>de
+                            hogares</strong>: de lo que pasa en la calle no dice nada, y es justo ahí
+                            donde actúan las administraciones.
+                        </p>
+                        <p>
+                            Mientras no se publique, lo que ocurre solo se sabe preguntando. Es lo que
+                            hicieron
+                            <a href="https://consejosparamascotas.com/" target="_blank" rel="noopener noreferrer">Consejos para Mascotas</a>
+                            y su grupo de voluntariado en la
+                            <a href="https://consejosparamascotas.com/consulta-bienestar-animal-2025/" target="_blank" rel="noopener noreferrer">Consulta de bienestar animal 2025-2026</a>:
+                            escribieron a <strong>7.867 de los 8.132 municipios</strong> preguntando por
+                            censos, esterilizaciones, animales recogidos y convenios con protectoras.
+                            <strong>El 70 % no aportó información útil.</strong>
+                        </p>
+                        <p>
+                            Y conviene decirlo claro: <strong>es un trabajo enorme y sigue en
+                            marcha</strong>. Casi ocho mil escritos presentados uno a uno por registro,
+                            el seguimiento de cada plazo, y ahora una segunda fase reclamando ante el
+                            órgano de garantía de cada comunidad autónoma. Todo voluntario, para reunir
+                            unos datos que la ley obliga a publicar. Más detalle <a href="#bloque-estudio">aquí abajo</a>.
+                        </p>
+                    </div><!-- /estadistica-texto -->
+                </div><!-- /recursos-bloque -->
+
+
+                <!-- JUSTIFICACIÓN DE LAS AYUDAS — qué pasó con el dinero concedido.
+
+                     Vivía en la página de EELL y se trajo aquí el 30-11-2026. Y no
+                     fue una mudanza: de estos mismos datos había DOS versiones, una
+                     en cada página, y no decían lo mismo. La de aquí tenía los
+                     porcentajes, los denominadores y los importes; la de EELL, el
+                     relato, las entidades una a una y la historia de la reclamación.
+                     Esto es la fusión de las dos, así que no hay nada que se quedara
+                     en la otra página.
+
+                     Encaja aquí por sentido, además: estos datos existen porque hubo
+                     que reclamar ante el Consejo de Transparencia, y el bloque
+                     termina mandando a Herramientas a explicar cómo se reclama.
+
+                     NO salen de la BDNS ni de la API: proceden de una respuesta de la
+                     Secretaría de Estado de Derechos Sociales. Por eso van en HTML y
+                     no por fetch. Al llegar datos nuevos se toca aquí, y la fecha de
+                     la respuesta con ellos —que ahora está en un solo sitio—. -->
+                <div class="recursos-bloque recursos-bloque--transparencia"
+                     id="justificacion" aria-labelledby="bloque-justificacion">
+                    <div class="recursos-bloque__cabecera">
+                        <h2 class="recursos-bloque__titulo" id="bloque-justificacion">
+                            Qué ha pasado después: la justificación de las ayudas
+                        </h2>
+                    </div>
+                    <p class="recursos-bloque__intro">
+                        Renuncias, pérdidas del derecho al cobro y reintegros en las
+                        convocatorias de 2023, 2024 y 2025
+                    </p>
+
+                    <p class="justif__texto">
+                        Recibir la subvención no es lo mismo que gastarla, y cada año se quedan
+                        fuera muchísimas entidades por puntuación. Preguntamos a la Administración,
+                        por el
+                        <a href="https://www.transparencia.gob.es/" target="_blank" rel="noopener noreferrer">Portal de Transparencia</a>,
+                        qué había pasado con el dinero concedido. A
+                        <strong>9 de septiembre de 2026</strong> respondió esto:
+                    </p>
+
+                    <ul class="justif__hallazgos">
+                        <li><strong>Ninguna entidad local ha renunciado</strong> a la subvención.</li>
+                        <li><strong>Ninguna ha perdido el derecho al cobro</strong>, ni total ni
+                            parcialmente.</li>
+                        <li><strong>No consta ningún expediente de reintegro</strong> iniciado ni
+                            resuelto.</li>
+                    </ul>
+
+                    <p class="justif__texto">
+                        Hasta ahí, <strong>no hay dinero devuelto ni recuperado</strong>. Pero es
+                        <strong>una foto a la fecha de esa respuesta</strong> y son datos
+                        <strong>provisionales</strong>: la revisión de las cuentas
+                        justificativas seguía abierta y de la convocatoria de 2025, aún en
+                        ejecución, solo se respondió a esas dos primeras preguntas. Lo que sí
+                        consta son entidades que <strong>no presentaron la justificación en
+                        plazo</strong> y a las que se requirió el trámite — que no es perder la
+                        ayuda, y que varias resolvieron presentándola después. Las que no lo hagan
+                        sí tienen un camino marcado: no justificar es <strong>causa de
+                        reintegro</strong> (Ley 38/2003, art. 37.1.c). No justificar en plazo
+                        todavía no es haber devuelto el dinero, pero es su antesala.
+                    </p>
+
+                    <!-- Los numeradores (5 y 21) están transcritos de la respuesta del
+                         Ministerio: no salen de ninguna resolución del BOE y no se pueden
+                         calcular. Los 26 expedientes que cita se cruzaron uno a uno con el
+                         dataset (existen todos, todos concedidos, mismo nombre), así que los
+                         denominadores 60 y 55 sí son nuestros. Son convocatorias cerradas:
+                         no cambian. -->
+                    <details class="justif__detalle">
+                        <summary class="justif__summary">
+                            Convocatoria 2023 — 5 de 60 fuera de plazo (8 %), unos 188.000 €: 2 regularizadas
+                        </summary>
+                        <div class="justif__cuerpo">
+                            <ol class="justif__lista">
+                                    <li><span class="justif__exp">EXP2023/008825</span> Icod de los Vinos</li>
+                                    <li><span class="justif__exp">EXP2023/008995</span> Granada<span class="justif__ok">justificó tras el requerimiento</span></li>
+                                    <li><span class="justif__exp">EXP2023/009029</span> Montoliu de Lleida</li>
+                                    <li><span class="justif__exp">EXP2023/009089</span> Puigverd de Lérida<span class="justif__ok">justificó tras el requerimiento</span></li>
+                                    <li><span class="justif__exp">EXP2023/009485</span> Langreo</li>
+                            </ol>
+                            <p class="card-grafico__nota card-grafico__nota--xs">
+                                Tras el requerimiento presentaron la justificación los
+                                ayuntamientos de Granada y Puigverd de Lérida. Quedaban tres sin
+                                justificar en la fecha de la respuesta.
+                            </p>
+                        </div>
+                    </details>
+
+                    <details class="justif__detalle">
+                        <summary class="justif__summary">
+                            Convocatoria 2024 — 21 de 55 fuera de plazo (38 %), casi 625.000 €: trámite requerido
+                        </summary>
+                        <div class="justif__cuerpo">
+                            <ol class="justif__lista">
+                                    <li><span class="justif__exp">EXP2024/007231</span> Mancomunidad de Servicios de la Sagra Baja</li>
+                                    <li><span class="justif__exp">EXP2024/005680</span> Quismondo</li>
+                                    <li><span class="justif__exp">EXP2024/006679</span> San Esteban del Valle</li>
+                                    <li><span class="justif__exp">EXP2024/007190</span> Alcalá la Real</li>
+                                    <li><span class="justif__exp">EXP2024/007457</span> Chella</li>
+                                    <li><span class="justif__exp">EXP2024/007461</span> Caspe</li>
+                                    <li><span class="justif__exp">EXP2024/007467</span> Valderrubio</li>
+                                    <li><span class="justif__exp">EXP2024/007566</span> Linyola</li>
+                                    <li><span class="justif__exp">EXP2024/007597</span> Güevéjar</li>
+                                    <li><span class="justif__exp">EXP2024/007734</span> Granada</li>
+                                    <li><span class="justif__exp">EXP2024/008174</span> Avinyó</li>
+                                    <li><span class="justif__exp">EXP2024/008188</span> Yuncos</li>
+                                    <li><span class="justif__exp">EXP2024/008220</span> Losar de la Vera</li>
+                                    <li><span class="justif__exp">EXP2024/008225</span> Benasque</li>
+                                    <li><span class="justif__exp">EXP2024/008309</span> Romangordo</li>
+                                    <li><span class="justif__exp">EXP2024/008338</span> Santa Cruz de Mudela</li>
+                                    <li><span class="justif__exp">EXP2024/008407</span> La Iruela</li>
+                                    <li><span class="justif__exp">EXP2024/008556</span> Santa Cruz del Retamar</li>
+                                    <li><span class="justif__exp">EXP2024/008570</span> Potries</li>
+                                    <li><span class="justif__exp">EXP2024/008576</span> Valdetorres de Jarama</li>
+                                    <li><span class="justif__exp">EXP2024/008803</span> Artesa de Lleida</li>
+                            </ol>
+                            <p class="card-grafico__nota card-grafico__nota--xs">
+                                Por orden de expediente. La respuesta no indica cuáles han
+                                regularizado después.
+                            </p>
+                        </div>
+                    </details>
+
+                    <p class="justif__texto">
+                        <strong>Granada aparece en las dos listas.</strong> Seguimos pidiendo la
+                        información actualizada y la publicaremos aquí.
+                    </p>
+
+                    <p class="justif__texto">
+                        Son datos <strong>solo de entidades locales</strong>, que es por lo que
+                        se preguntó: de las protectoras no hay equivalente, lo que no permite
+                        suponer que allí no ocurra. Y es información que <strong>debería
+                        publicarse sola</strong>, sin que nadie tenga que pedirla por escrito.
+                    </p>
+
+                    <p class="card-grafico__nota">
+                        <strong>Fuente:</strong> Secretaría de Estado de Derechos Sociales, con
+                        datos de la Dirección General de Derechos de los Animales, en respuesta a
+                        una solicitud de acceso a la información pública. La primera respuesta no
+                        traía estos datos: se limitó a remitir las convocatorias y a decir que las
+                        cuentas estaban en revisión. Llegaron <strong>tras reclamar ante el Consejo
+                        de Transparencia y Buen Gobierno</strong>, y el propio Ministerio pidió al
+                        Consejo que estimara la reclamación.
+                    </p>
+
+                    <p class="card-grafico__nota card-grafico__nota--xs">
+                        <strong>Y no es un caso aislado.</strong> Las dos veces que hemos pedido
+                        datos a esta Dirección General ha hecho falta reclamar para conseguirlos, y
+                        las dos veces la reclamación prosperó; la anterior fue por las puntuaciones
+                        desglosadas de varias entidades beneficiarias. Si pides información pública
+                        y te responden con evasivas o con un «está en revisión», no es mala suerte:
+                        <strong>merece la pena reclamar</strong>. En
+                        <a href="herramientas.html">Herramientas</a> explicamos cómo se hace y en qué se
+                        diferencia de una queja.
+                    </p>
+                </div><!-- /justificación -->
+
+                <!-- Bloque propio y no una entrada más de la lista de documentos: es la
+                     otra mitad de lo que hace esta web. Aquí se ven las subvenciones que
+                     reparte el Estado; ese estudio pregunta qué hacen después los
+                     ayuntamientos, que es donde el dinero se convierte en gestión real. -->
+                <div class="recursos-bloque recursos-bloque--estudio" aria-labelledby="bloque-estudio">
+                    <div class="recursos-bloque__cabecera">
+                        <h2 class="recursos-bloque__titulo" id="bloque-estudio">
+                            <a href="https://consejosparamascotas.com/consulta-bienestar-animal-2025/" target="_blank" rel="noopener noreferrer">
+                                <img src="assets/img/logos/consejosmascotas.webp?v=9"
+                                     alt="Consejos para Mascotas"
+                                     class="recursos-bloque__logo"
+                                     width="262" height="73" loading="lazy">
+                                <span>— Qué responden los ayuntamientos: Consulta de bienestar animal 2025-2026</span>
+                            </a>
+                        </h2>
+                    </div>
+
+                    <p class="recursos-estudio__texto">
+                        Un grupo de voluntarias y voluntarios preguntó por registro de entrada
+                        a <strong>7.867 de los 8.132 municipios españoles</strong> por sus datos
+                        de bienestar animal: censos de gatos comunitarios, esterilizaciones,
+                        planes de gestión felina, presupuestos, animales recogidos y fallecidos
+                        en 2024, convenios con protectoras y si tienen servicio de recogida y
+                        urgencias veterinarias. A casi la mitad hubo que reclamarles por
+                        transparencia para obtener respuesta.
+                    </p>
+
+                    <p class="recursos-estudio__texto">
+                        <strong>El 70 % no aportó información útil.</strong> Solo 293
+                        ayuntamientos —un 3,6 %— contestaron de forma completa (otra cosa es
+                        que lo contestado sea cierto: nadie lo verifica). Y ese dato ya es un
+                        resultado: sin datos no se puede evaluar una política pública, ni saber
+                        si el dinero llega a donde debería.
+                    </p>
+
+                    <p class="recursos-estudio__texto">
+                        De lo que sí se pudo reunir salen cifras que no estaban publicadas en
+                        ningún sitio:
+                    </p>
+
+                    <ul class="recursos-estudio__datos">
+                        <li><strong>302.147 animales recogidos</strong> de la vía pública en
+                            2024 —174.921 perros y 127.226 gatos—. Son solo los que pasaron por
+                            manos municipales: la mayoría los recogen y atienden protectoras,
+                            asociaciones y particulares, y ahí no constan.</li>
+                        <li><strong>11.110 muertos registrados.</strong> Una cifra tan corta
+                            como la anterior, y por un motivo peor: a los animales que aparecen
+                            muertos en la calle los retira a menudo el servicio de limpieza u
+                            otro personal municipal, y acaban en un contenedor o enterrados
+                            <strong>sin pasarles el lector de microchip</strong>, pese a que la
+                            normativa obliga a comprobar la identificación. Sin ese paso no hay
+                            registro ni aviso a quien lo estaba buscando, y la cifra oficial se
+                            queda en una fracción de la real.</li>
+                        <li>De los <strong>4.948 ayuntamientos que llegaron a contestar</strong>,
+                            solo el <strong>30,2 %</strong> tiene plan de gestión de colonias
+                            felinas. Sobre el total de municipios, son 1.492: un 18,4 %.</li>
+                        <li><strong>373.515 gatos censados</strong> y 186.536 esterilizados,
+                            aunque el <strong>88 % de los municipios no aporta censo
+                            alguno</strong>.</li>
+                        <li>Entre los que contestaron a esa pregunta, un <strong>9,4 %</strong>
+                            tiene contrato de recogida 24/7 (229 ayuntamientos), un
+                            <strong>7,3 %</strong> veterinario de urgencias (178)… y un
+                            <strong>0,4 %</strong>, una decena, convenio con alguna
+                            asociación.</li>
+                    </ul>
+
+                    <p class="recursos-estudio__texto">
+                        Leídas juntas, esas cifras dicen algo que ninguna dice por separado:
+                        <strong>el grueso del trabajo y del gasto no lo asumen las
+                        administraciones</strong>, pese a que la ley les atribuye la
+                        competencia. Lo sostienen protectoras, asociaciones y particulares, y
+                        casi nunca aparece en ninguna estadística.
+                    </p>
+
+                    <p class="recursos-estudio__texto">
+                        Es el complemento natural de lo que se publica aquí: en esta web se ve
+                        <strong>cuánto dinero reparte el Estado</strong>; en ese estudio, qué
+                        hacen con él los ayuntamientos y cuánto cuesta averiguarlo. Sigue
+                        abierto: los casos sin respuesta se están reclamando ante el órgano de
+                        garantía de transparencia de cada comunidad autónoma.
+                    </p>
+                </div>
+
+            </div><!-- /contenedor -->
+        </section>
+
+    </main>
+
+
+    <!-- FOOTER -->
+    <footer class="footer-principal">
+
+        <!-- Franja de apoyo: causa que el sitio señala, NO patrocinio ni
+             financiación de la web. Las dos ideas van deliberadamente
+             separadas: el dinero del grupo de Teaming es para la asociación,
+             y sugerir otro destino es causa de bloqueo en sus condiciones.
+             Ver aviso-legal.html. -->
+        <div class="footer-apoyo">
+            <!-- El logo enlaza a su web y redes. No se dice "pulsa en el logo":
+                 en móvil no se hace clic y quien usa lector de pantalla no
+                 percibe dónde está; el destino va en el aria-label. -->
+            <a class="footer-apoyo__logo"
+               href="https://linktr.ee/lagatapirata"
+               target="_blank" rel="noopener noreferrer"
+               aria-label="La Gata Pirata: su trabajo, web y redes sociales">
+                <img src="assets/img/logos/logo-laGataPirata.webp"
+                     alt="Logo de la Asociación La Gata Pirata" loading="lazy">
+            </a>
+            <p class="footer-apoyo__texto">
+                Esta web se mantiene de forma voluntaria, es gratuita y no tiene publicidad:
+                prepararla y actualizar los datos lleva su trabajo.
+                Si te resulta útil y quieres ayudar, puedes apoyar con
+                <a href="https://www.teaming.net/asociacionla-gata-pirata"
+                   target="_blank" rel="noopener noreferrer">solo <strong>1&nbsp;€ al mes</strong> a La Gata Pirata</a>,
+                una asociación sin ánimo de lucro que trabaja por el bienestar animal.
+            </p>
+        </div>
+
+        <div class="footer-principal__zona">
+            <a class="footer-principal__marca" href="index.html"
+               aria-label="Ir a la página de inicio">
+                <img src="assets/img/logo.png" alt="Logo Subvenciones Bienestar Animal" width="33" height="36" loading="lazy">
+                <span><strong>Subvenciones DGDA</strong></span>
+            </a>
+            <!-- Aclaración presente en TODAS las páginas, no solo en el inicio:
+                 quien llega desde un buscador puede aterrizar en cualquiera, y
+                 el nombre del sitio suena a organismo oficial. -->
+            <p class="footer-principal__aclaracion">
+                Web independiente y no oficial.
+                No gestiona ni tramita subvenciones.
+            </p>
+            <nav class="footer-principal__nav" aria-label="Enlaces del pie de página">
+                <a href="https://github.com/vcv-code/SubvDGDA" target="_blank" rel="noopener noreferrer">GitHub</a>
+                <span class="footer-principal__sep" aria-hidden="true">|</span>
+                <a href="aviso-legal.html">Aviso legal</a>
+                <span class="footer-principal__sep" aria-hidden="true">|</span>
+                <a href="privacidad.html">Privacidad</a>
+                <span class="footer-principal__sep" aria-hidden="true">|</span>
+                <a href="contacto.html">Contacto</a>
+                <span class="footer-principal__sep" aria-hidden="true">|</span>
+                <a href="login.html">Acceder</a>
+            </nav>
+        </div>
+        <div class="footer-principal__creditos">
+            Datos procedentes de la
+            <a href="https://www.pap.hacienda.gob.es/bdnstrans/GE/es/index"
+               target="_blank" rel="noopener noreferrer">
+                Base de Datos Nacional de Subvenciones (BDNS)
+            </a>
+            y la <a href="https://www.dsca.gob.es/es/derechos-sociales/derechos-animales/subvenciones"
+               target="_blank" rel="noopener noreferrer">
+                Dirección General de Derechos de los Animales (DGDA)
+            </a>.
+            &nbsp;·&nbsp; © 2026 Recopilación y Análisis de Subvenciones DGDA · Contenido bajo <a href="https://creativecommons.org/licenses/by-nc-nd/4.0/deed.es" target="_blank" rel="noopener noreferrer">CC BY-NC-ND 4.0</a>
+        </div>
+    </footer>
+
+
+
+    <script src="js/navbar.js" defer></script>
+    <script src="js/scroll-arriba.js" defer></script>
+    <script src="js/transparencia.js" defer></script>
+
+</body>
+</html>

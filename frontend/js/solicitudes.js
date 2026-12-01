@@ -43,6 +43,21 @@
 const API_URL   = '';
 const LIMITE    = 50;   // Resultados por página. 50 es un buen equilibrio entre velocidad y usabilidad.
 
+/**
+ * Los años con datos, ya resueltos, para poder consultarlos sin esperar.
+ * `actualizarFiltrosCondicionales()` corre dentro de un evento `change` y no
+ * puede ser asíncrona, así que lee de aquí. Mientras esté vacío —al arrancar,
+ * o si la petición falló— esa función no oculta ni borra nada.
+ */
+let _filasAnios = [];
+
+/** Los años (como texto, que es lo que valen los <option>) de un tipo. */
+function aniosDeTipo(tipo) {
+    return [...new Set(_filasAnios
+        .filter(f => f.tipo === tipo)
+        .map(f => String(f.anio)))];
+}
+
 // ─────────────────────────────────────────────────────────────
 // ESTADO GLOBAL DE LA PÁGINA
 // ─────────────────────────────────────────────────────────────
@@ -429,25 +444,37 @@ function actualizarFiltrosCondicionales() {
     const esEpa     = tipo === 'epa';
     const todosTipos = tipo === '';
 
-    // Años disponibles según tipo
-    const aniosEell = ['2023', '2024', '2025'];
-    const aniosEpa  = ['2021', '2022', '2023', '2024', '2025'];
+    // Años disponibles según tipo, SACADOS DE LOS DATOS.
+    //
+    // Aquí había dos listas escritas a mano, y hacían más daño que la del
+    // desplegable: al elegir «Entidades locales» ocultaban el año 2026 y, si
+    // ya estaba elegido, lo borraban solo. La combinación EELL + 2026 era
+    // imposible aunque los datos estuvieran cargados y la API los sirviera.
+    const aniosEell = aniosDeTipo('eell');
+    const aniosEpa  = aniosDeTipo('epa');
     const aniosPermitidos = esEell ? aniosEell : aniosEpa;
+    // Si todavía no han llegado los años (o la petición falló), no se oculta
+    // ni se borra nada: mejor un filtro de más que perderle a alguien el año
+    // que había elegido.
+    const hayDatos = aniosEell.length > 0 || aniosEpa.length > 0;
 
     // Actualizar visibilidad de cada <option> del selector de año
     Array.from(filtroAnio.options).forEach(opt => {
         if (opt.value === '') return; // "Todos" siempre visible
-        opt.hidden = esEell && !aniosEell.includes(opt.value);
+        opt.hidden = hayDatos && esEell && !aniosEell.includes(opt.value);
     });
 
     // Si el año seleccionado ya no está permitido, resetearlo
-    if (filtroAnio.value && !todosTipos && !aniosPermitidos.includes(filtroAnio.value)) {
+    if (hayDatos && filtroAnio.value && !todosTipos
+        && !aniosPermitidos.includes(filtroAnio.value)) {
         filtroAnio.value = '';
     }
 
-    // La línea de subvención se desglosa por entidad desde 2024 (EPA).
-    const aniosEpaConLinea = ['2024', '2025'];
-    const esEpaConLinea = esEpa && aniosEpaConLinea.includes(filtroAnio.value);
+    // La línea de subvención se desglosa por entidad desde 2024 (EPA). Se
+    // comprueba con «de 2024 en adelante» y no con una lista de años: una
+    // lista hay que acordarse de ampliarla cada convocatoria, y cuando se
+    // olvida el filtro desaparece sin que nadie lo note.
+    const esEpaConLinea = esEpa && Number(filtroAnio.value) >= 2024;
 
     // CCAA y Provincia: visibles solo para EELL
     grupoCcaa.style.display     = esEell ? '' : 'none';
@@ -694,9 +721,87 @@ if (btnDescargarCsv) {
 
 
 // ─────────────────────────────────────────────────────────────
+// AÑOS DISPONIBLES
+// Compartido con el buscador de exclusiones (exclusiones.js), que se carga
+// después en buscador.html y usa window.rellenarSelectAnios.
+// ─────────────────────────────────────────────────────────────
+
+let _promesaAnios = null;
+
+/**
+ * aniosConDatos()
+ * Las convocatorias que tienen solicitudes cargadas, con su año y su tipo.
+ *
+ * Se usa GET /estadisticas/ y no GET /convocatorias/ a propósito: la segunda
+ * incluye convocatorias ya publicadas pero aún sin resolver —ahora mismo, la
+ * de protectoras de 2026— y ofrecer ese año en el filtro llevaría a una
+ * búsqueda vacía sin explicar por qué. `por_anio` solo trae años con datos.
+ *
+ * La promesa se guarda para que las dos tablas de la página no pidan lo mismo
+ * dos veces. Si falla, se olvida, para que un fallo puntual de red no deje el
+ * filtro vacío durante toda la sesión.
+ */
+function aniosConDatos() {
+    if (!_promesaAnios) {
+        _promesaAnios = fetch(`${API_URL}/estadisticas/`)
+            .then(r => (r.ok ? r.json() : Promise.reject(new Error(`Error ${r.status}`))))
+            .then(d => {
+                _filasAnios = d.por_anio || [];
+                return _filasAnios;
+            })
+            .catch(err => {
+                console.error('No se pudieron leer los años disponibles:', err);
+                _promesaAnios = null;
+                return [];
+            });
+    }
+    return _promesaAnios;
+}
+
+/**
+ * rellenarSelectAnios(select, tipo)
+ * Rellena un desplegable de años con los que de verdad tienen datos.
+ *
+ * Los años estaban escritos a mano en buscador.html. Al cargar la convocatoria
+ * de entidades locales de 2026 el fallo no dio la cara: la API respondía con
+ * sus 1.142 solicitudes, pero en el desplegable no había ninguna opción que
+ * eligiera ese año, así que desde la web era como si no existieran.
+ *
+ * @param {HTMLSelectElement} select
+ * @param {string} [tipo] - 'epa' o 'eell' para limitar la lista; vacío, todos.
+ */
+async function rellenarSelectAnios(select, tipo) {
+    if (!select) return;
+    const filas = await aniosConDatos();
+    const anios = [...new Set(filas
+        .filter(f => !tipo || f.tipo === tipo)
+        .map(f => f.anio))].sort((a, b) => b - a);
+    if (!anios.length) return;   // sin datos, se deja el "Todos" del HTML
+
+    // El valor elegido se conserva: esta función corre antes de restaurar los
+    // filtros de la URL, pero también podría llamarse con algo ya elegido.
+    const elegido = select.value;
+    // Se respeta la primera opción ("Todos"), que no filtra, y se rehace el resto.
+    while (select.options.length > 1) select.remove(1);
+    anios.forEach(anio => select.add(new Option(anio, anio)));
+    if (elegido) select.value = elegido;
+}
+
+window.rellenarSelectAnios = rellenarSelectAnios;
+// También lo usa el buscador de exclusiones, para saber cuántas desistidas
+// hay en la convocatoria que se está mirando: esa tabla no las muestra y sin
+// decirlo la cifra de «no subsanaron» se lee incompleta.
+window.datosPorAnio = aniosConDatos;
+
+
+// ─────────────────────────────────────────────────────────────
 // INICIALIZACIÓN: restaurar filtros desde la URL al cargar
 // ─────────────────────────────────────────────────────────────
-document.addEventListener('DOMContentLoaded', () => {
+document.addEventListener('DOMContentLoaded', async () => {
+    // Los años van ANTES de leer la URL: si alguien llega con ?anio=2026 y la
+    // opción todavía no existe, asignarla no hace nada y el filtro se pierde
+    // sin dar ningún error.
+    await rellenarSelectAnios(filtroAnio, '');
     const pagina = cargarFiltrosDesdeUrl();
     if (pagina) buscarSolicitudes(pagina);
 });

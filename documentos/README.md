@@ -10,6 +10,7 @@ alguien edita el PDF directamente, el siguiente reimpreso se lo come.
 |---|---|---|
 | `nota-pienso-colonias.html` | Nota informativa genérica, para cualquier municipio | **Sí** → `frontend/assets/docs/nota-compra-publica-pienso-colonias.pdf` |
 | `nota-pienso-colonias.md` | La misma nota en Markdown, para reutilizar el texto | No (solo repo) |
+| `rd-986-2026-identificacion.html` | Resumen del RD 986/2026 de identificación de animales | **Sí** → `frontend/assets/docs/rd-986-2026-identificacion.pdf` |
 
 Hubo un `.docx`, hecho para editar la nota en Word. Se abandonó esa vía —Word
 rompía el formato y el PDF que salía no tenía capa de texto— y se **borró el
@@ -41,12 +42,50 @@ caracterizar a terceros.
 5. Copiar el PDF a `frontend/assets/docs/` con el nombre que espera
    `frontend/recursos.html`.
 
+> **Usar Chrome, no Edge.** Desde Edge 158 el diálogo de impresión ya no
+> ofrece la casilla «Encabezados y pies de página», así que el PDF sale con la
+> fecha y el título arriba y, lo que es peor, **con la ruta del disco de quien
+> lo imprime** —`file:///C:/Users/…`, nombre de usuario incluido— abajo, en
+> todas las páginas. Pasó con el resumen del RD 986/2026 y se detectó
+> extrayendo el texto del PDF, no mirándolo. Si solo hay Edge a mano, su
+> diálogo tiene abajo «Imprimir usando el diálogo de sistema… (Ctrl+Shift+P)»,
+> que sí trae la opción.
+>
+> **Cómo comprobar que salió limpio:** extraer el texto y buscar `file:///`,
+> un sello de fecha y hora, o una numeración tipo `1/4`. Si aparece alguno,
+> está mal impreso.
+
 > **No usar el driver «Adobe PDF».** Pierde la tabla ToUnicode y el texto se
 > extrae como `(cid:NN)`: no se puede copiar ni buscar. El PDF bueno lleva
 > `Producer: Skia/PDF`; el malo, `Acrobat Distiller` + `PScript5.dll`.
 
 Los dos HTML son **autocontenidos** (CSS en línea, sin imágenes), así que se
 pueden copiar sueltos a cualquier sitio y siguen funcionando.
+
+## El resumen del RD 986/2026
+
+Sustituye a la serie de infografías para redes, que era material de la
+asociación —con su logo y menciones a un municipio concreto— y no encajaba en
+una web independiente.
+
+**Cada dato lleva el artículo donde está**, y están comprobados uno a uno
+contra los textos consolidados del BOE el 30-11-2026, no copiados de resúmenes
+de terceros. De hacerlo así salieron tres cosas que circulan mal:
+
+- **El plazo del animal que viene de otro país no son cinco días desde que
+  llega.** Solo hay que inscribirlo si permanece en España más de seis meses, y
+  los cinco días hábiles cuentan desde que vence el sexto mes (art. 4.4).
+- **El real decreto no entra entero el 2 de enero de 2027:** el artículo 5.3,
+  sobre la estructura del código del chip, no entra hasta el 1 de enero de 2028
+  (disposición final tercera).
+- **El chip no se pone solo «antes de los tres meses»:** también, en cualquier
+  caso, antes de la primera transmisión. Y ese plazo es para gatos **no**
+  comunitarios: a los de colonia se les pone al capturarlos (arts. 5.4 y 5.5).
+
+Lo que NO se ha podido comprobar en una fuente oficial se ha dejado fuera a
+propósito: las normas autonómicas y los plazos del reglamento europeo. El
+apartado 9 del documento dice que están fuera y remite a consultarlas, en vez
+de dar fechas sin respaldo.
 
 ## De dónde sale cada cifra
 

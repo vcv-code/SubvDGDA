@@ -1,5 +1,10 @@
 """
-El bloque de la portada sobre lo que la BDNS no publica.
+El bloque sobre lo que la BDNS no publica, en transparencia.html.
+
+Vivía al final de la portada y se mudó con el resto del bloque de
+transparencia; de ahí el cambio de nombre de este fichero. La cifra la calcula
+ahora `js/transparencia.js`, que pide por su cuenta el mismo
+`/estadisticas/resumen-convocatorias` que la tabla de resumen de la portada.
 
 Por qué existe este test
 ------------------------
@@ -23,8 +28,8 @@ sino que la maquinaria que lo calcula sigue enchufada.
 from pathlib import Path
 
 RAIZ = Path(__file__).parent.parent
-INDEX = RAIZ / "frontend" / "index.html"
-HOME_JS = RAIZ / "frontend" / "js" / "home.js"
+INDEX = RAIZ / "frontend" / "transparencia.html"
+HOME_JS = RAIZ / "frontend" / "js" / "transparencia.js"
 ESTADISTICAS = RAIZ / "backend" / "app" / "routers" / "estadisticas.py"
 
 
@@ -32,7 +37,7 @@ def test_el_html_tiene_los_id_que_busca_el_javascript():
     html = INDEX.read_text(encoding="utf-8")
     for identificador in ("bdns-cifra", "bdns-cifra-num"):
         assert f'id="{identificador}"' in html, (
-            f"Falta id=\"{identificador}\" en index.html. El bloque nace oculto: "
+            f"Falta id=\"{identificador}\" en transparencia.html. El bloque nace oculto: "
             "sin ese id, pintarCifraBdns() no lo encuentra y la cifra no aparece "
             "nunca, sin dar ningún error visible."
         )
@@ -53,7 +58,7 @@ def test_el_javascript_suma_los_campos_que_la_api_devuelve():
     js = HOME_JS.read_text(encoding="utf-8")
     api = ESTADISTICAS.read_text(encoding="utf-8")
     for campo in ("concedidas", "importe_total"):
-        assert campo in js, f"home.js ya no usa `{campo}` para calcular la cifra."
+        assert campo in js, f"transparencia.js ya no usa `{campo}` para calcular la cifra."
         assert campo in api, (
             f"El endpoint resumen-convocatorias ya no expone `{campo}`; "
             "pintarCifraBdns() sumaría undefined y la cifra saldría a cero."

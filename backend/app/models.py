@@ -69,6 +69,10 @@ class CausaExclusion(Base):
     codigo      = Column(String(10), nullable=False)
     motivo      = Column(String(500), nullable=False)
     articulo    = Column(String(20), nullable=True)
+    # El requisito que falla, común a las cuatro convocatorias EELL. Los códigos
+    # NO son comparables entre años (2024 numera con letras), así que es lo
+    # único que permite sumar las cuatro en una misma gráfica. NULL en EPA.
+    familia     = Column(String(80), nullable=True)
 
 
 class Concesion(Base):

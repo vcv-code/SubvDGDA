@@ -86,7 +86,9 @@ frontend/
 ├── recuperar-password.html
 ├── reset-password.html
 ├── verificar-email.html
-├── recursos.html                       ← Recursos y organizaciones
+├── recursos.html                       ← Directorio de organizaciones
+├── transparencia.html                  ← Qué datos faltan por publicar
+├── herramientas.html                   ← Guías, documentos y trámites
 ├── aviso-legal.html
 ├── privacidad.html
 ├── 404.html

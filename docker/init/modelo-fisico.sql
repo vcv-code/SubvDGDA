@@ -102,8 +102,10 @@ CREATE TABLE IF NOT EXISTS causas_exclusion (
     codigo      VARCHAR(10)      NOT NULL                  COMMENT 'Código tal como aparece en la resolución (1, 6.a, 3.1, B...)',
     motivo      VARCHAR(500)     NOT NULL                  COMMENT 'Texto del motivo de exclusión',
     articulo    VARCHAR(20)      NULL                      COMMENT 'Artículo de la convocatoria, si la leyenda lo indica',
+    familia     VARCHAR(80)      NULL                      COMMENT 'Requisito que falla, común a las cuatro convocatorias EELL. Los códigos NO son comparables entre años (2024 usa letras), así que sin esto una gráfica de causas solo puede mostrar un año. NULL en EPA, que aún no las tiene',
     PRIMARY KEY (id_causa),
-    UNIQUE KEY uq_causa (tipo_convoc, anio, codigo)
+    UNIQUE KEY uq_causa (tipo_convoc, anio, codigo),
+    INDEX idx_causa_familia (tipo_convoc, familia)
 );
 
 -- ------------------------------------------------------------

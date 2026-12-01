@@ -35,8 +35,8 @@ Los documentos oficiales publicados por la DGDA contienen:
 - importes concedidos
 - puntuaciones
 - entidades beneficiarias
-- causas de exclusión (EELL 2023–2025 y EPA 2021–2025; leyenda propia por convocatoria)
-- tramos (solo en EELL 2025)
+- causas de exclusión (EELL 2023–2026 y EPA 2021–2025; leyenda propia por convocatoria)
+- tramos de población del municipio (EELL, de 2025 en adelante)
 
 ---
 
@@ -150,7 +150,7 @@ Campos principales:
 - id_solic (FK → solicitudes) — UNIQUE (relación 1:1 con solicitudes)
 - importe — DECIMAL(12,2)
 - linea — ENUM: `animales_abandonados`, `colonias_felinas`. NULL para años anteriores a 2025 y para todas las EELL (ver decisión 6.4)
-- tramo — TINYINT. Campo específico de EELL 2025 que indica el tramo de subvención asignado. NULL para convocatorias que no aplican.
+- tramo — TINYINT. Tramo de población del municipio (1: hasta 10.000 hab.; 2: de 10.001 a 50.000; 3: más de 50.000), tal como lo asigna la resolución. Lo traen las EELL de 2025 en adelante. NULL para convocatorias que no aplican.
 
 ---
 
@@ -340,7 +340,21 @@ Los cambios respecto al diseño inicial son:
 
 ### 6.5 Campo tramo en concesiones
 
-Las concesiones EELL 2025 incluyen un campo `tramo` que indica la banda de subvención asignada. Es específico de esa convocatoria y no aplica a las demás. Se incorpora directamente en `concesiones` como `TINYINT NULL`, en lugar de crear una subtabla o subtipo que complicase el modelo.
+Las concesiones EELL de 2025 en adelante incluyen un campo `tramo` con la banda de población del municipio (1: hasta 10.000 habitantes; 2: de 10.001 a 50.000; 3: más de 50.000). Las convocatorias de 2023 y 2024 no repartían por tramos y lo dejan a NULL. Se incorpora directamente en `concesiones` como `TINYINT NULL`, en lugar de crear una subtabla o subtipo que complicase el modelo.
+
+**El NULL significa «esa convocatoria no publicaba el dato», no «sin tramo».** Cualquier agregación por tramo tiene que excluir esas filas y decir de qué años habla, porque son 115 de las 191 concesiones. La gráfica «¿A qué tamaño de municipio va?» de la página de EELL lo hace así: el endpoint devuelve `tramos_anios` junto a `por_tramo` precisamente para que el subtítulo pueda decirlo.
+
+### 6.5 bis Familias de causas de exclusión
+
+`causas_exclusion` lleva, además del `motivo`, una columna **`familia`**: el requisito que falla, por encima del código con que lo numere cada resolución.
+
+**Por qué.** Los códigos no son comparables entre convocatorias. EELL 2023 numera del 1 al 18, **2024 usa letras (A–M)**, 2025 llega a 41 códigos y 2026 se queda en 6; y el «5» de 2023 no es el «5» de 2025. Sin un eje común, cualquier gráfica de causas solo puede mostrar un año, que es como estaba antes: una convocatoria suelta, con el número de código pelado en el eje.
+
+**Cómo se mantiene.** La familia se declara en `data/final/causas_exclusion.json`, como identificador corto por código (`"familia": "programa_colonias"`), y su nombre legible vive una sola vez en `_meta.familias`. El cargador traduce el identificador al nombre al insertar, y **se detiene** si encuentra uno que no esté declarado: una errata silenciosa dejaría esos códigos fuera de la gráfica sin que nada lo indicara.
+
+**EPA todavía no las tiene** y el bloque es opcional a propósito: el endpoint devuelve la lista vacía y su página sigue mostrando los códigos del último año.
+
+**Al recuento se cuentan solicitudes, no marcas.** Una solicitud puede llevar varios códigos de la misma familia —las declaraciones responsables se incumplen a pares o a tríos— y contarlos por separado hincha esa barra frente a las demás: en los datos reales son 226 marcas para 105 solicitudes.
 
 ---
 

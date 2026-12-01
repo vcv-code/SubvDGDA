@@ -4,19 +4,19 @@ El proyecto tiene dos niveles de pruebas:
 
 | Nivel | Cantidad | Herramienta |
 |-------|----------|-------------|
-| Tests automáticos | 537 funciones / 706 ejecuciones | pytest (sin Docker) |
+| Tests automáticos | 737 funciones / 941 ejecuciones | pytest (sin Docker) |
 | Pruebas manuales | 52 | Navegador + DevTools con Docker levantado |
-| **Total** | **537 funciones / 706 ejecuciones**, más 52 pruebas manuales | |
+| **Total** | **737 funciones / 941 ejecuciones**, más 52 pruebas manuales | |
 
 Las pruebas manuales se distribuyen en seis bloques: 6 de HTTPS/infraestructura, 13 de flujos del frontend, 10 de endpoints de la API vía `/docs`, 2 de caché y rate limiting, 14 de las funcionalidades nuevas de rama 10 (agrupaciones, tramos, URL persistence y bloque convocatorias en Home) y 6 de recuperación de contraseña (rama 11b).
 
-Nota sobre ejecución: **las 706 pasan sin Docker**. `test_https_config.py` y `test_rate_limiting.py` llegaron a necesitarlo, pero se reescribieron para comprobar los ficheros de configuración directamente, que es más rápido y no depende de tener el entorno levantado.
+Nota sobre ejecución: **las 941 pasan sin Docker**. `test_https_config.py` y `test_rate_limiting.py` llegaron a necesitarlo, pero se reescribieron para comprobar los ficheros de configuración directamente, que es más rápido y no depende de tener el entorno levantado.
 
 ---
 
 ## Sobre el conteo de tests
 
-A partir del archivo `test_scheduler.py` (verificación del calendario del cron) el proyecto incluye tests parametrizados. Pytest cuenta cada caso parametrizado como una ejecución independiente, por lo que el número de **ejecuciones** (706) es mayor que el número de **funciones de test** escritas (537). Ejemplo:
+A partir del archivo `test_scheduler.py` (verificación del calendario del cron) el proyecto incluye tests parametrizados. Pytest cuenta cada caso parametrizado como una ejecución independiente, por lo que el número de **ejecuciones** (941) es mayor que el número de **funciones de test** escritas (737). Ejemplo:
 
 ```python
 @pytest.mark.parametrize("day", [1, 5, 9, 13, 17, 21, 25, 29])
@@ -61,7 +61,7 @@ Los tests actuales prueban **lógica de la aplicación** (filtros, respuestas HT
 
 ## Tests automáticos (pytest)
 
-El proyecto incluye **537 funciones de test automáticas** (706 ejecuciones con pytest) distribuidas en 46 archivos que cubren la API REST, el sistema de autenticación, el panel de administración, la verificación de email, los refresh tokens, el formulario de contacto, el modo mantenimiento, el estado del plazo de las convocatorias, el pipeline de datos, los parsers, el sistema de logging, la configuración HTTPS, el endpoint de avisos, las cabeceras de caché, la configuración de rate limiting, el scheduler del cron, el helper de reintentos a la API BDNS, **el correo saliente** (STARTTLS, credenciales y enlaces de los correos) y **el despliegue con secretos propios** (credenciales fuera de los ficheros versionados y puertos de administración atados a la interfaz local).
+El proyecto incluye **737 funciones de test automáticas** (941 ejecuciones con pytest) distribuidas en 63 archivos que cubren la API REST, el sistema de autenticación, el panel de administración, la verificación de email, los refresh tokens, el formulario de contacto, el modo mantenimiento, el estado del plazo de las convocatorias, el pipeline de datos, los parsers, el sistema de logging, la configuración HTTPS, el endpoint de avisos, las cabeceras de caché, la configuración de rate limiting, el scheduler del cron, el helper de reintentos a la API BDNS, **el correo saliente** (STARTTLS, credenciales y enlaces de los correos) y **el despliegue con secretos propios** (credenciales fuera de los ficheros versionados y puertos de administración atados a la interfaz local).
 
 ### Cómo funcionan
 
@@ -89,61 +89,80 @@ un test), este resumen se **deriva de la propia suite** y se regenera en segundo
 
 ```bash
 pytest tests/ --collect-only -q            # lista todos los tests recogidos
-pytest tests/ --collect-only -q | grep -c "::"   # total de ejecuciones (706)
+pytest tests/ --collect-only -q | grep -c "::"   # total de ejecuciones (941)
 ```
 
 Recuento por archivo (**funciones** escritas / **ejecuciones** de pytest; solo
-difieren en `test_scheduler.py`, que usa `@pytest.mark.parametrize`):
+difieren en los que usan `@pytest.mark.parametrize`: `test_accesibilidad_modales.py`, `test_aviso_provisional_2026.py`, `test_conclusiones_exclusiones_eell.py`, `test_deteccion_convocatorias.py`, `test_scheduler.py`, `test_sin_credito_epa.py`):
 
 | Archivo | Func. | Ejec. | Qué cubre |
 |---|---:|---:|---|
-| `test_smoke.py` | 3 | 3 | Humo: `GET /` responde y la app arranca |
-| `test_convocatorias.py` | 4 | 4 | `GET /convocatorias/` (lista, BD vacía, `Cache-Control`) |
-| `test_solicitudes.py` | 22 | 22 | Buscador: filtros, paginación, búsqueda, export CSV y **causas de exclusión** (filtro por token, catálogo `/solicitudes/causas`) |
-| `test_estadisticas.py` | 37 | 37 | `/estadisticas/`, `/epas`, `/eell`: cálculos, umbrales, tramos, recurrencia, **exclusiones** y **resumen por convocatoria** (público + privado protegido) |
-| `test_agrupaciones.py` | 7 | 7 | `GET /agrupaciones/{id}`: miembros de agrupaciones EELL |
-| `test_avisos.py` | 11 | 11 | `/avisos/`: convocatorias del año en curso sin resolución |
-| `test_cache_headers.py` | 4 | 4 | Cabeceras `Cache-Control` en los endpoints públicos |
-| `test_auth.py` | 10 | 10 | Login, JWT y validación de contraseña (el alta vive en `test_admin.py`) |
-| `test_refresh_token.py` | 7 | 7 | Rotación y revocación del refresh token |
-| `test_verificacion_email.py` | 7 | 7 | Verificación de email por token |
-| `test_recuperar_password.py` | 9 | 9 | Flujo de recuperación/reset de contraseña |
-| `test_privado.py` | 6 | 6 | Zona privada: perfil, cambiar nombre/contraseña, `resumen-tabla` protegido |
+| `test_accesibilidad_modales.py` | 3 | 7 | Que el foco salga de un modal **antes** de marcarlo `aria-hidden`: si un descendiente lo conserva, el navegador rechaza el atributo y el modal sigue anunciándose |
+| `test_aclaracion_no_oficial.py` | 4 | 4 | Que todas las páginas con pie aclaren que el sitio no es oficial |
 | `test_admin.py` | 46 | 46 | Panel admin: **alta de usuarios**, listado paginado, cambio de rol/activo, logs de la app y del cron |
+| `test_agrupaciones.py` | 7 | 7 | `GET /agrupaciones/{id}`: miembros de agrupaciones EELL |
+| `test_auth.py` | 10 | 10 | Login, JWT y validación de contraseña (el alta vive en `test_admin.py`) |
+| `test_aviso_provisional_2026.py` | 8 | 13 | Los avisos de las propuestas provisionales de 2026, EELL y EPA: que enlacen el documento oficial de cada una, que el plazo se dé como la fuente permita —cerrado en EPA, aproximado en EELL—, que la portada y las anclas cuadren, y que **el propio test avise cuando haya que retirarlos** |
+| `test_aviso_visitas.py` | 11 | 11 | Correo mensual de visitas: que no saque IPs del servidor, que un fallo de SMTP no tumbe el cron y que no afirme cuántos informes están sin descargar, cosa que el servidor no puede saber |
+| `test_avisos.py` | 11 | 11 | `/avisos/`: convocatorias del año en curso sin resolución |
+| `test_backup_db.py` | 11 | 11 | Copias de seguridad: credenciales del `.env`, descarte de volcados incompletos y rotación |
+| `test_bloque_bdns_transparencia.py` | 6 | 6 | Que el bloque de la BDNS en la portada no falle en silencio: nace `hidden` y la cifra la calcula el JS, así que un id o un campo renombrado lo dejarían invisible sin dar error |
+| `test_cache_headers.py` | 4 | 4 | Cabeceras `Cache-Control` en los endpoints públicos |
+| `test_js_sin_funciones_fantasma.py` | 1 | 22 | **Que no se llame a funciones de JavaScript que no existen**: un test parametrizado por cada fichero de `frontend/js/` |
+| `test_paginas_transparencia_herramientas.py` | 11 | 15 | **El reparto en tres páginas**: que el menú sea el mismo y en el mismo orden en las 21 páginas, que cada bloque viva en una sola, que la portada termine en el umbral, que ningún enlace mande a Recursos a por algo que se mudó y que cada página tenga un único `<h1>` |
+| `test_descarga_png_ficha.py` | 16 | 16 | **La ficha descargable en PNG**: que los botones no salgan dentro de la imagen, que no se recorten las tablas con scroll, que el botón no aparezca antes de haber datos y que la imagen lleve fuente y fecha |
+| `test_causa_visible_en_buscador.py` | 17 | 17 | Que la causa de exclusión se vea en la ficha rápida y en la ficha completa, con el escapado en un solo sitio, y que las columnas de importe y motivo solo salgan si tienen algo que contar |
+| `test_check_bdns.py` | 5 | 5 | Comprobación BDNS del cron y reintentos con backoff |
+| `test_conclusiones_exclusiones_eell.py` | 11 | 15 | Que los textos de los modales de exclusiones de EELL cuadren con el dataset: años, cifras y el rango que pinta la gráfica |
+| `test_conexion_bd.py` | 3 | 3 | Salud del pool de conexiones: que el motor no pueda volver a crearse sin `pool_pre_ping`, y que `pool_recycle` quede por debajo del `wait_timeout` de MariaDB. Es la causa raíz de la caída del 7-8 de septiembre de 2026 |
 | `test_contacto.py` | 9 | 9 | Formulario de contacto: honeypot, rate limiting, validación, error SMTP |
+| `test_convocatorias.py` | 4 | 4 | `GET /convocatorias/` (lista, BD vacía, `Cache-Control`) |
+| `test_css_indice.py` | 4 | 4 | Que el índice de secciones de `styles.css` refleje el cuerpo del archivo |
+| `test_datos_sin_escribir_a_mano.py` | 22 | 22 | **Cifras que no deben estar en el HTML**: el rango de años de las cabeceras, la nota de recurrencia de EELL, el año del modal de causas de EPA, el top acumulado frente al de un año suelto, la referencia por habitante de la portada, el desglose de entidades únicas por tipo y que el desplegable de CCAA cubra toda España |
 | `test_despliegue_secretos.py` | 10 | 10 | Despliegue con secretos propios: credenciales fuera de los ficheros versionados y puertos de administración solo en local |
-| `test_smtp_config.py` | 22 | 22 | Correo saliente: STARTTLS, credenciales, `SITE_URL` de los enlaces y valores por defecto de Mailpit |
+| `test_deteccion_convocatorias.py` | 5 | 20 | Qué convocatorias de la BDNS son las de este proyecto: premios, certámenes y otras líneas quedan fuera, y las dos copias del detector (pipeline y cron) clasifican igual |
+| `test_estadisticas.py` | 37 | 37 | `/estadisticas/`, `/epas`, `/eell`: cálculos, umbrales, tramos, recurrencia, **exclusiones** y **resumen por convocatoria** (público + privado protegido) |
+| `test_estudio_ayuntamientos.py` | 12 | 12 | Bloque del estudio municipal y cierre de la portada: cada porcentaje con su base, y las anclas fuera del alcance de la barra fija |
+| `test_evolucion_visitas.py` | 18 | 18 | Histórico y evolución: que no guarde IPs ni cadenas de ataque, que siga versionándose, que los meses incompletos se marquen y que la gráfica vaya en SVG para que se imprima |
+| `test_familias_causas.py` | 10 | 10 | **Familias de causas**: cobertura del catálogo, agregación por solicitudes (no por marcas) y cruce de años con numeraciones distintas |
+| `test_favicon.py` | 4 | 4 | Que exista un `favicon.ico` de verdad en la raíz —con cabecera ICO y los tamaños de 16 y 32 px—, y que Nginx le siga poniendo caché larga |
+| `test_filtros_anio_dinamicos.py` | 10 | 10 | Que no haya listas de años escritas a mano ni en el HTML ni en el JS del buscador |
+| `test_health_check.py` | 15 | 15 | Aviso de caída: que salga **un solo correo** por incidente, que avise al recuperarse, que detecte una base de datos caída aunque el proceso viva, y que ni un fallo de correo ni uno de escritura tumben la comprobación |
+| `test_https_config.py` | 9 | 9 | TLS/HTTPS y redirección (comprueba los ficheros, sin Docker) |
+| `test_informe_visitas.py` | 22 | 22 | Informes de visitas: formato de log a la par con Nginx, robots y centros de datos descontados sin tocar operadoras de consumo, y que los informes no acaben publicados |
+| `test_justificacion_eell.py` | 15 | 15 | Bloque de justificación de las ayudas (respuesta de transparencia), que vive en `transparencia.html`: que no se afirme que alguien devolvió dinero, que el rótulo de cada desplegable cuadre con su lista, y que la página de EELL remita al bloque **sin volver a repetir las cifras** |
+| `test_logging.py` | 10 | 10 | Logging de la aplicación y **formato de los registros de Nginx** (procedencia y dispositivo, declarados en la política de privacidad) |
 | `test_mantenimiento.py` | 4 | 4 | Modo mantenimiento (503 controlado) |
-| `test_unificar_datasets.py` | 51 | 51 | Pipeline: unificación, deduplicación cross-year, provincia/CCAA desde CIF, estados |
+| `test_mapa_ccaa.py` | 7 | 7 | Que el tooltip de Leaflet no se enlace en táctil: enlazarlo y deshacerlo dejaba escuchadores huérfanos que reventaban al tocar el mapa |
+| `test_navbar_paginas.py` | 3 | 3 | Que toda página con botón de menú cargue `navbar.js`: seis lo mostraban sin cargarlo y no hacía nada |
+| `test_nginx_canonico.py` | 6 | 6 | Una sola dirección: `www` y `/index.html` redirigen, y la portada NO (un 301 ahí sería un bucle) |
+| `test_nginx_tls.py` | 12 | 12 | Configuración TLS de Nginx: ruta del reto ACME antes de la redirección y rutas del certificado fuera del fichero versionado |
+| `test_parser_eell_2026.py` | 12 | 12 | Parser de la resolución definitiva EELL 2026 (agrupaciones, causas en prosa, estados) |
 | `test_parser_epa2025.py` | 22 | 22 | Parser EPA 2025 (extracción heurística) y captura de causas |
 | `test_parser_epa_admitidas_2024.py` | 10 | 10 | Parser de la línea EPA 2024 (anclaje por CIF, nombres con "COLONIAS") |
-| `test_check_bdns.py` | 5 | 5 | Comprobación BDNS del cron y reintentos con backoff |
-| `test_scheduler.py` | 24 | 169 | Calendario del cron (parametrizado por días del mes y por meses) |
-| `test_health_check.py` | 15 | 15 | Aviso de caída: que salga **un solo correo** por incidente, que avise al recuperarse, que detecte una base de datos caída aunque el proceso viva, y que ni un fallo de correo ni uno de escritura tumben la comprobación |
-| `test_conexion_bd.py` | 3 | 3 | Salud del pool de conexiones: que el motor no pueda volver a crearse sin `pool_pre_ping`, y que `pool_recycle` quede por debajo del `wait_timeout` de MariaDB. Es la causa raíz de la caída del 7-8 de septiembre de 2026 |
-| `test_logging.py` | 10 | 10 | Logging de la aplicación y **formato de los registros de Nginx** (procedencia y dispositivo, declarados en la política de privacidad) |
-| `test_backup_db.py` | 11 | 11 | Copias de seguridad: credenciales del `.env`, descarte de volcados incompletos y rotación |
-| `test_nginx_tls.py` | 12 | 12 | Configuración TLS de Nginx: ruta del reto ACME antes de la redirección y rutas del certificado fuera del fichero versionado |
-| `test_https_config.py` | 9 | 9 | TLS/HTTPS y redirección (comprueba los ficheros, sin Docker) |
+| `test_portada_anios_dinamicos.py` | 26 | 26 | Que las gráficas de la portada deriven sus años de los datos, que no vuelva el badge de tendencia y que cada tarjeta diga lo que de verdad cuenta |
+| `test_privado.py` | 6 | 6 | Zona privada: perfil, cambiar nombre/contraseña, `resumen-tabla` protegido |
 | `test_rate_limiting.py` | 6 | 6 | Rate limiting de Nginx (comprueba la configuración, sin Docker) |
-| `test_css_indice.py` | 4 | 4 | Que el índice de secciones de `styles.css` refleje el cuerpo del archivo |
-| `test_mapa_ccaa.py` | 7 | 7 | Que el tooltip de Leaflet no se enlace en táctil: enlazarlo y deshacerlo dejaba escuchadores huérfanos que reventaban al tocar el mapa |
-| `test_accesibilidad_modales.py` | 3 | 7 | Que el foco salga de un modal **antes** de marcarlo `aria-hidden`: si un descendiente lo conserva, el navegador rechaza el atributo y el modal sigue anunciándose |
-| `test_nginx_canonico.py` | 6 | 6 | Una sola dirección: `www` y `/index.html` redirigen, y la portada NO (un 301 ahí sería un bucle) |
-| `test_recursos_documentos.py` | 12 | 12 | Listado de recursos: título enlazado y descripción, ninguna URL partida en dos líneas, la vía estatal distinguida de la autonómica, y que los PDF propios existen de verdad en `assets/docs/` y no solo enlazados |
-| `test_aviso_visitas.py` | 10 | 10 | Correo mensual de visitas: que no saque IPs del servidor, que un fallo de SMTP no tumbe el cron y que no afirme cuántos informes están sin descargar, cosa que el servidor no puede saber |
-| `test_evolucion_visitas.py` | 18 | 18 | Histórico y evolución: que no guarde IPs ni cadenas de ataque, que siga versionándose, que los meses incompletos se marquen y que la gráfica vaya en SVG para que se imprima |
-| `test_traer_copias.py` | 6 | 6 | Traer las copias del servidor: que vayan a su propia carpeta y no se versionen, y que se compruebe la marca de cierre del volcado |
-| `test_favicon.py` | 4 | 4 | Que exista un `favicon.ico` de verdad en la raíz —con cabecera ICO y los tamaños de 16 y 32 px—, y que Nginx le siga poniendo caché larga |
-| `test_estudio_ayuntamientos.py` | 12 | 12 | Bloque del estudio municipal y cierre de la portada: cada porcentaje con su base, y las anclas fuera del alcance de la barra fija |
-| `test_informe_visitas.py` | 22 | 22 | Informes de visitas: formato de log a la par con Nginx, robots y centros de datos descontados sin tocar operadoras de consumo, y que los informes no acaben publicados |
+| `test_recordatorio_licitaciones.py` | 6 | 6 | Aviso por correo de los plazos de las licitaciones de pienso |
+| `test_recordatorio_transparencia.py` | 7 | 7 | Aviso por correo del vencimiento de las solicitudes de transparencia |
+| `test_recuperar_password.py` | 9 | 9 | Flujo de recuperación/reset de contraseña |
+| `test_coherencia_dataset.py` | 5 | 5 | **Coherencia del dataset publicado**: que solo las concedidas lleven importe y todas lo lleven, que el total del fichero sea el de la web, que no haya expedientes repetidos, y que las beneficiarias de EELL 2025 cuadren con el anexo del BOE |
+| `test_tipo_beneficiario.py` | 5 | 10 | **Protectora o entidad local**: que ningún CIF de administración pública cuente como protectora, que toda entidad presentada a los dos tipos de convocatoria esté revisada a mano, y que el cargador y la migración digan lo mismo |
+| `test_recursos_documentos.py` | 24 | 24 | Lista de Herramientas: las diecinueve entradas repartidas en cinco grupos sin perder ni duplicar ninguna, el contraste de los enlaces sobre cada pastel **calculado**, las portadas de los PDF apuntando al documento que dicen, y que los PDF propios existen de verdad en `assets/docs/` y no solo enlazados |
+| `test_refresh_token.py` | 7 | 7 | Rotación y revocación del refresh token |
 | `test_robots_sitemap.py` | 11 | 11 | `robots.txt`, `sitemap.xml` y canónicas, y que los tres textos que permiten el rastreo de IA sigan diciendo lo mismo |
-| `test_aclaracion_no_oficial.py` | 4 | 4 | Que todas las páginas con pie aclaren que el sitio no es oficial |
-| `test_navbar_paginas.py` | 3 | 3 | Que toda página con botón de menú cargue `navbar.js`: seis lo mostraban sin cargarlo y no hacía nada |
-| `test_bloque_bdns_portada.py` | 6 | 6 | Que el bloque de la BDNS en la portada no falle en silencio: nace `hidden` y la cifra la calcula el JS, así que un id o un campo renombrado lo dejarían invisible sin dar error |
-| `test_deteccion_convocatorias.py` | 5 | 20 | Qué convocatorias de la BDNS son las de este proyecto: premios, certámenes y otras líneas quedan fuera, y las dos copias del detector (pipeline y cron) clasifican igual |
-| `test_aviso_provisional_2026.py` | 8 | 13 | Los avisos de las propuestas provisionales de 2026, EELL y EPA: que enlacen el documento oficial de cada una, que el plazo se dé como la fuente permita —cerrado en EPA, aproximado en EELL—, que la portada y las anclas cuadren, y que **el propio test avise cuando haya que retirarlos** |
-| **Total** | **537** | **706** | 46 archivos |
+| `test_scheduler.py` | 24 | 169 | Calendario del cron (parametrizado por días del mes y por meses) |
+| `test_sin_credito_eell.py` | 9 | 9 | **Admitidas sin presupuesto en EELL**: que las cifras salgan de la API y los nombres de campo sigan existiendo |
+| `test_sin_credito_epa.py` | 12 | 14 | **Admitidas sin presupuesto en EPA**: nota de corte por línea de actuación, años sin corte y las tres barras por año |
+| `test_smoke.py` | 3 | 3 | Humo: `GET /` responde y la app arranca |
+| `test_smtp_config.py` | 22 | 22 | Correo saliente: STARTTLS, credenciales, `SITE_URL` de los enlaces y valores por defecto de Mailpit |
+| `test_solicitudes.py` | 22 | 22 | Buscador: filtros, paginación, búsqueda, export CSV y **causas de exclusión** (filtro por token, catálogo `/solicitudes/causas`) |
+| `test_tabla_convocatorias_enlaces.py` | 5 | 5 | Enlaces de la tabla de convocatorias de la portada (BOE y ficha BDNS) |
+| `test_traer_copias.py` | 6 | 6 | Traer las copias del servidor: que vayan a su propia carpeta y no se versionen, y que se compruebe la marca de cierre del volcado |
+| `test_tramos_poblacion_eell.py` | 13 | 13 | **Tramos de población** EELL, ranking CCAA unificado y los dos KPIs reetiquetados (importe por municipio, defecto formal) |
+| `test_unificar_datasets.py` | 51 | 51 | Pipeline: unificación, deduplicación cross-year, provincia/CCAA desde CIF, estados |
+| `test_verificacion_email.py` | 7 | 7 | Verificación de email por token |
+| **Total** | **737** | **941** | 63 archivos |
 
 > Para el detalle de qué comprueba cada archivo, ver la sección siguiente
 > ("Descripción por módulo"). Al añadir tests, basta con actualizar el recuento
@@ -287,14 +306,118 @@ El riesgo que cubre es asimétrico, y por eso el detector prefiere descartar: cl
 
 El último test es una segunda red sobre `cargar_indice_bdns()`: aunque el detector fallara, dos convocatorias en la misma clave `(año, tipo)` deben avisar y conservar la primera, en vez de que la última gane en silencio.
 
-#### test_recursos_documentos.py — los PDF propios
+#### test_coherencia_dataset.py — el fichero que se publica
 
-Comprobación sobre los seis PDF que la web sirve en vez de enlazar fuera.
-Existe porque el fallo típico aquí no es de código: el HTML enlaza `assets/docs/loquesea.pdf`,
-el fichero se queda sin subir al repo y el enlace devuelve un 404 que nadie ve
-hasta que alguien lo pulsa. El test recorre los nombres declarados, exige que
-estén enlazados desde el bloque, que el fichero exista, que pese algo razonable
-y que empiece por `%PDF-`.
+`data/final/dataset_unificado.json` va en el repo, así que cualquiera puede
+sumarlo por su cuenta. Si sus totales no coinciden con los de la web, el que
+queda mal es el proyecto.
+
+Lo que vigila son incoherencias que **no rompen nada**. `cargar_dataset` filtra
+por estado al crear las concesiones, así que la base sale bien aunque el
+fichero esté mal, y nadie se entera.
+
+Es lo que pasó con el Ayuntamiento de Ejea de los Caballeros: 79 puntos, que es
+exactamente el umbral de corte de EELL 2025. El xlsx del BOE trae, para algunas
+de las que se quedan en la línea, lo que habrían recibido, y el parser lo
+copiaba sin mirar el estado. Quedó como no beneficiaria y con 63.365,28 €: el
+fichero sumaba 16.848.845,14 € y la web 16.785.479,86.
+
+El último test compara las beneficiarias de EELL 2025 con el anexo oficial y
+documenta una errata del propio BOE: **publica a dos municipios con el mismo
+NIF** —`P4601200A`, que es el de Alborache, puesto también en Bellreguard—. El
+parser cruza por expediente y no le afecta; el test fija ese comportamiento y
+avisa si algún día el Ministerio corrige el anexo.
+
+#### test_tipo_beneficiario.py — protectora o entidad local
+
+`cargar_dataset` no sabe lo que es una entidad: lo deduce de la convocatoria en
+la que aparece. Acierta en 3.355 de 3.361 casos y falla cuando alguien se
+presenta a la que no le toca, que pasa todos los años: **doce entidades
+aparecen en los dos tipos de convocatoria**. Dos ayuntamientos acabaron
+contados como protectoras en la portada.
+
+El error no da ningún síntoma: la cifra sale, suma bien con el total y nadie
+sospecha. Se descubrió cuadrando la API contra la base.
+
+Lo que vigila el fichero **no es la cifra**, que cambiará al cargar cada
+convocatoria nueva, sino que ningún caso dudoso entre sin que alguien lo mire:
+
+| Test | Qué caza |
+|------|----------|
+| Ningún CIF que empiece por P, Q o S cuenta como protectora | La letra P es exclusiva de corporaciones locales y no admite excepciones. Es el caso que se escapó |
+| Toda entidad presentada a los DOS tipos está revisada a mano | El punto exacto donde la deducción puede fallar. Al cargar un año nuevo es normal que salte: se revisa cada caso una vez |
+| El cargador y la migración dicen lo mismo | Son dos sitios que no se llaman entre ellos: el script arregla las bases nuevas y la migración las que ya existen. Si uno se queda atrás, la cifra depende de cómo se montara la base |
+| Ninguna entidad recolocada cobró | Es lo que permite afirmar que el arreglo no toca importes ni concesiones. Si algún día hubiera que mover a una que sí cobró, habría que repasar esas cifras también |
+
+**La G no sirve como regla**, y por eso no hay test en ese sentido: la usan las
+asociaciones, pero también algunas mancomunidades, que sí son entidades
+locales. La señal buena es la resolución del BOE —la causa de exclusión nº 1
+dice literalmente qué no es la entidad—, y eso no se puede automatizar: se
+mira una vez por caso.
+
+#### test_recursos_documentos.py — los PDF propios y el reparto en grupos
+
+Comprobación sobre los PDF que la web sirve en vez de enlazar fuera. Existe
+porque el fallo típico aquí no es de código: el HTML enlaza
+`assets/docs/loquesea.pdf`, el fichero se queda sin subir al repo y el enlace
+devuelve un 404 que nadie ve hasta que alguien lo pulsa. El test recorre los
+nombres declarados, exige que estén enlazados, que el fichero exista, que pese
+algo razonable y que empiece por `%PDF-`.
+
+**El reparto en cuatro grupos añadió tres cosas más.**
+
+La primera la destapó el propio reparto: el helper `_bloque_lista()` cogía la
+**primera** lista de la página y devolvía las cuatro primeras entradas, dejando
+nueve sin comprobar. No falló nada —los tests siguieron en verde sobre un
+tercio de los datos— hasta que uno de ellos buscó una frase que había quedado
+fuera. Ahora junta las cuatro y exige que sean cuatro.
+
+La segunda cuenta las entradas y busca repetidas. Mover trece bloques de HTML
+de una lista a cuatro es un copiar y pegar largo: deja una entrada duplicada en
+dos grupos o la pierde entera, y ninguna de las dos cosas se ve —la página
+queda igual de bien y nadie echa de menos lo que no está—.
+
+La tercera **calcula el contraste** de los enlaces sobre el fondo de cada grupo
+y falla por debajo de 4,5:1. No es un test de estilo: el verde del sitio
+(`#2E7D32`) se quedaba en 4,07–4,35:1 sobre los pastel, y un enlace que no
+contrasta se sigue viendo —de ahí que el fallo pase desapercibido—, solo que no
+para todo el mundo. Si mañana se añade un grupo con otro color, el test lo
+calcula solo.
+
+**Las portadas.** Seis entradas llevan la miniatura de la primera página de su
+PDF. Se comprueba que la portada lleve al mismo documento que el título (si no,
+la imagen enseña una cosa y el enlace lleva a otra, y las dos funcionan), que
+las dimensiones declaradas en el HTML sean las reales del fichero, y que la
+forma de la miniatura coincida con la de la primera página del PDF. Esto
+último es **parcial y conviene saberlo**: distingue un apaisado de un A4, así
+que caza que el tríptico lleve la portada de un informe, pero no que dos A4
+estén intercambiados.
+
+**El origen de lo que no es nuestro.** Cinco de los documentos alojados los
+ha hecho otra entidad —cuatro La Gata Pirata y uno FDCats—, y el test exige
+que cada entrada lo diga en la web, no solo dentro del PDF: mucha gente lee la
+lista y no abre el documento.
+
+**El panel blanco.** Un test exige que las listas vayan sobre
+`.lista-documentos--panel` y que el panel reserve el hueco de las viñetas. Es
+lo que iguala esta página con Recursos: los pastel son los mismos valores en
+las dos, pero allí solo asoman alrededor de unas tarjetas blancas y aquí
+cubrían el bloque entero, así que la misma tinta parecía más oscura. Y tiene un
+efecto que no es estético: con la lista sobre blanco, los enlaces en línea
+recuperan el contraste del resto del sitio.
+
+**El sello de caché.** Nginx sirve los `.webp` con `expires 1y`, así que una
+portada regenerada no llegaría a quien ya tiene la anterior —hasta un año, y
+sin ningún síntoma: la página carga igual de bien—. Cada `src` lleva un `?v=`
+sacado del hash del fichero, y el test compara los dos. Cuando falla, **da el
+valor correcto en el mensaje**, que es lo único útil que puede decir un test
+así.
+
+**El plegado.** Dos entradas larguísimas van en un `<details>`. El test exige
+que el título y la descripción se queden fuera, y que el rótulo diga qué hay
+dentro en vez de «leer más»: el buscador del navegador no entra en un
+`<details>` cerrado, así que un rótulo vago hace que ese texto deje de poder
+encontrarse en la página.
 
 #### test_aviso_visitas.py
 
@@ -418,6 +541,177 @@ dos ficheros es garantía de corregir solo uno.
 - **Configuración**: verifica que los archivos de infraestructura (certificados, Nginx) tienen el contenido correcto sin necesitar el stack levantado.
 
 La técnica de **caja negra** se aplica cuando el test solo mira la entrada y la salida (código de respuesta, estructura JSON). La técnica de **caja blanca** se aplica cuando el test conoce la lógica interna y diseña los casos en función de ella (filtros, paginación, validaciones específicas, casos límite del parser).
+
+#### test_datos_sin_escribir_a_mano.py — el fallo que no da error
+
+Agrupa los tests de un fallo que se ha repetido tres veces y que nunca da un
+error: **una cifra o un año escritos en el HTML mientras el dato de verdad lo
+elige la API**. No hay excepción, no hay hueco en blanco, no hay nada en
+consola; la página simplemente empieza a afirmar algo que ya no es cierto.
+
+Casos que lo originaron:
+
+| Dónde | Qué pasó |
+|-------|----------|
+| Portada | Anunciaba un rango de años fijo mientras los gráficos avanzaban |
+| Nota del asterisco de EELL | Decía 5 entidades recurrentes cuando el KPI, ya dinámico, decía 14 |
+| Modal de causas de EELL | Explicaba 2025 mientras la gráfica pintaba 2026, porque el año lo decide `causas_anio` |
+| Modal de causas de EPA | El mismo caso, detectado antes de que salieran las definitivas de 2026 |
+| Top beneficiarios de EPA | El subtítulo prometía importe acumulado y la gráfica pintaba el top de un año: de diez nombres solo coincidían dos |
+
+Qué NO exige: que *todo* salga de la API. Los nombres de las entidades
+recurrentes siguen escritos a mano a propósito, porque en la base están en
+mayúsculas y sin acentos (`DIPUTACION DE CUENCA`) y generarlos produciría
+«Diputacion» y «de el Carpio de Tajo». Se comprobó antes de decidirlo. Lo que
+el test exige es que el **texto de respaldo** del hueco que rellena el JS no
+lleve cifras: si la petición falla, la página no debe afirmar nada que no haya
+calculado.
+
+Los dos últimos tests son candados de regresión del top de EPA: una fixture
+con tres convocatorias monta a propósito dos entidades que solo se distinguen
+si el cálculo es acumulado —una cobra 1.000 € tres veces, la otra 2.000 € una
+sola vez y es la primera del último año—, de forma que leer el año suelto en
+vez del acumulado invierte el resultado y el test lo ve.
+
+**La referencia de escala de la portada** (siete tests) entra aquí por lo
+mismo. Bajo los «16,8 M€» del importe total se dice ahora a cuánto sale por
+habitante **y año** y qué parte es del gasto del Estado, y esa frase entera la
+calcula `home.js`. Escrita a mano envejecería al revés que el
+resto: el número grande de al lado crece solo cada convocatoria y la
+referencia se quedaría quieta, que es peor que no ponerla.
+
+Los tres tests que no van de eso vigilan cosas que **no dan error**:
+
+| Test | Lo que ata |
+|------|-----------|
+| `..._anual_divide_de_verdad_y_descarta_el_ano_a_medias` | Dos trampas: decir «al año» sin dividir (16,8 M€ entre la población son 34 céntimos, pero de seis años) y dividir entre seis años cuando 2026 va a medias, que rebaja la media de 6,0 a 5,6 céntimos — en la dirección que le conviene a la frase |
+| `..._poblacion_usada_es_un_dato_externo_con_fuente...` | Que la población del INE cite su fuente y esté en el orden correcto: con un cero de menos la web diría «3,38 € por habitante» con el mismo aplomo |
+| `..._gasto_del_estado_cita_su_fuente_y_es_del_orden_correcto` | Lo mismo con el presupuesto, que además no es *un* número sino varios agregados |
+
+A ese último lo acompaña `..._no_promete_mas_precision_de_la_que_tiene`: el
+porcentaje se redondea a una cifra significativa porque el cuarto decimal
+depende del agregado presupuestario que se elija (0,0006 % con 500.000
+millones, 0,0004 % con 700.000).
+
+Todos se probaron contra el fallo que dicen cazar antes de darlos por buenos,
+según la regla del proyecto: se rompió a propósito el HTML, el periodo, la
+población, el presupuesto, la unidad de tiempo y el redondeo, y todos
+fallaron.
+
+#### test_descarga_png_ficha.py — una descarga que sale bien y está mal
+
+La ficha de entidad se puede descargar como imagen. Una descarga rota se nota
+sola; lo que vigila este fichero es lo contrario: un PNG impecable —buen
+fondo, buena resolución, su pie— al que le falta algo.
+
+| Fallo | Cómo se ve |
+|-------|------------|
+| Los botones dentro de la zona capturada | La imagen lleva dibujado un «← Volver al buscador» |
+| Recortar de más el envoltorio | Falta la tabla, o el desglose de agrupación, que solo sale en algunas EELL |
+| Las tablas hacen scroll horizontal | La imagen sale entera salvo la última columna |
+| Fondo transparente | Ilegible en un chat con tema oscuro, que es donde se reenvía |
+| Sin pie de procedencia | Circula sin decir de dónde salen los datos ni de cuándo son |
+| `ficha-png.js` cargado después de `entidad.js` | El botón no aparece nunca, sin error ni consola |
+| El pie añadido después de medir el alto | La última línea sale partida por la mitad |
+| El lienzo de Chart.js copiado por su bitmap | El gráfico sale al doble y se mete encima del rótulo |
+| El gráfico dibujado a la resolución de la pantalla | Las gráficas borrosas y el texto nítido, en la misma imagen |
+| Badges con `padding` vertical y sin `line-height` | El texto sale fuera de la pastilla |
+| Márgenes entre párrafo y tabla | La tabla se dibuja encima del texto y lo tapa |
+
+**Los botones «↓ PNG» de las gráficas** tuvieron el mismo problema de fondo y
+no se notaba: `chart.toBase64Image()` exporta el lienzo y nada más, así que la
+imagen salía perfecta —nitidez, colores— y era un rosco sin título, sin leyenda
+y sin la nota que dice de qué convocatoria es. Ahora fotografían la tarjeta
+entera (`captura-png.js`), escondiendo los botones durante la foto.
+
+Los tres últimos salieron de mirar un PNG de verdad, no de imaginarlos, y los
+tres comparten causa: **html2canvas no dibuja igual que el navegador**. Las
+correcciones viven en un «modo foto» (`.ficha-captura--en-foto`) que se pone
+justo antes de medir y se quita siempre en el `finally`. Como esa clase toca la
+página de verdad y no una copia, hay un test dedicado a que la limpieza no
+dependa de que todo vaya bien: si sobreviviera a un error, la ficha se quedaría
+con un pie de imagen puesto y las tablas desbordando en móvil.
+
+Y el del orden de los `<script>` es el que mejor resume el fichero: un oyente
+que se registra después del aviso no se queja.
+
+#### test_js_sin_funciones_fantasma.py — el corte que se lleva de más
+
+Al retirar los badges de tendencia se borró un bloque de `home.js` tomando como
+límites dos cadenas de texto. Entre esas dos cadenas no estaba solo lo que se
+quería quitar: se fueron por delante `mostrarErrores()`, `configurarDescarga()`,
+`formatearMiles()` y `formatearMillones()`.
+
+**Tres de las cuatro gráficas de la portada dejaron de dibujarse.** Ningún test
+falló —esas funciones solo se usan al pintar gráficos, que los tests no
+ejecutan— y no se veía nada salvo tres tarjetas vacías, que es exactamente el
+aspecto que tiene una tarjeta que todavía no ha cargado.
+
+Es la **segunda vez** que un corte por índices se lleva más de la cuenta en este
+proyecto. La primera la cazaron los tests por casualidad; esta no la cazó nadie,
+la vio la usuaria mirando la página.
+
+El test no comprueba una función concreta: comprueba la regla general de que
+**todo lo que se llama tiene que existir**. Lee cada fichero de `frontend/js/`,
+saca los identificadores invocados y los contrasta con lo que hay definido en
+ese fichero, lo que otros publican en `window`, las funciones globales que
+comparten `utils.js` y `mapa-ccaa.js`, y los globales del navegador.
+
+Límite conocido y comprobado: si la función borrada existe con el mismo nombre
+en otro fichero, no la ve. De las cuatro del accidente habría cazado tres —
+`configurarDescarga` está también en las dos páginas de estadísticas. Es una red
+de seguridad, no una demostración; con que salte una de las cuatro, basta.
+
+#### test_paginas_transparencia_herramientas.py — una mudanza a medias
+
+`recursos.html` mezclaba tres cosas que no se parecen —un directorio de
+organizaciones, un estudio sobre qué datos no publican los ayuntamientos y una
+lista de documentos para hacer trámites— y la portada terminaba con el bloque
+más largo de la página, justo donde menos se lee.
+
+La distinción fina, que no es evidente y conviene no deshacer: **qué datos
+faltan** es una denuncia y vive en Transparencia; **cómo pedir información
+pública** es ayudar con un trámite y vive en Herramientas. Las dos hablan de la
+Ley 19/2013 y aun así son cosas distintas.
+
+Lo que vigila el fichero es lo que una mudanza rompe sin dar error:
+
+| Fallo | Cómo se ve |
+|-------|------------|
+| Un bloque que se queda en las dos páginas | Las dos se ven bien por separado |
+| Un enlace que apunta a donde ya no está | Lleva a una página que existe, sin lo que prometía |
+| Una página con el menú viejo | Pierde una entrada, y nadie mira un menú que «ya estaba bien» |
+| El JS que se queda en la página de origen | El párrafo nace con `hidden`: ni hueco ni error |
+
+Ese último es el caso real de la cifra de la BDNS: la calculaba `home.js` de
+paso, aprovechando una petición que ya hacía para otra cosa. La tabla se quedó
+en la portada y el bloque se fue, así que el cálculo se mudó a
+`js/transparencia.js` con su propia petición.
+
+Y un enlace que no estaba en ninguna página: `scripts/recordatorio_licitaciones.py`
+lee de la web la fecha de los datos para no duplicarla, y leía `recursos.html`.
+Al mudarse esa tabla, el aviso habría salido sin fecha. Lo cazó su test.
+
+**La misma cabecera en las tres, y un solo `<h1>` por página.** `<h1>` con el
+nombre de la página, subtítulo de una línea, y debajo las tarjetas con su rótulo
+en `<h2>`. Herramientas repetía el suyo dentro de la tarjeta —«Guías, documentos
+y herramientas» justo debajo de «Herramientas»—, y dos `<h1>` no dan error en
+ningún sitio: dejan sin saber cuál es el título y quien navega por encabezados
+los oye los dos.
+
+Se comprueba además que la cabecera esté en el **mismo `<section>`** que la
+primera tarjeta. Separadas se suman los dos `padding` de `.seccion` y la tarjeta
+arranca media pantalla por debajo del menú, que es el hueco que tenían
+Transparencia y Herramientas.
+
+Y de ahí sale un test que parece ajeno al fichero. Al probar a titular
+Transparencia con el propio `id="estadistica-titulo"`, ese título pasó a `<h1>`
+y se salió de la regla de `scroll-margin-top`, que cubría `h2[id]`, `h3[id]` y
+`section[id]`. Como ese id es el destino de un enlace desde `metodo-cer.html`,
+el salto dejaba el título tapado por la barra fija, sin error de ningún tipo.
+El título volvió a `<h2>`, pero el test exige que la regla cubra `h1`, `h2` y
+`h3`: qué nivel tenga un encabezado hoy no debería decidir si el salto
+funciona.
 
 ---
 

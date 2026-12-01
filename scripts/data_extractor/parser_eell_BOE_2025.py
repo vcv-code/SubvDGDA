@@ -344,7 +344,15 @@ def parsear_eell_2025(ruta_xml):
             "cif":                  datos["cif"],
             "entidad":              datos["entidad"],
             "puntos":               datos["puntos"],
-            "importe":              datos["importe"],
+            # El importe, SOLO si la entidad cobró. El xlsx base trae una
+            # cantidad para algunas que se quedaron justo en la línea de
+            # corte —lo que habrían recibido—, y copiarla tal cual dejaba un
+            # `no_beneficiaria` con dinero: el Ayuntamiento de Ejea de los
+            # Caballeros, con 79 puntos, que es exactamente el umbral de 2025.
+            # No se notaba en la web, porque `cargar_dataset` solo crea
+            # concesiones para las concedidas, pero el dataset sumaba
+            # 63.365,28 € de más y ese fichero se publica.
+            "importe":              datos["importe"] if estado == "concedida" else 0.0,
             "tramo":                tramo,
             "causa_exclusion":      None,
             "estado":               estado,

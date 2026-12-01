@@ -38,11 +38,11 @@
     <link rel="canonical" href="https://subvencionesdgda.org/estadisticas-eell.html">
     <title>Estadísticas EELL — Subvenciones Bienestar Animal</title>
     <meta name="description"
-          content="Análisis de subvenciones a entidades locales (EELL): distribución geográfica, top provincias y concentración de importes 2023–2025.">
+          content="Análisis de subvenciones a entidades locales (EELL): distribución geográfica, top provincias y concentración de importes desde 2023.">
 
     <link rel="icon" href="assets/img/logo.png" type="image/png">
     <meta property="og:title" content="Estadísticas EELL — Subvenciones Bienestar Animal">
-    <meta property="og:description" content="Análisis de subvenciones concedidas a ayuntamientos (EELL) 2023–2025. Distribución geográfica y comparativas.">
+    <meta property="og:description" content="Análisis de subvenciones concedidas a ayuntamientos (EELL) desde 2023. Distribución geográfica y comparativas.">
     <meta property="og:type" content="website">
     <meta property="og:image" content="assets/img/logo.png">
 
@@ -72,7 +72,9 @@
                 <li><a href="buscador.html">Buscador</a></li>
                 <li><a href="estadisticas-epas.html" title="Entidades Protectoras de Animales">EPAs</a></li>
                 <li><a href="estadisticas-eell.html" class="activo" aria-current="page">EELL</a></li>
+                <li><a href="transparencia.html">Transparencia</a></li>
                 <li><a href="recursos.html">Recursos</a></li>
+                <li><a href="herramientas.html">Herramientas</a></li>
             
             </ul>
             <button class="navbar__hamburger" type="button" aria-label="Abrir menú de navegación" aria-expanded="false">
@@ -103,8 +105,11 @@
                     <h1 class="bloque-titulo" id="eell-titulo">
                         Estadísticas EELL
                     </h1>
+                    <!-- El rango de años lo pone estadisticas-eell.js a partir de los
+                         datos; ver el mismo comentario en estadisticas-epas.html. -->
                     <p class="bloque-subtitulo">
-                        Análisis de subvenciones concedidas a entidades locales (2023–2025).
+                        Análisis de subvenciones concedidas a entidades
+                        locales<span id="rango-anios"></span>.
                         Datos de BDNS y DGDA.
                     </p>
                     <p class="bloque-actualizacion">
@@ -115,47 +120,6 @@
                 </div>
 
 
-                <!-- Aviso de la convocatoria 2026, todavía en trámite.
-                     MANTENIMIENTO — HAY QUE TOCARLO A MANO cuando salga la
-                     resolución definitiva (se espera ~dic 2026/ene 2027):
-                     retirar este bloque y cargar 2026 en la base de datos.
-                     Detalle del documento y de lo que se espera que cambie en
-                     data/raw/eell/2026/README.md.
-
-                     Por qué una URL escrita aquí y no un dato de la API: no es
-                     un dato de la base de datos, es un documento externo
-                     puntual. La propuesta provisional NO se publica en el BOE
-                     (art. 13.4 de la Orden DSA/1352/2022, solo en el portal del
-                     Ministerio) y desaparece de ahí en cuanto sale la
-                     definitiva; por eso hay copia propia en data/raw/eell/2026/
-                     y por eso este enlace tiene fecha de caducidad.
-                     ───────────────────────────────────────────────── -->
-                <div class="aviso-banner aviso-banner--verde" id="aviso-provisional-2026">
-                    <span class="aviso-banner__icono" aria-hidden="true">📄</span>
-                    <div class="aviso-banner__texto">
-                        <strong>Convocatoria 2026: ya hay propuesta provisional</strong>
-                        <p>
-                            Las cifras de esta página llegan hasta 2025. La convocatoria de
-                            2026 sigue en trámite: el 8 de octubre de 2026 el Ministerio
-                            publicó la propuesta de resolución provisional, que propone
-                            <strong>35 entidades beneficiarias</strong> de 1.142 solicitudes
-                            registradas, con una puntuación mínima de 81 puntos en el tramo 1
-                            y 80 en los tramos 2 y 3.
-                            <a href="https://www.dsca.gob.es/sites/default/files/derechos-sociales/derechos-animales/docs/report_propuesta_provisional_concesi%C3%B3n_COLONIAS_FELINAS_26.pdf"
-                               target="_blank" rel="noopener noreferrer">Consultar la
-                                propuesta provisional (PDF, 2,7 MB)</a>.
-                            Es provisional: las entidades tienen <strong>diez días
-                            hábiles</strong> desde su notificación para alegar, y las
-                            propuestas como beneficiarias para aceptar o renunciar. Contado
-                            desde la firma del documento, el 8 de octubre, el plazo vence
-                            <strong>en torno al 23 de octubre de 2026</strong> —la fecha exacta
-                            depende de cuándo se notificó a cada entidad, que no es un dato
-                            público—. Estos datos se incorporarán al análisis cuando se
-                            publique la resolución definitiva.
-                        </p>
-                    </div>
-                </div>
-
                 <!-- ─────────────────────────────────────────────────
                      FILA 1: KPIs
                      Datos de GET /estadisticas/eell
@@ -165,19 +129,36 @@
                     <div class="card-kpi">
                         <span class="card-kpi__label">% Ayuntamientos con ayuda</span>
                         <span class="card-kpi__numero" id="kpi-pct-ayuntamientos">—</span>
-                        <span class="card-kpi__tag">Sobre el total censal</span>
+                        <span class="card-kpi__tag">De las que la han solicitado</span>
                     </div>
 
                     <div class="card-kpi">
-                        <span class="card-kpi__label">Importe medio EELL</span>
+                        <!-- Es la media POR MUNICIPIO, no por concesión.
+                             La de concesión (40.665 €) se leía como «lo que recibe
+                             un ayuntamiento» y no lo es: una agrupación recibe UNA
+                             concesión por todos sus miembros. Desglosándolas con el
+                             importe que la resolución da a cada municipio salen
+                             24.894 €, casi la mitad. No es un reparto estimado: los
+                             importes de los miembros vienen en la resolución y suman
+                             exactamente el de su agrupación.
+                             El tag lo rellena el JS con el nº de municipios. -->
+                        <span class="card-kpi__label">Importe medio por municipio</span>
                         <span class="card-kpi__numero" id="kpi-importe-medio-eell">—</span>
-                        <span class="card-kpi__tag">Por concesión</span>
+                        <span class="card-kpi__tag" id="kpi-importe-medio-tag">Agrupaciones desglosadas</span>
                     </div>
 
                     <div class="card-kpi">
-                        <span class="card-kpi__label">Ratio de exclusión</span>
+                        <!-- «Ratio de exclusión» se leía como «cuántas se quedan
+                             sin ayuda», y ese número es el 95 %. Este 22 % es solo
+                             quien queda fuera por un DEFECTO FORMAL; la mayoría de
+                             las que no reciben nada lo hicieron todo bien y se
+                             quedaron sin presupuesto (bloque «Admitidas, pero sin
+                             presupuesto», más abajo). El tag lo rellena el JS con
+                             las cifras absolutas, que es lo que evita volver a
+                             leerlo mal. -->
+                        <span class="card-kpi__label">Fuera por un defecto formal</span>
                         <span class="card-kpi__numero" id="kpi-ratio-exclusion">—</span>
-                        <span class="card-kpi__tag">Excluidas / total presentadas</span>
+                        <span class="card-kpi__tag" id="kpi-ratio-exclusion-tag">Excluidas y desistidas</span>
                     </div>
 
                     <div class="card-kpi">
@@ -189,12 +170,23 @@
                 </div><!-- /grid-4 KPIs -->
 
                 <!-- Nota del asterisco del KPI "Entidades que repiten".
-                     Nombres FIJOS (decisión de la usuaria): ACTUALIZAR A MANO
-                     cuando salgan las resoluciones EELL 2026 (~dic 2026/ene 2027):
-                     añadir el año y sus aytos recurrentes, y el "X de Y (Z %)".
-                     El número del KPI sí es dinámico (poblarRecurrencia). -->
+
+                     LAS CIFRAS LAS PONE EL JS (poblarNotaRecurrencia), no se
+                     escriben aquí. Antes estaban a mano y pasó lo previsible:
+                     al cargar 2026 el KPI saltó de 5 a 14 y la frase seguía
+                     diciendo 5. El texto de dentro del span es solo el
+                     respaldo por si falla la petición.
+
+                     LOS NOMBRES SÍ VAN A MANO, y no por pereza: en la base
+                     están en mayúsculas y SIN ACENTOS («DIPUTACION DE
+                     CUENCA»), así que generarlos escribiría «Diputacion» y
+                     «de el Carpio de Tajo». Se comprobó. ACTUALIZARLOS A MANO
+                     al cargar cada resolución definitiva nueva.
+                     Última actualización: EELL 2026 (26-11-2026). -->
                 <p class="nota-asterisco">
-                    <span aria-hidden="true">*</span> De las 150 entidades locales que han recibido ayuda (155 concesiones en total, 2023–2025), solo 5 (3 %) lo han conseguido en más de una convocatoria: cada año consiguen subvención mayoritariamente entidades nuevas. Repiten: en 2024, Ayto. de Artesa de Lleida, Ayto. de Granada y Diputación de Cuenca; en 2025, Ayto. de El Carpio de Tajo y Ayto. de Elda.
+                    <span aria-hidden="true">*</span>
+                    <span id="nota-recurrencia">Cada año consiguen subvención mayoritariamente entidades locales nuevas; solo unas pocas repiten.</span>
+                    Repiten: en 2024, Ayto. de Artesa de Lleida, Ayto. de Granada y Diputación de Cuenca; en 2025, Ayto. de El Carpio de Tajo y Ayto. de Elda; en 2026, Aytos. de Caspe, Caudiel, Cuevas del Almanzora, Elda, Llucmajor, Oropesa y Corchuela y Ronda, Consell Comarcal de l'Alt Empordà, Mancomunidad de Servicios de la Sagra Baja y Mancomunidad Siberia.
                 </p>
 
                 <!-- ─────────────────────────────────────────────────
@@ -209,7 +201,7 @@
                         <div>
                             <p class="card-grafico__titulo">Mapa por CCAA</p>
                             <p class="card-grafico__subtitulo" id="subtitulo-mapa-ccaa">
-                                Importes concedidos a entidades locales por comunidad autónoma (2023–2025). Pasa el cursor por una comunidad para ver su importe total y número de concesiones, y haz clic para ver el top 10 de municipios.
+                                Importes concedidos a entidades locales por comunidad autónoma, en todas las convocatorias. Pasa el cursor por una comunidad para ver su importe total y número de concesiones, y haz clic para ver el top 10 de municipios.
                             </p>
                         </div>
                     </div>
@@ -255,19 +247,25 @@
                         </div>
                     </div>
 
-                    <!-- Tramos de importe concedido -->
+                    <!-- Rangos de importe concedido.
+                         Se llamaba «Tramos de importe» hasta que entró la gráfica
+                         de tramos de POBLACIÓN. Dos cosas distintas con el mismo
+                         nombre en la misma página se confunden solas: aquí son
+                         euros, allí habitantes. Los ids se quedan como están: el
+                         nombre interno no se ve y renombrarlos es tocar cuatro
+                         ficheros para nada. -->
                     <div class="card-grafico">
                         <div class="card-grafico__cabecera">
                             <div>
-                                <p class="card-grafico__titulo">Tramos de importe concedido</p>
+                                <p class="card-grafico__titulo">Rangos de importe concedido</p>
                                 <p class="card-grafico__subtitulo">
-                                    Nº de concesiones a EELL por tramos de importe
+                                    Nº de concesiones a EELL por rango de importe
                                 </p>
                             </div>
 
                             <button class="btn-descargar-png" id="btn-dl-tramos"
                                     style="display:none;"
-                                    aria-label="Descargar gráfico de tramos de importe como PNG">
+                                    aria-label="Descargar gráfico de rangos de importe como PNG">
                                 ↓ PNG
                             </button>
                         </div>
@@ -278,7 +276,7 @@
                         <div class="chart-container" id="grafico-tramos-container">
                             <p class="estado-carga" id="tramos-pendiente">Cargando...</p>
                             <canvas id="grafico-tramos" role="img" style="display:none;"
-                                aria-label="Gráfico de tramos de importe concedido EELL"></canvas>
+                                aria-label="Gráfico de rangos de importe concedido EELL"></canvas>
                         </div>
                     </div>
 
@@ -291,101 +289,115 @@
                      ───────────────────────────────────────────────── -->
                 <div class="grid-2 mb-lg">
 
-                    <!-- Top 5 CCAA por importe concedido -->
+                    <!-- Ranking CCAA: importe y nº de ayuntamientos EN LA MISMA tarjeta.
+                         Antes eran dos listas separadas, una por cada magnitud, y el
+                         hallazgo —que no coinciden: una comunidad lidera en dinero y
+                         otra en número de ayuntamientos— había que deducirlo mirando
+                         las dos y comparando. Juntas se ve en la misma fila.
+                         Lista y nota las genera estadisticas-eell.js desde por_ccaa. -->
                     <div class="card-grafico">
                         <div class="card-grafico__cabecera">
                             <div>
-                                <p class="card-grafico__titulo">Top 5 CCAA con importes subvención</p>
+                                <p class="card-grafico__titulo">Ranking por comunidad autónoma</p>
                                 <p class="card-grafico__subtitulo">
-                                    Máximos importes totales concedidos por comunidad autónoma
+                                    Importe concedido y número de ayuntamientos beneficiados
                                 </p>
                             </div>
                         </div>
-                        <!--
-                            Lista generada por estadisticas-eell.js usando
-                            por_ccaa[].importe_total (top 5 ordenado desc).
-                            Cada ítem muestra posición, nombre, barra proporcional e importe.
-                        -->
-                        <p class="ranking-pendiente" id="top5-ccaa-pendiente">Cargando...</p>
-                        <ol class="top5-lista" id="top5-ccaa-lista"
+                        <p class="ranking-pendiente" id="ranking-ccaa-pendiente">Cargando...</p>
+                        <ol class="top5-lista" id="ranking-ccaa-lista"
                             style="display:none;"
-                            aria-label="Top 5 comunidades autónomas por importe EELL concedido">
+                            aria-label="Comunidades autónomas por importe EELL concedido y número de ayuntamientos beneficiados">
                             <!-- Se rellena desde estadisticas-eell.js -->
                         </ol>
+                        <p class="nota-grafica" id="ranking-ccaa-nota"></p>
                     </div>
 
-                    <!-- Top 5 CCAA por número de concesiones acumuladas -->
+                    <!-- Tamaño del municipio.
+                         El tramo lo asigna la resolución según la población y SOLO
+                         existe desde 2025; el subtítulo dice de qué años habla y lo
+                         pone el JS, que no se escriba a mano. Las dos series van en
+                         porcentaje para que sean comparables entre sí: lo que
+                         contesta a «¿el dinero va a los pueblos grandes?» no es el
+                         reparto de cada una, es la diferencia entre las dos. -->
                     <div class="card-grafico">
                         <div class="card-grafico__cabecera">
                             <div>
-                                <p class="card-grafico__titulo">Top 5 CCAA con más ayuntamientos</p>
-                                <p class="card-grafico__subtitulo">
-                                    Comunidades con más ayuntamientos beneficiados con subvenciones
+                                <p class="card-grafico__titulo">¿A qué tamaño de municipio va?</p>
+                                <p class="card-grafico__subtitulo" id="tramos-poblacion-sub">
+                                    Reparto de concesiones e importe según la población del municipio
                                 </p>
                             </div>
+
+                            <button class="btn-descargar-png" id="btn-dl-tramos-poblacion"
+                                    style="display:none;"
+                                    aria-label="Descargar gráfico de reparto por tamaño de municipio como PNG">
+                                ↓ PNG
+                            </button>
                         </div>
-                        <!--
-                            Lista generada por estadisticas-eell.js usando
-                            por_ccaa[].num_concesiones (top 5 ordenado desc).
-                            Muestra posición, nombre, barra proporcional y número de concesiones.
-                            Complementa la vista de importe: una CCAA puede tener muchas
-                            concesiones pequeñas y no aparecer en el top 5 por importe.
-                        -->
-                        <p class="ranking-pendiente" id="top5-concesiones-pendiente">Cargando...</p>
-                        <ol class="top5-lista" id="top5-concesiones-lista"
-                            style="display:none;"
-                            aria-label="Top 5 comunidades autónomas por número de concesiones EELL">
-                            <!-- Se rellena desde estadisticas-eell.js -->
-                        </ol>
+                        <div class="chart-container" id="grafico-tramos-poblacion-container">
+                            <p class="estado-carga" id="tramos-poblacion-pendiente">
+                                Cargando...
+                            </p>
+                            <canvas id="grafico-tramos-poblacion" role="img" style="display:none;"
+                                aria-label="Gráfico de barras con el porcentaje de concesiones y de importe que recibe cada tramo de población municipal"></canvas>
+                        </div>
                     </div>
 
-                </div><!-- /fila 4 top5 -->
+                </div><!-- /fila 4 ranking CCAA y tamaño de municipio -->
 
 
                 <!-- ─────────────────────────────────────────────────
-                     FILA 5: EXCLUSIONES — EVOLUCIÓN Y CAUSAS
+                     FILA 5: QUIÉN SE QUEDA FUERA — EVOLUCIÓN Y CAUSAS
                      Complementa al buscador de exclusiones (buscador.html):
                      aquí el análisis agregado, allí el detalle por entidad.
+                     La primera gráfica NO se pinta desde /estadisticas/eell:
+                     necesita los tres estados y esos solo los da el endpoint
+                     general (cargarTotalesPorAnio en el JS).
                      ───────────────────────────────────────────────── -->
                 <div class="grid-2 mb-lg">
 
-                    <!-- Exclusiones por año -->
+                    <!-- Quién se queda sin ayuda, por año -->
                     <div class="card-grafico card-grafico--exclusiones">
                         <div class="card-grafico__cabecera">
                             <div>
-                                <p class="card-grafico__titulo">Exclusiones por año</p>
+                                <p class="card-grafico__titulo">Quién se queda sin ayuda</p>
                                 <p class="card-grafico__subtitulo">
-                                    Nº de solicitudes EELL excluidas en cada convocatoria
+                                    Solicitudes EELL no concedidas en cada convocatoria, por
+                                    motivo: inadmitidas, desistidas y admitidas sin presupuesto
                                 </p>
                             </div>
 
                             <button class="btn-descargar-png" id="btn-dl-exclusiones-anio"
                                     style="display:none;"
-                                    aria-label="Descargar gráfico de exclusiones por año como PNG">
+                                    aria-label="Descargar gráfico de solicitudes no concedidas por año como PNG">
                                 ↓ PNG
                             </button>
                         </div>
-                        <div class="chart-container" id="grafico-exclusiones-anio-container">
+                        <div class="chart-container chart-container--alto" id="grafico-exclusiones-anio-container">
                             <p class="estado-carga" id="exclusiones-anio-pendiente">
                                 Cargando...
                             </p>
                             <canvas id="grafico-exclusiones-anio" role="img" style="display:none;"
-                                aria-label="Gráfico de solicitudes EELL excluidas por año"></canvas>
+                                aria-label="Gráfico de barras agrupadas con las solicitudes EELL no concedidas en cada convocatoria, separadas en inadmitidas, desistidas y admitidas sin presupuesto"></canvas>
                         </div>
                     </div>
 
-                    <!-- Causas más frecuentes (último año) -->
+                    <!-- Causas más frecuentes, por familia y de todos los años -->
                     <div class="card-grafico card-grafico--exclusiones">
                         <div class="card-grafico__cabecera">
                             <div>
                                 <p class="card-grafico__titulo">Causas de exclusión más frecuentes</p>
                                 <!--
-                                    El año lo pone estadisticas-eell.js: cada convocatoria
-                                    usa su propia numeración de causas, así que la gráfica
-                                    muestra SOLO el último año (no son mezclables).
+                                    El rango de años lo pone estadisticas-eell.js. La
+                                    gráfica agrupa los códigos de las cuatro convocatorias
+                                    por FAMILIA (el requisito que falla), porque las
+                                    numeraciones no son mezclables entre años: 2024 usa
+                                    letras. Las familias vienen del catálogo
+                                    data/final/causas_exclusion.json.
                                 -->
                                 <p class="card-grafico__subtitulo" id="causas-frecuentes-sub">
-                                    Top de causas de la última convocatoria
+                                    Solicitudes que tumba cada requisito
                                 </p>
                             </div>
 
@@ -395,145 +407,123 @@
                                 ↓ PNG
                             </button>
                         </div>
-                        <div class="chart-container" id="grafico-causas-frecuentes-container">
+                        <div class="chart-container chart-container--alto" id="grafico-causas-frecuentes-container">
                             <p class="estado-carga" id="causas-frecuentes-pendiente">
                                 Cargando...
                             </p>
                             <canvas id="grafico-causas-frecuentes" role="img" style="display:none;"
-                                aria-label="Gráfico de causas de exclusión más frecuentes EELL"></canvas>
+                                aria-label="Gráfico de barras horizontales con los requisitos que más solicitudes EELL tumban, sumando todas las convocatorias"></canvas>
                         </div>
                     </div>
 
-                </div><!-- /fila 5 exclusiones -->
+                </div><!-- /fila 5 quién se queda fuera -->
 
                 <!-- ─────────────────────────────────────────────────
-                     FILA 6: JUSTIFICACIÓN DE LAS AYUDAS
-                     Datos que NO salen de la BDNS ni de la API: proceden de
-                     una respuesta de transparencia de la Secretaría de Estado
-                     de Derechos Sociales. Por eso van en HTML y no por fetch.
-                     Al llegar datos nuevos hay que tocar aquí y la fecha.
+                     FILA 5B: EL MÍNIMO DE 10.000 €
+                     Datos escritos a mano, de la resolución definitiva de
+                     EELL 2026 (data/raw/eell/2026/). No salen de la API: el
+                     desglose por causa de UN año concreto no lo sirve ningún
+                     endpoint, y la numeración de causas cambia cada
+                     convocatoria. Al llegar un año nuevo hay que revisarlo.
                      ───────────────────────────────────────────────── -->
                 <div class="card-grafico mb-lg">
                     <div class="card-grafico__cabecera">
                         <div>
                             <p class="card-grafico__titulo">
-                                Qué ha pasado después: la justificación de las ayudas
+                                El error más común: pedir menos del mínimo
                             </p>
                             <p class="card-grafico__subtitulo">
-                                Renuncias, pérdidas del derecho al cobro y reintegros en las
-                                convocatorias de 2023, 2024 y 2025
+                                Causas de inadmisión en la convocatoria de 2026
                             </p>
                         </div>
                     </div>
 
                     <p class="justif__texto">
-                        Recibir la subvención no es lo mismo que gastarla, y cada año se quedan
-                        fuera muchísimas entidades por puntuación. Preguntamos a la Administración
-                        qué había pasado con el dinero concedido. A
-                        <strong>9 de septiembre de 2026</strong> respondió esto:
+                        De las <strong>112 solicitudes inadmitidas</strong> en 2026,
+                        <strong>77 lo fueron por pedir menos de 10.000 €</strong>, que es el
+                        importe mínimo que la convocatoria admite. Son el
+                        <strong>69 %</strong> de las inadmisiones: la causa principal, y con
+                        mucha diferencia sobre las demás.
+                    </p>
+
+                    <p class="justif__texto">
+                        Merece la pena detenerse en lo que significa. No es un papel que falte
+                        ni un plazo que se pase: son ayuntamientos que pidieron
+                        <strong>menos dinero del permitido</strong> y se quedaron sin nada por
+                        ello. Si se le suman las 6 que pidieron más del máximo de 80.000 €,
+                        <strong>83 de las 112 inadmisiones —tres de cada cuatro— se deciden
+                        solo por la cantidad solicitada</strong>, antes de valorar el proyecto.
                     </p>
 
                     <ul class="justif__hallazgos">
-                        <li><strong>Ninguna entidad local ha renunciado</strong> a la subvención.</li>
-                        <li><strong>Ninguna ha perdido el derecho al cobro</strong>, ni total ni
-                            parcialmente.</li>
-                        <li><strong>No consta ningún expediente de reintegro</strong> iniciado ni
-                            resuelto.</li>
+                        <li><strong>77</strong> por pedir menos del mínimo de 10.000 €.</li>
+                        <li><strong>12</strong> por presentar la solicitud fuera de plazo.</li>
+                        <li><strong>11</strong> por no completar la documentación tras el
+                            requerimiento de subsanación.</li>
+                        <li><strong>6</strong> por pedir más del máximo de 80.000 €.</li>
+                        <li><strong>3</strong> por no reunir la condición de entidad
+                            beneficiaria y <strong>3</strong> por concurrir a la vez de forma
+                            individual y en agrupación.</li>
                     </ul>
 
                     <p class="justif__texto">
-                        Hasta ahí, <strong>no hay dinero devuelto ni recuperado</strong>. Pero son
-                        datos <strong>provisionales</strong>: la revisión de las cuentas
-                        justificativas seguía abierta y de la convocatoria de 2025, aún en
-                        ejecución, solo se respondió a esas dos primeras preguntas. Lo que sí
-                        consta son entidades que <strong>no presentaron la justificación en
-                        plazo</strong> y a las que se requirió el trámite — que no es perder la
-                        ayuda, y que varias resolvieron presentándola después. Las que no lo hagan
-                        sí tienen un camino marcado: no justificar es <strong>causa de
-                        reintegro</strong> (Ley 38/2003, art. 37.1.c).
+                        El mínimo y el máximo están en la disposición tercera.3 de la
+                        convocatoria. Para quien vaya a solicitarla, es el detalle que más
+                        solicitudes tumba: conviene comprobar la horquilla antes de calcular el
+                        proyecto, porque quedarse corto cuesta lo mismo que no presentarse.
                     </p>
+                </div><!-- /fila 5B mínimo -->
 
-                    <details class="justif__detalle">
-                        <summary class="justif__summary">
-                            Convocatoria 2023 — 5 entidades fuera de plazo, 2 regularizadas
-                        </summary>
-                        <div class="justif__cuerpo">
-                            <ol class="justif__lista">
-                                    <li><span class="justif__exp">EXP2023008825</span> Icod de los Vinos</li>
-                                    <li><span class="justif__exp">EXP2023008995</span> Granada<span class="justif__ok">justificó tras el requerimiento</span></li>
-                                    <li><span class="justif__exp">EXP2023009029</span> Montoliu de Lleida</li>
-                                    <li><span class="justif__exp">EXP2023009089</span> Puigverd de Lérida<span class="justif__ok">justificó tras el requerimiento</span></li>
-                                    <li><span class="justif__exp">EXP2023009485</span> Langreo</li>
-                            </ol>
-                            <p class="card-grafico__nota card-grafico__nota--xs">
-                                Tras el requerimiento presentaron la justificación los
-                                ayuntamientos de Granada y Puigverd de Lérida. Quedaban tres sin
-                                justificar en la fecha de la respuesta.
+                <!-- ─────────────────────────────────────────────────
+                     FILA 5C: ADMITIDAS PERO SIN PRESUPUESTO
+                     Se rellena desde GET /estadisticas/ (el general, no el de
+                     eell: los totales por estado y los umbrales de corte solo
+                     están ahí). Nada escrito a mano: los recuentos, los
+                     porcentajes y la nota de corte salen de la API.
+                     ───────────────────────────────────────────────── -->
+                <div class="card-grafico mb-lg">
+                    <div class="card-grafico__cabecera">
+                        <div>
+                            <p class="card-grafico__titulo">
+                                Admitidas, pero sin presupuesto
+                            </p>
+                            <p class="card-grafico__subtitulo">
+                                Entidades que cumplían todo y se quedaron sin ayuda porque el
+                                crédito se agotó
                             </p>
                         </div>
-                    </details>
-
-                    <details class="justif__detalle">
-                        <summary class="justif__summary">
-                            Convocatoria 2024 — 21 entidades fuera de plazo, con el trámite requerido
-                        </summary>
-                        <div class="justif__cuerpo">
-                            <ol class="justif__lista">
-                                    <li><span class="justif__exp">EXP2024/007231</span> Mancomunidad de Servicios de la Sagra Baja</li>
-                                    <li><span class="justif__exp">EXP2024/005680</span> Quismondo</li>
-                                    <li><span class="justif__exp">EXP2024/006679</span> San Esteban del Valle</li>
-                                    <li><span class="justif__exp">EXP2024/007190</span> Alcalá la Real</li>
-                                    <li><span class="justif__exp">EXP2024/007457</span> Chella</li>
-                                    <li><span class="justif__exp">EXP2024/007461</span> Caspe</li>
-                                    <li><span class="justif__exp">EXP2024/007467</span> Valderrubio</li>
-                                    <li><span class="justif__exp">EXP2024/007566</span> Linyola</li>
-                                    <li><span class="justif__exp">EXP2024/007597</span> Güevéjar</li>
-                                    <li><span class="justif__exp">EXP2024/007734</span> Granada</li>
-                                    <li><span class="justif__exp">EXP2024/008174</span> Avinyó</li>
-                                    <li><span class="justif__exp">EXP2024/008188</span> Yuncos</li>
-                                    <li><span class="justif__exp">EXP2024/008220</span> Losar de la Vera</li>
-                                    <li><span class="justif__exp">EXP2024/008225</span> Benasque</li>
-                                    <li><span class="justif__exp">EXP2024/008309</span> Romangordo</li>
-                                    <li><span class="justif__exp">EXP2024/008338</span> Santa Cruz de Mudela</li>
-                                    <li><span class="justif__exp">EXP2024/008407</span> La Iruela</li>
-                                    <li><span class="justif__exp">EXP2024/008556</span> Santa Cruz del Retamar</li>
-                                    <li><span class="justif__exp">EXP2024/008570</span> Potries</li>
-                                    <li><span class="justif__exp">EXP2024/008576</span> Valdetorres de Jarama</li>
-                                    <li><span class="justif__exp">EXP2024/008803</span> Artesa de Lleida</li>
-                            </ol>
-                            <p class="card-grafico__nota card-grafico__nota--xs">
-                                Por orden de expediente. La respuesta no indica cuáles han
-                                regularizado después.
-                            </p>
-                        </div>
-                    </details>
+                    </div>
 
                     <p class="justif__texto">
-                        <strong>Granada aparece en las dos listas.</strong> Seguimos pidiendo la
-                        información actualizada y la publicaremos aquí.
+                        No todas las que se quedan fuera lo hacen por un error. La mayoría
+                        presentó bien la solicitud, pasó la valoración y aun así no recibió
+                        nada: el dinero de la convocatoria se agota antes de llegar a ellas.
+                        Es el grupo más numeroso con diferencia, y el que no suele contarse.
                     </p>
 
-                    <p class="card-grafico__nota">
-                        <strong>Fuente:</strong> Secretaría de Estado de Derechos Sociales, con
-                        datos de la Dirección General de Derechos de los Animales, en respuesta a
-                        una solicitud de acceso a la información pública. La primera respuesta no
-                        traía estos datos: se limitó a remitir las convocatorias y a decir que las
-                        cuentas estaban en revisión. Llegaron <strong>tras reclamar ante el Consejo
-                        de Transparencia y Buen Gobierno</strong>, y el propio Ministerio pidió al
-                        Consejo que estimara la reclamación.
-                    </p>
+                    <ul class="justif__hallazgos" id="sin-credito-lista">
+                        <li class="estado-carga">Cargando…</li>
+                    </ul>
 
-                    <p class="card-grafico__nota card-grafico__nota--xs">
-                        <strong>Y no es un caso aislado.</strong> Las dos veces que hemos pedido
-                        datos a esta Dirección General ha hecho falta reclamar para conseguirlos, y
-                        las dos veces la reclamación prosperó; la anterior fue por las puntuaciones
-                        desglosadas de varias entidades beneficiarias. Si pides información pública
-                        y te responden con evasivas o con un «está en revisión», no es mala suerte:
-                        <strong>merece la pena reclamar</strong>. En
-                        <a href="recursos.html">Recursos</a> explicamos cómo se hace y en qué se
-                        diferencia de una queja.
-                    </p>
-                </div><!-- /fila 6 justificación -->
+                    <p class="justif__texto" id="sin-credito-cierre"></p>
+                </div><!-- /fila 5C sin presupuesto -->
+
+                <!-- El bloque de la justificación de las ayudas vivía aquí y se fusionó
+                     con el de transparencia.html el 30-11-2026. Había DOS versiones de los
+                     mismos datos, una en cada página, y no decían lo mismo: aquí estaban el
+                     relato y las entidades una a una, y allí los porcentajes y los importes.
+                     Al llegar la información actualizada —que se sigue pidiendo— habría
+                     habido que tocar las dos, y es de las cosas que se olvidan.
+
+                     Se deja el enlace porque quien mira estas cifras quiere saber qué pasó
+                     después con ese dinero. Si el ancla cambia allí, cambia aquí. -->
+                <p class="nota-asterisco">
+                    <strong>¿Y qué ha pasado después con ese dinero?</strong> Las renuncias, las
+                    justificaciones fuera de plazo y los reintegros de 2023, 2024 y 2025 están en
+                    <a href="transparencia.html#justificacion">Transparencia</a>, con las entidades
+                    una a una. Son datos que no publica nadie: hubo que pedirlos por escrito y
+                    reclamar ante el Consejo de Transparencia para conseguirlos.
+                </p>
 
             </div><!-- /contenedor -->
         </section>
@@ -641,6 +631,7 @@
     <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha384-cxOPjt7s7Iz04uaHJceBmS+qpjv2JkIHNVcuOrM+YHwZOmJGBXI00mdUXEq65HTH" crossorigin="anonymous" defer onerror="this.onerror=null; var s=document.createElement('script'); s.src='/assets/vendor/leaflet.js'; s.defer=true; document.head.appendChild(s);"></script>
     <script src="js/mapa-ccaa.js" defer></script>
     <script src="js/modal-ccaa.js" defer></script>
+    <script src="js/captura-png.js" defer></script>
     <script src="js/estadisticas-eell.js" defer></script>
 
 </body>

@@ -1,163 +1,608 @@
 {
   "_meta": {
     "descripcion": "Catálogo de causas de exclusión por (tipo, año). Datos de referencia históricos e inmutables, revisados manualmente a partir de las resoluciones oficiales (BOE/DGDA). Se usan como fuente canónica porque las fuentes originales tienen huecos y erratas. La causa por entidad se guarda como código; este catálogo resuelve código -> motivo.",
-    "notas": "EELL 2025 sigue la numeración del ANEXO III oficial (1-41), no la tabla resumen 1-25. Corregidas dos erratas de la fuente oficial: 'Ley 38/2033' -> '38/2003' (EELL 2023 cód. 16 y 2024 cód. J) y 'cuplimentada' -> 'cumplimentada' (EPA 2025 cód. 13)."
+    "notas": "EELL 2025 sigue la numeración del ANEXO III oficial (1-41), no la tabla resumen 1-25. Corregidas dos erratas de la fuente oficial: 'Ley 38/2033' -> '38/2003' (EELL 2023 cód. 16 y 2024 cód. J) y 'cuplimentada' -> 'cumplimentada' (EPA 2025 cód. 13). EELL 2026 NO trae lista numerada: su resolución escribe la causa en prosa dentro de la fila de cada entidad, así que la numeración 1-6 es propia de este proyecto, ordenada por la disposición citada. Los 157 textos del documento se reducen a esas 6 causas; la variación restante es la disposición concreta y erratas de la fuente (4.1ª por 4.1º, 'quinta.5,a)', 'Cumplimiento' por 'Incumplimiento' en la causa 1). El campo texto_resolucion guarda la frase que identifica cada causa y es lo que usa normalizar_causa_exclusion.py. FAMILIAS: cada código lleva además una `familia`, que agrupa los de las cuatro convocatorias por el requisito que falla, no por su numeración. Hace falta porque los códigos no son comparables entre años: 2024 usa letras (A-M) y los demás números, y el «5» de 2023 no es el «5» de 2025. Sin familias, la gráfica de causas solo puede mostrar un año. El nombre legible de cada familia está en `_meta.familias`; aquí va solo el identificador, para no repetir el texto en 78 sitios.",
+    "familias": {
+      "programa_colonias": "Programa municipal de colonias felinas",
+      "cronograma": "Cronograma de actuaciones (Anexo II)",
+      "declaraciones_responsables": "Declaraciones responsables y certificados",
+      "cuantia": "Cuantía fuera de la horquilla permitida",
+      "memoria_tecnica": "Memoria técnica (Anexo III)",
+      "memoria_proyecto": "Memoria descriptiva del proyecto (Anexo I)",
+      "representacion": "Acreditación del poder de quien firma",
+      "fuera_de_plazo": "Fuera de plazo",
+      "castellano": "Documentación no redactada en castellano",
+      "subsanacion": "No subsanó el requerimiento",
+      "no_beneficiaria": "No reúne la condición de beneficiaria",
+      "proyecto_no_subvencionable": "El proyecto no es subvencionable",
+      "duplicidad": "Más de una solicitud de la misma entidad",
+      "solicitud_forma": "La solicitud: forma, firma o modelo",
+      "agrupacion": "Defectos del acuerdo de agrupación",
+      "datos_incorrectos": "Datos inexactos o contradictorios"
+    }
   },
   "epa": {
     "2021": {
-      "1": { "motivo": "No estar al corriente de las obligaciones tributarias." },
-      "2": { "motivo": "No estar o no acreditar estar al corriente de las obligaciones tributarias." },
-      "3": { "motivo": "No indicar cuenta corriente de pago válida a nombre de la Entidad. No estar al corriente de las obligaciones tributarias." },
-      "4": { "motivo": "Solicitud de ayuda para gastos no contemplados en la convocatoria." },
-      "5": { "motivo": "Solicitud presentada fuera de plazo." },
-      "6": { "motivo": "Solicitud no presentada conforme a lo establecido en la Convocatoria." }
+      "1": {
+        "motivo": "No estar al corriente de las obligaciones tributarias."
+      },
+      "2": {
+        "motivo": "No estar o no acreditar estar al corriente de las obligaciones tributarias."
+      },
+      "3": {
+        "motivo": "No indicar cuenta corriente de pago válida a nombre de la Entidad. No estar al corriente de las obligaciones tributarias."
+      },
+      "4": {
+        "motivo": "Solicitud de ayuda para gastos no contemplados en la convocatoria."
+      },
+      "5": {
+        "motivo": "Solicitud presentada fuera de plazo."
+      },
+      "6": {
+        "motivo": "Solicitud no presentada conforme a lo establecido en la Convocatoria."
+      }
     },
     "2022": {
-      "1": { "motivo": "El solicitante en una persona física.", "articulo": "3.1" },
-      "2": { "motivo": "Solicitud presentada fuera de plazo.", "articulo": "5.1" },
-      "3": { "motivo": "Solicitud no presentada por sede electrónica – No subsanable.", "articulo": "5.2" },
-      "4": { "motivo": "No indicar cuenta corriente de pago válida a nombre de la Entidad.", "articulo": "5.3.2" },
-      "5": { "motivo": "No presentar tarjeta de identificación fiscal.", "articulo": "5.5.a" },
-      "6": { "motivo": "No presentar copia de los estatutos.", "articulo": "5.5.b.1" },
-      "7": { "motivo": "No acreditar inscripción en alguno de los registros indicados en el artículo 5.5.b de la convocatoria.", "articulo": "5.5.b.2" },
-      "8": { "motivo": "No acreditar la persona física ostentar la representación legal de la Entidad.", "articulo": "5.5.c" },
-      "9": { "motivo": "No estar o no acreditar estar al corriente de las obligaciones con la Seguridad Social.", "articulo": "5.5.d" },
-      "10": { "motivo": "No estar o no acreditar estar al corriente de las obligaciones tributarias.", "articulo": "5.5.e" },
-      "11": { "motivo": "Falta Anexo I de Solicitud.", "articulo": "5.2" },
-      "12": { "motivo": "Falta Anexo II firmado electrónicamente, de declaración responsable de no estar incurso en alguna causa de incompatibilidad o prohibición para obtener subvenciones.", "articulo": "5.5.f" },
-      "13": { "motivo": "Falta de Anexo III. Tabla resumen de la previsión de tratamientos y los gastos que generen.", "articulo": "5.5.h" }
+      "1": {
+        "motivo": "El solicitante en una persona física.",
+        "articulo": "3.1"
+      },
+      "2": {
+        "motivo": "Solicitud presentada fuera de plazo.",
+        "articulo": "5.1"
+      },
+      "3": {
+        "motivo": "Solicitud no presentada por sede electrónica – No subsanable.",
+        "articulo": "5.2"
+      },
+      "4": {
+        "motivo": "No indicar cuenta corriente de pago válida a nombre de la Entidad.",
+        "articulo": "5.3.2"
+      },
+      "5": {
+        "motivo": "No presentar tarjeta de identificación fiscal.",
+        "articulo": "5.5.a"
+      },
+      "6": {
+        "motivo": "No presentar copia de los estatutos.",
+        "articulo": "5.5.b.1"
+      },
+      "7": {
+        "motivo": "No acreditar inscripción en alguno de los registros indicados en el artículo 5.5.b de la convocatoria.",
+        "articulo": "5.5.b.2"
+      },
+      "8": {
+        "motivo": "No acreditar la persona física ostentar la representación legal de la Entidad.",
+        "articulo": "5.5.c"
+      },
+      "9": {
+        "motivo": "No estar o no acreditar estar al corriente de las obligaciones con la Seguridad Social.",
+        "articulo": "5.5.d"
+      },
+      "10": {
+        "motivo": "No estar o no acreditar estar al corriente de las obligaciones tributarias.",
+        "articulo": "5.5.e"
+      },
+      "11": {
+        "motivo": "Falta Anexo I de Solicitud.",
+        "articulo": "5.2"
+      },
+      "12": {
+        "motivo": "Falta Anexo II firmado electrónicamente, de declaración responsable de no estar incurso en alguna causa de incompatibilidad o prohibición para obtener subvenciones.",
+        "articulo": "5.5.f"
+      },
+      "13": {
+        "motivo": "Falta de Anexo III. Tabla resumen de la previsión de tratamientos y los gastos que generen.",
+        "articulo": "5.5.h"
+      }
     },
     "2023": {
-      "1": { "motivo": "El solicitante no es una entidad de protección animal.", "articulo": "3.1" },
-      "2": { "motivo": "Solicitud presentada fuera de plazo.", "articulo": "5.1" },
-      "3": { "motivo": "Solicitud no presentada en la forma establecida en la convocatoria.", "articulo": "5.2" },
-      "4": { "motivo": "No presentar tarjeta de identificación fiscal.", "articulo": "5.5.a" },
-      "5": { "motivo": "No presentar copia de los estatutos.", "articulo": "5.5.b" },
-      "6": { "motivo": "No acreditar inscripción de la creación de la entidad en alguno de los registros indicados en el art.5.5.c de la convocatoria.", "articulo": "5.5.c" },
-      "7": { "motivo": "No acreditar la persona física que presenta la solicitud ostentar la representación legal de la Entidad.", "articulo": "5.5.d" },
-      "8": { "motivo": "No acreditar estar al corriente de las obligaciones con la Seguridad Social.", "articulo": "5.5.e" },
-      "9": { "motivo": "No acreditar estar al corriente de las obligaciones tributarias.", "articulo": "5.5.f" },
-      "10": { "motivo": "No presentar declaración de las subvenciones solicitadas o concedidas hasta la fecha destinadas a sufragar los mismos gastos durante el mismo periodo subvencionable o presentarla sin firmar electrónicamente.", "articulo": "5.5.h" },
-      "11": { "motivo": "La declaración de las subvenciones solicitadas o concedidas hasta la fecha destinadas a sufragar los mismos gastos durante el mismo periodo subvencionable está incompleta o es incorrecta.", "articulo": "5.5.h" },
-      "12": { "motivo": "No presentar la declaración responsable de no estar incurso en alguna causa de incompatibilidad o prohibición para obtener subvenciones firmada electrónicamente.", "articulo": "5.5.i" }
+      "1": {
+        "motivo": "El solicitante no es una entidad de protección animal.",
+        "articulo": "3.1"
+      },
+      "2": {
+        "motivo": "Solicitud presentada fuera de plazo.",
+        "articulo": "5.1"
+      },
+      "3": {
+        "motivo": "Solicitud no presentada en la forma establecida en la convocatoria.",
+        "articulo": "5.2"
+      },
+      "4": {
+        "motivo": "No presentar tarjeta de identificación fiscal.",
+        "articulo": "5.5.a"
+      },
+      "5": {
+        "motivo": "No presentar copia de los estatutos.",
+        "articulo": "5.5.b"
+      },
+      "6": {
+        "motivo": "No acreditar inscripción de la creación de la entidad en alguno de los registros indicados en el art.5.5.c de la convocatoria.",
+        "articulo": "5.5.c"
+      },
+      "7": {
+        "motivo": "No acreditar la persona física que presenta la solicitud ostentar la representación legal de la Entidad.",
+        "articulo": "5.5.d"
+      },
+      "8": {
+        "motivo": "No acreditar estar al corriente de las obligaciones con la Seguridad Social.",
+        "articulo": "5.5.e"
+      },
+      "9": {
+        "motivo": "No acreditar estar al corriente de las obligaciones tributarias.",
+        "articulo": "5.5.f"
+      },
+      "10": {
+        "motivo": "No presentar declaración de las subvenciones solicitadas o concedidas hasta la fecha destinadas a sufragar los mismos gastos durante el mismo periodo subvencionable o presentarla sin firmar electrónicamente.",
+        "articulo": "5.5.h"
+      },
+      "11": {
+        "motivo": "La declaración de las subvenciones solicitadas o concedidas hasta la fecha destinadas a sufragar los mismos gastos durante el mismo periodo subvencionable está incompleta o es incorrecta.",
+        "articulo": "5.5.h"
+      },
+      "12": {
+        "motivo": "No presentar la declaración responsable de no estar incurso en alguna causa de incompatibilidad o prohibición para obtener subvenciones firmada electrónicamente.",
+        "articulo": "5.5.i"
+      }
     },
     "2024": {
-      "3.1": { "motivo": "Solicitud fuera de plazo o no presentada por SIGES tal como se exige la convocatoria." },
-      "4": { "motivo": "No presentar la opción de línea de subvención escogida." },
-      "5": { "motivo": "No presentar tarjeta de identificación fiscal." },
-      "6": { "motivo": "No presentar copia de los estatutos." },
-      "7": { "motivo": "No acreditar inscripción de la entidad en alguno de los registros indicados en el artículo 5.5.c de la convocatoria." },
-      "8": { "motivo": "No acreditar la persona física que presenta la solicitud ostentar la representación legal de la Entidad." },
-      "9": { "motivo": "Estar incurso en alguna causa de incompatibilidad o prohibición para obtener subvenciones." }
+      "3.1": {
+        "motivo": "Solicitud fuera de plazo o no presentada por SIGES tal como se exige la convocatoria."
+      },
+      "4": {
+        "motivo": "No presentar la opción de línea de subvención escogida."
+      },
+      "5": {
+        "motivo": "No presentar tarjeta de identificación fiscal."
+      },
+      "6": {
+        "motivo": "No presentar copia de los estatutos."
+      },
+      "7": {
+        "motivo": "No acreditar inscripción de la entidad en alguno de los registros indicados en el artículo 5.5.c de la convocatoria."
+      },
+      "8": {
+        "motivo": "No acreditar la persona física que presenta la solicitud ostentar la representación legal de la Entidad."
+      },
+      "9": {
+        "motivo": "Estar incurso en alguna causa de incompatibilidad o prohibición para obtener subvenciones."
+      }
     },
     "2025": {
-      "1": { "motivo": "La entidad solicitante no es una entidad de protección animal." },
-      "2": { "motivo": "La entidad solicitante concurre en alguna de las circunstancias del artículo 13.2 de la Ley 38/2003, de 17 de noviembre, General de Subvenciones." },
-      "3": { "motivo": "Solicitud presentada fuera de plazo." },
-      "4": { "motivo": "Solicitud: No presentado modelo oficial o no presentada." },
-      "5": { "motivo": "Solicitud: Firma no válida." },
-      "6.a": { "motivo": "Apartado Solicitud de subvenciones Incompleto." },
-      "6.b": { "motivo": "Apartado Solicitud de subvenciones mal cumplimentado." },
-      "6.c": { "motivo": "Apartado Memoria explicativa del programa incompleto." },
-      "6.d": { "motivo": "Apartado Memoria explicativa del programa mal cumplimentado." },
-      "6.e": { "motivo": "Apartado Declaración responsable de otras ayudas y compromiso de actualización de la información incompleto." },
-      "6.f": { "motivo": "Apartado Declaración responsable de otras ayudas y compromiso de actualización de la información mal cumplimentado." },
-      "6.g": { "motivo": "Apartado Datos del/de la representante legal de la entidad solicitante incompleto." },
-      "6.h": { "motivo": "Apartado Datos del/de la representante legal de la entidad solicitante mal cumplimentado." },
-      "7": { "motivo": "Certificado de estar al corriente de las obligaciones tributarias: No autoriza la consulta directa del certificado, y el certificado aportado no está en vigor o no es específico para el procedimiento de subvenciones." },
-      "8": { "motivo": "Certificado de estar al corriente de las obligaciones tributarias: No autoriza la consulta directa del certificado y no aporta el certificado." },
-      "9": { "motivo": "Certificado de estar al corriente de las obligaciones frente a la Seguridad Social: No autoriza la consulta directa del certificado, y el certificado aportado no está en vigor o no es específico para el procedimiento de subvenciones." },
-      "10": { "motivo": "Certificado de estar al corriente de las obligaciones frente a la Seguridad Social: No autoriza la consulta directa del certificado y no aporta el certificado." },
-      "11": { "motivo": "Declaración responsable de que la entidad solicitante no está incursa en las prohibiciones (Anexo II): Firma no válida." },
-      "12": { "motivo": "Declaración responsable de que la entidad solicitante no está incursa en las prohibiciones (Anexo II): Incompleta." },
-      "13": { "motivo": "Declaración responsable de que la entidad solicitante no está incursa en las prohibiciones (Anexo II): Mal cumplimentada." },
-      "14": { "motivo": "Declaración responsable de que la entidad solicitante no está incursa en las prohibiciones (Anexo II): No presentada." },
-      "15": { "motivo": "Copia digitalizada de la tarjeta de identificación fiscal definitiva: Presentada, pero no definitiva." },
-      "16": { "motivo": "Copia digitalizada de la tarjeta de identificación fiscal definitiva: No presentada." },
-      "17": { "motivo": "Estatutos: No están en vigor." },
-      "18": { "motivo": "Estatutos: No presentados." },
-      "19": { "motivo": "Inscripción de la entidad: No presentada." },
-      "20": { "motivo": "Acreditación de la representación de la persona física que presenta la solicitud: No presentada." }
+      "1": {
+        "motivo": "La entidad solicitante no es una entidad de protección animal."
+      },
+      "2": {
+        "motivo": "La entidad solicitante concurre en alguna de las circunstancias del artículo 13.2 de la Ley 38/2003, de 17 de noviembre, General de Subvenciones."
+      },
+      "3": {
+        "motivo": "Solicitud presentada fuera de plazo."
+      },
+      "4": {
+        "motivo": "Solicitud: No presentado modelo oficial o no presentada."
+      },
+      "5": {
+        "motivo": "Solicitud: Firma no válida."
+      },
+      "6.a": {
+        "motivo": "Apartado Solicitud de subvenciones Incompleto."
+      },
+      "6.b": {
+        "motivo": "Apartado Solicitud de subvenciones mal cumplimentado."
+      },
+      "6.c": {
+        "motivo": "Apartado Memoria explicativa del programa incompleto."
+      },
+      "6.d": {
+        "motivo": "Apartado Memoria explicativa del programa mal cumplimentado."
+      },
+      "6.e": {
+        "motivo": "Apartado Declaración responsable de otras ayudas y compromiso de actualización de la información incompleto."
+      },
+      "6.f": {
+        "motivo": "Apartado Declaración responsable de otras ayudas y compromiso de actualización de la información mal cumplimentado."
+      },
+      "6.g": {
+        "motivo": "Apartado Datos del/de la representante legal de la entidad solicitante incompleto."
+      },
+      "6.h": {
+        "motivo": "Apartado Datos del/de la representante legal de la entidad solicitante mal cumplimentado."
+      },
+      "7": {
+        "motivo": "Certificado de estar al corriente de las obligaciones tributarias: No autoriza la consulta directa del certificado, y el certificado aportado no está en vigor o no es específico para el procedimiento de subvenciones."
+      },
+      "8": {
+        "motivo": "Certificado de estar al corriente de las obligaciones tributarias: No autoriza la consulta directa del certificado y no aporta el certificado."
+      },
+      "9": {
+        "motivo": "Certificado de estar al corriente de las obligaciones frente a la Seguridad Social: No autoriza la consulta directa del certificado, y el certificado aportado no está en vigor o no es específico para el procedimiento de subvenciones."
+      },
+      "10": {
+        "motivo": "Certificado de estar al corriente de las obligaciones frente a la Seguridad Social: No autoriza la consulta directa del certificado y no aporta el certificado."
+      },
+      "11": {
+        "motivo": "Declaración responsable de que la entidad solicitante no está incursa en las prohibiciones (Anexo II): Firma no válida."
+      },
+      "12": {
+        "motivo": "Declaración responsable de que la entidad solicitante no está incursa en las prohibiciones (Anexo II): Incompleta."
+      },
+      "13": {
+        "motivo": "Declaración responsable de que la entidad solicitante no está incursa en las prohibiciones (Anexo II): Mal cumplimentada."
+      },
+      "14": {
+        "motivo": "Declaración responsable de que la entidad solicitante no está incursa en las prohibiciones (Anexo II): No presentada."
+      },
+      "15": {
+        "motivo": "Copia digitalizada de la tarjeta de identificación fiscal definitiva: Presentada, pero no definitiva."
+      },
+      "16": {
+        "motivo": "Copia digitalizada de la tarjeta de identificación fiscal definitiva: No presentada."
+      },
+      "17": {
+        "motivo": "Estatutos: No están en vigor."
+      },
+      "18": {
+        "motivo": "Estatutos: No presentados."
+      },
+      "19": {
+        "motivo": "Inscripción de la entidad: No presentada."
+      },
+      "20": {
+        "motivo": "Acreditación de la representación de la persona física que presenta la solicitud: No presentada."
+      }
     }
   },
   "eell": {
     "2023": {
-      "1": { "motivo": "El solicitante no es una entidad local susceptible de ser beneficiaria.", "articulo": "3.1" },
-      "2": { "motivo": "No acreditar disponer de un Programa de Gestión Ética de Colonias Felinas aprobado por el Ayuntamiento.", "articulo": "3.1.a" },
-      "3": { "motivo": "No acreditar que los Ayuntamientos que integran la entidad supramunicipal solicitante disponen de un Programa de Gestión Ética de Colonias Felinas aprobado.", "articulo": "3.1.b" },
-      "4": { "motivo": "El proyecto presentado no se ajusta a los tipos de proyectos subvencionables establecidos en la convocatoria.", "articulo": "4.1" },
-      "5": { "motivo": "Solicitud presentada fuera de plazo.", "articulo": "5.1" },
-      "6": { "motivo": "Solicitud no presentada en la forma establecida en la convocatoria.", "articulo": "5.2" },
-      "7": { "motivo": "No aportar Memoria descriptiva del proyecto firmada electrónicamente.", "articulo": "6.1.b" },
-      "8": { "motivo": "No aportar cronograma de actuaciones.", "articulo": "6.1.c" },
-      "9": { "motivo": "El cronograma de actuaciones presentado está incompleto y/o no se ajusta al Anexo II.", "articulo": "6.1.c" },
-      "10": { "motivo": "El cronograma de actuaciones no se ajusta al ámbito temporal de la convocatoria.", "articulo": "6.1.c" },
-      "11": { "motivo": "Los conceptos incluidos en el cronograma de actuaciones no están correctamente asignados en cada una de las actuaciones.", "articulo": "6.1.c" },
-      "12": { "motivo": "No acreditar la persona física que presenta la solicitud ostentar la representación legal de la Entidad.", "articulo": "6.1.d" },
-      "13": { "motivo": "No presentar declaración responsable del compromiso de cofinanciación o no presentarlo firmado electrónicamente.", "articulo": "6.1.e" },
-      "14": { "motivo": "No presentar declaración responsable de las ayudas solicitadas o percibidas por la entidad local procedentes de otras Administraciones o entidades para la misma finalidad y objeto o presentarla sin firmar electrónicamente.", "articulo": "6.1.f" },
-      "15": { "motivo": "No presentar declaración responsable de que la entidad local no tiene deudas por reintegro de ayudas, préstamos o anticipos con la Administración o presentarla sin firmar electrónicamente.", "articulo": "6.1.g" },
-      "16": { "motivo": "No presentar la declaración responsable de que la entidad local no está incursa en alguna de las prohibiciones a las que se refiere el artículo 13.2 de la Ley 38/2003, de 17 de noviembre, o presentarla sin firmar electrónicamente.", "articulo": "6.1.h" },
-      "17": { "motivo": "Todos o alguno de los documentos preceptivos aportados no están redactados en castellano.", "articulo": "6.2" },
-      "18": { "motivo": "No presentar documentación de subsanación o hacerlo fuera de plazo.", "articulo": "10.1" }
+      "1": {
+        "motivo": "El solicitante no es una entidad local susceptible de ser beneficiaria.",
+        "articulo": "3.1",
+        "familia": "no_beneficiaria"
+      },
+      "2": {
+        "motivo": "No acreditar disponer de un Programa de Gestión Ética de Colonias Felinas aprobado por el Ayuntamiento.",
+        "articulo": "3.1.a",
+        "familia": "programa_colonias"
+      },
+      "3": {
+        "motivo": "No acreditar que los Ayuntamientos que integran la entidad supramunicipal solicitante disponen de un Programa de Gestión Ética de Colonias Felinas aprobado.",
+        "articulo": "3.1.b",
+        "familia": "programa_colonias"
+      },
+      "4": {
+        "motivo": "El proyecto presentado no se ajusta a los tipos de proyectos subvencionables establecidos en la convocatoria.",
+        "articulo": "4.1",
+        "familia": "proyecto_no_subvencionable"
+      },
+      "5": {
+        "motivo": "Solicitud presentada fuera de plazo.",
+        "articulo": "5.1",
+        "familia": "fuera_de_plazo"
+      },
+      "6": {
+        "motivo": "Solicitud no presentada en la forma establecida en la convocatoria.",
+        "articulo": "5.2",
+        "familia": "solicitud_forma"
+      },
+      "7": {
+        "motivo": "No aportar Memoria descriptiva del proyecto firmada electrónicamente.",
+        "articulo": "6.1.b",
+        "familia": "memoria_proyecto"
+      },
+      "8": {
+        "motivo": "No aportar cronograma de actuaciones.",
+        "articulo": "6.1.c",
+        "familia": "cronograma"
+      },
+      "9": {
+        "motivo": "El cronograma de actuaciones presentado está incompleto y/o no se ajusta al Anexo II.",
+        "articulo": "6.1.c",
+        "familia": "cronograma"
+      },
+      "10": {
+        "motivo": "El cronograma de actuaciones no se ajusta al ámbito temporal de la convocatoria.",
+        "articulo": "6.1.c",
+        "familia": "cronograma"
+      },
+      "11": {
+        "motivo": "Los conceptos incluidos en el cronograma de actuaciones no están correctamente asignados en cada una de las actuaciones.",
+        "articulo": "6.1.c",
+        "familia": "cronograma"
+      },
+      "12": {
+        "motivo": "No acreditar la persona física que presenta la solicitud ostentar la representación legal de la Entidad.",
+        "articulo": "6.1.d",
+        "familia": "representacion"
+      },
+      "13": {
+        "motivo": "No presentar declaración responsable del compromiso de cofinanciación o no presentarlo firmado electrónicamente.",
+        "articulo": "6.1.e",
+        "familia": "declaraciones_responsables"
+      },
+      "14": {
+        "motivo": "No presentar declaración responsable de las ayudas solicitadas o percibidas por la entidad local procedentes de otras Administraciones o entidades para la misma finalidad y objeto o presentarla sin firmar electrónicamente.",
+        "articulo": "6.1.f",
+        "familia": "declaraciones_responsables"
+      },
+      "15": {
+        "motivo": "No presentar declaración responsable de que la entidad local no tiene deudas por reintegro de ayudas, préstamos o anticipos con la Administración o presentarla sin firmar electrónicamente.",
+        "articulo": "6.1.g",
+        "familia": "declaraciones_responsables"
+      },
+      "16": {
+        "motivo": "No presentar la declaración responsable de que la entidad local no está incursa en alguna de las prohibiciones a las que se refiere el artículo 13.2 de la Ley 38/2003, de 17 de noviembre, o presentarla sin firmar electrónicamente.",
+        "articulo": "6.1.h",
+        "familia": "declaraciones_responsables"
+      },
+      "17": {
+        "motivo": "Todos o alguno de los documentos preceptivos aportados no están redactados en castellano.",
+        "articulo": "6.2",
+        "familia": "castellano"
+      },
+      "18": {
+        "motivo": "No presentar documentación de subsanación o hacerlo fuera de plazo.",
+        "articulo": "10.1",
+        "familia": "subsanacion"
+      }
     },
     "2024": {
-      "A": { "motivo": "El solicitante no es una entidad local susceptible de ser beneficiaria." },
-      "B": { "motivo": "El Ayuntamiento/s incluidos en el proyecto no acreditan disponer de Programa de Gestión Ética de Colonias Felinas aprobado con anterioridad a la fecha de presentación de solicitudes." },
-      "C": { "motivo": "El proyecto presentado no se ajusta a los tipos de proyectos subvencionables establecidos en la convocatoria." },
-      "D": { "motivo": "Solicitud presentada fuera de plazo." },
-      "E": { "motivo": "No aportar Memoria descriptiva del proyecto según el modelo Anexo I de la convocatoria." },
-      "F": { "motivo": "No aportar Cronograma de Actuaciones correctamente cumplimentado conforme al modelo Anexo II de la convocatoria." },
-      "G": { "motivo": "No presentar declaración responsable del compromiso de cofinanciación por parte del Ayuntamiento." },
-      "H": { "motivo": "No presentar declaración responsable de las ayudas solicitadas o percibidas por la entidad local procedentes de otras Administraciones o entidades para la misma finalidad y objeto." },
-      "I": { "motivo": "No presentar declaración responsable de que la entidad local no tiene deudas por reintegro de ayudas, préstamos o anticipos con la Administración." },
-      "J": { "motivo": "No presentar la declaración responsable de que la entidad local no está incursa en alguna de las prohibiciones a las que se refiere el artículo 13.2 de la Ley 38/2003, de 17 de noviembre." },
-      "K": { "motivo": "Todos o alguno de los documentos preceptivos aportados no están redactados en castellano." },
-      "L": { "motivo": "No presenta memoria técnica conforme a Anexo III de la convocatoria." },
-      "M": { "motivo": "Contener datos inexactos, contradictorios, incongruentes o falsos." }
+      "A": {
+        "motivo": "El solicitante no es una entidad local susceptible de ser beneficiaria.",
+        "familia": "no_beneficiaria"
+      },
+      "B": {
+        "motivo": "El Ayuntamiento/s incluidos en el proyecto no acreditan disponer de Programa de Gestión Ética de Colonias Felinas aprobado con anterioridad a la fecha de presentación de solicitudes.",
+        "familia": "programa_colonias"
+      },
+      "C": {
+        "motivo": "El proyecto presentado no se ajusta a los tipos de proyectos subvencionables establecidos en la convocatoria.",
+        "familia": "proyecto_no_subvencionable"
+      },
+      "D": {
+        "motivo": "Solicitud presentada fuera de plazo.",
+        "familia": "fuera_de_plazo"
+      },
+      "E": {
+        "motivo": "No aportar Memoria descriptiva del proyecto según el modelo Anexo I de la convocatoria.",
+        "familia": "memoria_proyecto"
+      },
+      "F": {
+        "motivo": "No aportar Cronograma de Actuaciones correctamente cumplimentado conforme al modelo Anexo II de la convocatoria.",
+        "familia": "cronograma"
+      },
+      "G": {
+        "motivo": "No presentar declaración responsable del compromiso de cofinanciación por parte del Ayuntamiento.",
+        "familia": "declaraciones_responsables"
+      },
+      "H": {
+        "motivo": "No presentar declaración responsable de las ayudas solicitadas o percibidas por la entidad local procedentes de otras Administraciones o entidades para la misma finalidad y objeto.",
+        "familia": "declaraciones_responsables"
+      },
+      "I": {
+        "motivo": "No presentar declaración responsable de que la entidad local no tiene deudas por reintegro de ayudas, préstamos o anticipos con la Administración.",
+        "familia": "declaraciones_responsables"
+      },
+      "J": {
+        "motivo": "No presentar la declaración responsable de que la entidad local no está incursa en alguna de las prohibiciones a las que se refiere el artículo 13.2 de la Ley 38/2003, de 17 de noviembre.",
+        "familia": "declaraciones_responsables"
+      },
+      "K": {
+        "motivo": "Todos o alguno de los documentos preceptivos aportados no están redactados en castellano.",
+        "familia": "castellano"
+      },
+      "L": {
+        "motivo": "No presenta memoria técnica conforme a Anexo III de la convocatoria.",
+        "familia": "memoria_tecnica"
+      },
+      "M": {
+        "motivo": "Contener datos inexactos, contradictorios, incongruentes o falsos.",
+        "familia": "datos_incorrectos"
+      }
     },
     "2025": {
-      "1": { "motivo": "El solicitante no es una entidad local." },
-      "2": { "motivo": "El solicitante concurre en alguna de las circunstancias del artículo 13.2 de la Ley 38/2003, de 17 de noviembre, General de Subvenciones." },
-      "3": { "motivo": "El proyecto presentado no se ajusta a los proyectos subvencionables establecidos en la disposición cuarta de la Convocatoria." },
-      "4": { "motivo": "Solicitud presentada fuera de plazo." },
-      "5": { "motivo": "Solicitud: Firma no válida o no firmada." },
-      "6": { "motivo": "Solicitud: Incompleta." },
-      "7": { "motivo": "Solicitud: Duplicada." },
-      "8": { "motivo": "Solicitud: No presentado modelo oficial o no presentada." },
-      "9": { "motivo": "Programa municipal de gestión ética de colonias felinas: No está en vigor." },
-      "10": { "motivo": "Programa municipal de gestión ética de colonias felinas: No presentado." },
-      "11": { "motivo": "Anexo I. Memoria descriptiva del proyecto: Firma no válida o no firmado." },
-      "12": { "motivo": "Anexo I. Memoria descriptiva del proyecto: No presentado modelo oficial o no presentado." },
-      "13": { "motivo": "Anexo II. Cronograma de actuaciones: Firma no válida o no firmado." },
-      "14": { "motivo": "Anexo II. Cronograma de actuaciones: Incompleto." },
-      "15": { "motivo": "Anexo II. Cronograma de actuaciones: Incorrecto: gastos no ajustados a la categoría seleccionada." },
-      "16": { "motivo": "Anexo II. Cronograma de actuaciones: No presentado modelo oficial o no presentado." },
-      "17": { "motivo": "Anexo III. Memoria técnica: Firma no válida o no firmado." },
-      "18": { "motivo": "Anexo III. Memoria técnica: No presentado modelo oficial o no presentado." },
-      "19": { "motivo": "Acreditación válida del poder de la persona firmante de la solicitud: Firma no válida o no firmada." },
-      "20": { "motivo": "Acreditación válida del poder de la persona firmante de la solicitud: No presentada." },
-      "21": { "motivo": "Declaración responsable del compromiso de cofinanciación: Firma no válida o no firmada." },
-      "22": { "motivo": "Declaración responsable del compromiso de cofinanciación: No presentada." },
-      "23": { "motivo": "Declaración responsable en la que la entidad solicitante haga constar las ayudas que hayan solicitado o percibido de otras Administraciones o entidades: Firma no válida o no firmada." },
-      "24": { "motivo": "Declaración responsable en la que la entidad solicitante haga constar las ayudas que hayan solicitado o percibido de otras Administraciones o entidades: No presentada." },
-      "25": { "motivo": "Declaración responsable de no tener deudas por reintegro: Firma no válida o no firmada." },
-      "26": { "motivo": "Declaración responsable de no tener deudas por reintegro: No presentada." },
-      "27": { "motivo": "Declaración responsable de que la entidad no está incursa en las prohibiciones para obtener la condición de beneficiaria: Firma no válida o no firmada." },
-      "28": { "motivo": "Declaración responsable de que la entidad no está incursa en las prohibiciones para obtener la condición de beneficiaria: No presentada." },
-      "29": { "motivo": "Certificado de estar al corriente de las obligaciones tributarias o Declaración responsable: No autoriza la consulta directa del certificado, y el certificado aportado no está en vigor o no es específico para el procedimiento de subvenciones." },
-      "30": { "motivo": "Certificado de estar al corriente de las obligaciones tributarias o Declaración responsable: No autoriza la consulta directa del certificado y presenta la declaración responsable con firma no válida o no firmada." },
-      "31": { "motivo": "Certificado de estar al corriente de las obligaciones tributarias o Declaración responsable: No autoriza la consulta directa del certificado y no aporta ni el certificado ni la declaración responsable." },
-      "32": { "motivo": "Certificado de estar al corriente de las obligaciones frente a la Seguridad Social o Declaración responsable: No autoriza la consulta directa del certificado, y el certificado aportado no está en vigor o no es específico para el procedimiento de subvenciones." },
-      "33": { "motivo": "Certificado de estar al corriente de las obligaciones frente a la Seguridad Social o Declaración responsable: No autoriza la consulta directa del certificado y presenta la declaración responsable con firma no válida o no firmada." },
-      "34": { "motivo": "Certificado de estar al corriente de las obligaciones frente a la Seguridad Social o Declaración responsable: No autoriza la consulta directa del certificado y no aporta ni el certificado ni la declaración responsable." },
-      "35": { "motivo": "Toda o alguna de la documentación preceptiva no está redactada en castellano." },
-      "36": { "motivo": "Agrupaciones de municipios: No se ha presentado el acuerdo de agrupación o alguno de los municipios no aporta su conformidad." },
-      "37": { "motivo": "Agrupaciones de municipios: Al menos un Programa municipal no está en vigor o no se puede verificar su vigencia." },
-      "38": { "motivo": "Agrupaciones de municipios: No se presenta al menos uno de los Programas municipales o enlace válido." },
-      "39": { "motivo": "Agrupaciones de municipios: Al menos una entidad no presenta la Declaración Responsable de ayudas solicitadas o percibidas de otras Administraciones o entidades." },
-      "40": { "motivo": "Agrupaciones de municipios: Al menos una entidad no presenta la Declaración Responsable de no tener deudas por reintegro." },
-      "41": { "motivo": "Agrupaciones de municipios: Al menos una entidad no presenta la Declaración Responsable de no estar incursa en las prohibiciones para obtener la condición de beneficiaria." }
+      "1": {
+        "motivo": "El solicitante no es una entidad local.",
+        "familia": "no_beneficiaria"
+      },
+      "2": {
+        "motivo": "El solicitante concurre en alguna de las circunstancias del artículo 13.2 de la Ley 38/2003, de 17 de noviembre, General de Subvenciones.",
+        "familia": "no_beneficiaria"
+      },
+      "3": {
+        "motivo": "El proyecto presentado no se ajusta a los proyectos subvencionables establecidos en la disposición cuarta de la Convocatoria.",
+        "familia": "proyecto_no_subvencionable"
+      },
+      "4": {
+        "motivo": "Solicitud presentada fuera de plazo.",
+        "familia": "fuera_de_plazo"
+      },
+      "5": {
+        "motivo": "Solicitud: Firma no válida o no firmada.",
+        "familia": "solicitud_forma"
+      },
+      "6": {
+        "motivo": "Solicitud: Incompleta.",
+        "familia": "solicitud_forma"
+      },
+      "7": {
+        "motivo": "Solicitud: Duplicada.",
+        "familia": "duplicidad"
+      },
+      "8": {
+        "motivo": "Solicitud: No presentado modelo oficial o no presentada.",
+        "familia": "solicitud_forma"
+      },
+      "9": {
+        "motivo": "Programa municipal de gestión ética de colonias felinas: No está en vigor.",
+        "familia": "programa_colonias"
+      },
+      "10": {
+        "motivo": "Programa municipal de gestión ética de colonias felinas: No presentado.",
+        "familia": "programa_colonias"
+      },
+      "11": {
+        "motivo": "Anexo I. Memoria descriptiva del proyecto: Firma no válida o no firmado.",
+        "familia": "memoria_proyecto"
+      },
+      "12": {
+        "motivo": "Anexo I. Memoria descriptiva del proyecto: No presentado modelo oficial o no presentado.",
+        "familia": "memoria_proyecto"
+      },
+      "13": {
+        "motivo": "Anexo II. Cronograma de actuaciones: Firma no válida o no firmado.",
+        "familia": "cronograma"
+      },
+      "14": {
+        "motivo": "Anexo II. Cronograma de actuaciones: Incompleto.",
+        "familia": "cronograma"
+      },
+      "15": {
+        "motivo": "Anexo II. Cronograma de actuaciones: Incorrecto: gastos no ajustados a la categoría seleccionada.",
+        "familia": "cronograma"
+      },
+      "16": {
+        "motivo": "Anexo II. Cronograma de actuaciones: No presentado modelo oficial o no presentado.",
+        "familia": "cronograma"
+      },
+      "17": {
+        "motivo": "Anexo III. Memoria técnica: Firma no válida o no firmado.",
+        "familia": "memoria_tecnica"
+      },
+      "18": {
+        "motivo": "Anexo III. Memoria técnica: No presentado modelo oficial o no presentado.",
+        "familia": "memoria_tecnica"
+      },
+      "19": {
+        "motivo": "Acreditación válida del poder de la persona firmante de la solicitud: Firma no válida o no firmada.",
+        "familia": "representacion"
+      },
+      "20": {
+        "motivo": "Acreditación válida del poder de la persona firmante de la solicitud: No presentada.",
+        "familia": "representacion"
+      },
+      "21": {
+        "motivo": "Declaración responsable del compromiso de cofinanciación: Firma no válida o no firmada.",
+        "familia": "declaraciones_responsables"
+      },
+      "22": {
+        "motivo": "Declaración responsable del compromiso de cofinanciación: No presentada.",
+        "familia": "declaraciones_responsables"
+      },
+      "23": {
+        "motivo": "Declaración responsable en la que la entidad solicitante haga constar las ayudas que hayan solicitado o percibido de otras Administraciones o entidades: Firma no válida o no firmada.",
+        "familia": "declaraciones_responsables"
+      },
+      "24": {
+        "motivo": "Declaración responsable en la que la entidad solicitante haga constar las ayudas que hayan solicitado o percibido de otras Administraciones o entidades: No presentada.",
+        "familia": "declaraciones_responsables"
+      },
+      "25": {
+        "motivo": "Declaración responsable de no tener deudas por reintegro: Firma no válida o no firmada.",
+        "familia": "declaraciones_responsables"
+      },
+      "26": {
+        "motivo": "Declaración responsable de no tener deudas por reintegro: No presentada.",
+        "familia": "declaraciones_responsables"
+      },
+      "27": {
+        "motivo": "Declaración responsable de que la entidad no está incursa en las prohibiciones para obtener la condición de beneficiaria: Firma no válida o no firmada.",
+        "familia": "declaraciones_responsables"
+      },
+      "28": {
+        "motivo": "Declaración responsable de que la entidad no está incursa en las prohibiciones para obtener la condición de beneficiaria: No presentada.",
+        "familia": "declaraciones_responsables"
+      },
+      "29": {
+        "motivo": "Certificado de estar al corriente de las obligaciones tributarias o Declaración responsable: No autoriza la consulta directa del certificado, y el certificado aportado no está en vigor o no es específico para el procedimiento de subvenciones.",
+        "familia": "declaraciones_responsables"
+      },
+      "30": {
+        "motivo": "Certificado de estar al corriente de las obligaciones tributarias o Declaración responsable: No autoriza la consulta directa del certificado y presenta la declaración responsable con firma no válida o no firmada.",
+        "familia": "declaraciones_responsables"
+      },
+      "31": {
+        "motivo": "Certificado de estar al corriente de las obligaciones tributarias o Declaración responsable: No autoriza la consulta directa del certificado y no aporta ni el certificado ni la declaración responsable.",
+        "familia": "declaraciones_responsables"
+      },
+      "32": {
+        "motivo": "Certificado de estar al corriente de las obligaciones frente a la Seguridad Social o Declaración responsable: No autoriza la consulta directa del certificado, y el certificado aportado no está en vigor o no es específico para el procedimiento de subvenciones.",
+        "familia": "declaraciones_responsables"
+      },
+      "33": {
+        "motivo": "Certificado de estar al corriente de las obligaciones frente a la Seguridad Social o Declaración responsable: No autoriza la consulta directa del certificado y presenta la declaración responsable con firma no válida o no firmada.",
+        "familia": "declaraciones_responsables"
+      },
+      "34": {
+        "motivo": "Certificado de estar al corriente de las obligaciones frente a la Seguridad Social o Declaración responsable: No autoriza la consulta directa del certificado y no aporta ni el certificado ni la declaración responsable.",
+        "familia": "declaraciones_responsables"
+      },
+      "35": {
+        "motivo": "Toda o alguna de la documentación preceptiva no está redactada en castellano.",
+        "familia": "castellano"
+      },
+      "36": {
+        "motivo": "Agrupaciones de municipios: No se ha presentado el acuerdo de agrupación o alguno de los municipios no aporta su conformidad.",
+        "familia": "agrupacion"
+      },
+      "37": {
+        "motivo": "Agrupaciones de municipios: Al menos un Programa municipal no está en vigor o no se puede verificar su vigencia.",
+        "familia": "programa_colonias"
+      },
+      "38": {
+        "motivo": "Agrupaciones de municipios: No se presenta al menos uno de los Programas municipales o enlace válido.",
+        "familia": "programa_colonias"
+      },
+      "39": {
+        "motivo": "Agrupaciones de municipios: Al menos una entidad no presenta la Declaración Responsable de ayudas solicitadas o percibidas de otras Administraciones o entidades.",
+        "familia": "declaraciones_responsables"
+      },
+      "40": {
+        "motivo": "Agrupaciones de municipios: Al menos una entidad no presenta la Declaración Responsable de no tener deudas por reintegro.",
+        "familia": "declaraciones_responsables"
+      },
+      "41": {
+        "motivo": "Agrupaciones de municipios: Al menos una entidad no presenta la Declaración Responsable de no estar incursa en las prohibiciones para obtener la condición de beneficiaria.",
+        "familia": "declaraciones_responsables"
+      }
+    },
+    "2026": {
+      "1": {
+        "motivo": "No reunir la entidad la condición de beneficiaria conforme a los requisitos exigidos.",
+        "articulo": "segunda.3",
+        "texto_resolucion": "por no reunir la entidad la condición de beneficiaria conforme a los requisitos exigidos",
+        "familia": "no_beneficiaria"
+      },
+      "2": {
+        "motivo": "Solicitar una cuantía inferior al mínimo establecido (10.000 €).",
+        "articulo": "tercera.3",
+        "texto_resolucion": "por solicitar una cuantía inferior al mínimo establecido (10.000 €)",
+        "familia": "cuantia"
+      },
+      "3": {
+        "motivo": "Solicitar una cuantía superior al máximo permitido (80.000 €).",
+        "articulo": "tercera.3",
+        "texto_resolucion": "por solicitar una cuantía superior al máximo permitido (80.000 €)",
+        "familia": "cuantia"
+      },
+      "4": {
+        "motivo": "Participar la entidad en más de una solicitud, individual y en agrupación.",
+        "articulo": "quinta.1",
+        "texto_resolucion": "por participar la entidad en más de una solicitud (individual y agrupación)",
+        "familia": "duplicidad"
+      },
+      "5": {
+        "motivo": "Solicitud presentada fuera del plazo establecido.",
+        "articulo": "quinta.2",
+        "texto_resolucion": "por presentar la solicitud fuera del plazo de presentación establecido",
+        "familia": "fuera_de_plazo"
+      },
+      "6": {
+        "motivo": "No acreditar los requisitos exigidos tras el requerimiento de subsanación.",
+        "articulo": "quinta.4, 5 y 6",
+        "texto_resolucion": "por no acreditar los requisitos exigidos tras el requerimiento de subsanación",
+        "familia": "subsanacion"
+      }
     }
   }
 }

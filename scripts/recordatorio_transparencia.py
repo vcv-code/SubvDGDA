@@ -27,8 +27,9 @@ a fin, reclamación incluida, y todo dentro del mismo año natural. Empezando en
 mayo cabe el ciclo completo —incluida la parte lenta— antes de que toque volver
 a preguntar.
 
-LA FECHA NO VA ESCRITA AQUÍ. Se lee de `frontend/estadisticas-eell.html`, de la
-entradilla del bloque. Así, cuando se publiquen datos nuevos, el aviso se entera
+LA FECHA NO VA ESCRITA AQUÍ. Se lee de `frontend/transparencia.html`, de la
+entradilla del bloque de justificación —que vivía en la página de EELL y se
+fusionó aquí el 30-11-2026—. Así, cuando se publiquen datos nuevos, el aviso se entera
 solo y no hay que acordarse de tocar este fichero.
 
 DÓNDE CORRE. En el HOST del servidor, por el `crontab` del sistema, como el
@@ -45,7 +46,7 @@ from datetime import date
 from pathlib import Path
 
 RAIZ = Path(__file__).resolve().parent.parent
-PAGINA = RAIZ / "frontend" / "estadisticas-eell.html"
+PAGINA = RAIZ / "frontend" / "transparencia.html"
 
 MESES = ("enero", "febrero", "marzo", "abril", "mayo", "junio", "julio",
          "agosto", "septiembre", "octubre", "noviembre", "diciembre")
@@ -103,7 +104,7 @@ def componer(hoy=None):
         ]
     else:
         lineas += [
-            "AVISO: no se ha podido leer la fecha en estadisticas-eell.html.",
+            "AVISO: no se ha podido leer la fecha en transparencia.html.",
             "Puede que se haya reescrito la frase «A <día> de <mes> de <año>",
             "respondió esto» de la entradilla del bloque.",
             "",
@@ -125,7 +126,7 @@ def componer(hoy=None):
         "",
         "Qué revisar al recibir respuesta:",
         "",
-        "  1. Actualizar las listas y la fecha en frontend/estadisticas-eell.html.",
+        "  1. Actualizar las listas y la fecha en frontend/transparencia.html.",
         "  2. Ajustar los recuentos de los desplegables (dicen «5» y «21»).",
         "  3. Pasar tests/test_justificacion_eell.py, que vigila que la página",
         "     no llegue a decir que alguien devolvió dinero si no consta.",

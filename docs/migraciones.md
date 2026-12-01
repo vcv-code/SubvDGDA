@@ -118,3 +118,5 @@ toma el `-p` como nombre de usuario: «Access denied for user `'-p'@'localhost'`
 | Fichero | Qué hace |
 |---|---|
 | `2026-08-23_periodo_y_erratas.sql` | Añade `periodo_anio` y `periodo_matiz`; corrige el periodo de las 10 convocatorias, incluida la EELL de 2023 que constaba como anual siendo semestral; corrige el nombre de Carlet y Carrión de Calatrava; y fusiona las cinco entidades que el BOE publicó con dos CIF distintos |
+| `2026-11-27_familias_causas.sql` | Añade la columna `familia` a `causas_exclusion`, para poder sumar los 78 códigos de 2023-2026 en la gráfica de EELL. **Necesita que se lance `cargar_dataset` después**: la columna la crea la migración, pero los valores los rellena el script, y sin ellos la gráfica sale vacía sin dar error |
+| `2026-11-30_tipo_beneficiario.sql` | Corrige el `tipo_benef` de seis entidades: dos ayuntamientos contados como protectoras y cuatro asociaciones contadas como entidades locales. El KPI de la portada pasa de «1.339 y 2.022» a «1.341 y 2.020»; no toca importes ni concesiones, porque las seis salieron excluidas o desistidas |

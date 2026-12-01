@@ -85,6 +85,7 @@ _TITULO = {
     (2023, "eell"): "Subvenciones a entidades locales para protección animal 2023",
     (2024, "eell"): "Subvenciones a entidades locales para protección animal 2024",
     (2025, "eell"): "Subvenciones a entidades locales para protección animal 2025",
+    (2026, "eell"): "Subvenciones a entidades locales para protección animal 2026",
 }
 
 # Periodo subvencionable de cada convocatoria: qué gastos financia.
@@ -122,10 +123,12 @@ _PERIODO_SUBVENCIONABLE = {
     (2024, "eell"): (12, "2025", None),
     # «... entre el 1 de enero de 2026 y el 31 de diciembre del año 2026 ...»
     (2025, "eell"): (12, "2026", None),
-    # La de 2026 no declara ventana de gasto en su extracto. Por la pauta de los
-    # años anteriores debería financiar 2027, pero eso es deducción, no fuente:
-    # se deja en blanco hasta que el BOE lo diga.
-    (2026, "eell"): (12, None, None),
+    # «El plazo de ejecución de los proyectos subvencionados comprenderá del
+    # 1 de enero al 31 de diciembre de 2027» (resuelvo SEXTO de la resolución
+    # definitiva, 24-11-2026). Hasta que salió ese documento esto estaba en
+    # blanco a propósito: la pauta de los años anteriores apuntaba a 2027, pero
+    # el extracto del BOE no lo decía y una deducción no es una fuente.
+    (2026, "eell"): (12, "2027", None),
 }
 
 # Compatibilidad: la duración en meses sale de la tabla de arriba.
@@ -143,8 +146,20 @@ _FECHAS = {
     (2023, "eell"): ("2023-05-19", "2024-01-11"),
     (2024, "eell"): ("2024-05-31", "2024-11-20"),
     (2025, "eell"): ("2025-03-27", "2025-12-31"),
-    (2026, "eell"): ("2026-04-08", None),
+    # La definitiva de 2026 NO va al BOE: su resuelvo NOVENO manda publicarla en
+    # la BDNS y en el portal del Ministerio, y dice que eso sustituye a la
+    # notificación individual. Así que aquí la fecha de resolución no puede ser
+    # la del BOE como en los años anteriores: es la de publicación en la BDNS,
+    # el `datPublicacion` del documento «Resolucion de concesión» que devuelve
+    # GET /bdnstrans/api/convocatorias?vpd=GE&numConv=897468. Coincide con la
+    # de firma del PDF (24-11-2026 a las 15:16).
+    (2026, "eell"): ("2026-04-08", "2026-11-24"),
 }
+
+# Ojo con la fecha de convocatoria de 2026: el extracto se titula «Resolución de
+# 7 de abril de 2026» y aquí consta el 8. No es una errata — el 8 es la fecha de
+# recepción en la BDNS (`fechaRecepcion`), que es el criterio que se usa en todos
+# los años. Quien compare la cita legal con la web verá un día de diferencia.
 
 
 # ──────────────────────────────────────────────
@@ -228,6 +243,89 @@ def cargar_convocatorias(cursor, registros):
 # Paso 2: Beneficiarios
 # ──────────────────────────────────────────────
 
+#: Entidades cuyo `tipo_benef` deduciríamos mal, revisadas una a una.
+#:
+#: POR QUÉ HACE FALTA
+#: El tipo se deduce de la convocatoria en la que aparece la entidad (ver
+#: `cargar_beneficiarios`). Acierta en 3.355 de 3.361 casos, porque a las
+#: convocatorias de EPA se presentan protectoras y a las de EELL,
+#: ayuntamientos. Falla cuando alguien se presenta a la que no le toca, y eso
+#: pasa: 12 entidades aparecen en los dos tipos de convocatoria.
+#:
+#: CÓMO SE DECIDIÓ CADA UNA
+#: Con la resolución del BOE, no a ojo. La causa de exclusión nº 1 de cada
+#: convocatoria dice literalmente «no es una entidad de protección animal»
+#: (EPA) o «no reúne la condición de beneficiaria» (EELL): cuando el
+#: Ministerio excluye a alguien por eso, está diciendo que la etiqueta que le
+#: pondríamos es la equivocada. La letra del CIF confirma: **P es exclusiva de
+#: corporaciones locales**, y G/V son de asociaciones —aunque también las usan
+#: algunas mancomunidades, por lo que G NO basta por sí sola—.
+#:
+#: Ninguna de estas seis cobró: todas salieron excluidas o desistidas. Esto no
+#: cambia importes ni concesiones, solo el reparto del KPI de la portada.
+TIPO_BENEF_REVISADO = {
+    # Ayuntamientos que se presentaron a la convocatoria de protectoras.
+    # Excluidos de EPA 2025 por la causa 1, «la entidad solicitante no es una
+    # entidad de protección animal». CIF que empieza por P.
+    "P1608400F": "entidad_local",   # Ayuntamiento de Chumillas
+    "P2800900I": "entidad_local",   # Ayuntamiento de Algete
+
+    # Asociaciones que se presentaron a la convocatoria de entidades locales.
+    # Las dos primeras, excluidas por la causa 1 de EELL: el Ministerio dice
+    # que no reúnen la condición de beneficiaria. Las dos últimas desistieron
+    # antes de que nadie las evaluara, así que no hay resolución que lo diga;
+    # se clasifican por el nombre y el CIF, que no dejan lugar a dudas.
+    "G06968168": "asociacion",      # Asociación Vecinal Margarida
+    "G09726068": "asociacion",      # El Refugio de Lluna
+    "G13661483": "asociacion",      # Associació Protectora Gatcanyet
+    "G70706387": "asociacion",      # Asoc. Felina Purísima Concepción
+}
+
+#: Casos que PARECEN errores y no lo son. Van aquí para que nadie los
+#: «corrija» dentro de seis meses, y para que el test sepa que están vistos.
+TIPO_BENEF_REVISADO_SIN_CAMBIO = {
+    # Mancomunidades: son entidades locales aunque su CIF empiece por G o V.
+    # Las tres fueron excluidas por documentación (cronograma, requisitos), no
+    # por no poder ser beneficiarias, lo que confirma que sí lo eran.
+    "G20079703",   # Debabarrena Eskualdeko Mankomunitatea
+    "G79458618",   # Mancomunidad de Servicios El Molar y San Agustín
+    "V07220809",   # Mancomunitat de Tramuntana
+
+    # El nombre dice «asociación» y el CIF empieza por G, pero en EELL 2025
+    # quedó `no_beneficiaria`: fue ADMITIDA y solo se quedó sin crédito. Si no
+    # pudiera ser beneficiaria, la habrían excluido por la causa 1 como a las
+    # de arriba. Se respeta el criterio del Ministerio.
+    "G45483740",   # Asoc. Comarcal Castillos del Medio Tajo
+
+    # Ni protectoras ni entidades locales: dos personas físicas y dos
+    # empresas, las cuatro excluidas por no poder ser beneficiarias. El campo
+    # solo admite dos valores, así que cada una se queda del lado de la
+    # convocatoria a la que se presentó. Son 4 de 3.361 y ninguna cobró; darles
+    # categoría propia obligaría a enseñarlas en la portada (ruido) o a
+    # esconderlas (y entonces el desglose dejaría de sumar el total).
+    "7525****L",   # persona física, EPA 2023, desistida
+    "A14087126",   # Saneamientos de Córdoba, S.A. — EELL 2023, excluida
+    "B55505747",   # Jesús Activitats i Serveis SL — EELL 2023, excluida
+    # La cuarta, «María Teresa Sagrado Vives», no tiene CIF en el BOE y se
+    # identifica por nombre, así que no puede ir en una lista de CIF.
+
+    # Las otras diez que aparecen en los DOS tipos de convocatoria. Todas son
+    # protectoras —CIF G y el nombre no deja dudas— que algún año probaron
+    # suerte en la convocatoria de entidades locales. Están bien clasificadas;
+    # se listan para que el test sepa que se han mirado una a una.
+    "G76355692",   # Asoc. SOS Vida Animal GC
+    "G72779721",   # Asociación Bigotitos Felinos
+    "G13980404",   # Asociación El Capitán Animal Project
+    "G09604265",   # Asociación Felinisave
+    "G66791922",   # Associació Petjades Gats i Gossos de Puig-reig
+    "G19332253",   # CES Ronroneos Felices
+    "G70682372",   # Chiguitos Felinos
+    "G12937660",   # Gats de Barri
+    "G93724136",   # Perritos del Higuerón
+    "G67549162",   # Progat Bigues i Riells
+}
+
+
 def cargar_beneficiarios(cursor, registros):
     """Inserta una fila por CIF único. Devuelve dict {cif_o_nombre: id_benef}.
 
@@ -244,7 +342,10 @@ def cargar_beneficiarios(cursor, registros):
     for r in registros:
         cif   = r.get("cif") or None
         nombre = r["entidad"]
+        # Por defecto, el tipo sale de la convocatoria. Para las seis entidades
+        # que se presentaron a la que no les tocaba, manda la revisión.
         tipo   = "asociacion" if r["tipo"] == "epa" else "entidad_local"
+        tipo   = TIPO_BENEF_REVISADO.get(cif, tipo)
         clave  = cif if cif else f"__nombre__{nombre}"
         if clave not in vistos:
             vistos[clave] = (cif, nombre, tipo)
@@ -459,36 +560,78 @@ def cargar_agrupaciones(cursor, registros, mapa_benef, mapa_conces):
 
 def cargar_causas_exclusion(cursor):
     """Carga data/final/causas_exclusion.json en la tabla causas_exclusion.
-    Idempotente: omite las (tipo, anio, codigo) que ya existan."""
+
+    Idempotente. Las (tipo, anio, codigo) que ya existan NO se reinsertan,
+    pero sí se les actualiza la familia: es un campo que se añadió después, y
+    sin este UPDATE las filas cargadas antes se quedarían con familia NULL en
+    cualquier base que no se haya reconstruido desde cero. Esa es exactamente
+    la situación de producción, donde `reset-db` no se puede lanzar.
+
+    La familia va en el JSON como identificador corto (`programa_colonias`) y
+    se guarda ya traducida al nombre que se pinta, que está en `_meta.familias`.
+    Un identificador que no esté en ese mapa detiene la carga en vez de dejar
+    la familia a NULL: una errata silenciosa dejaría esos códigos fuera de la
+    gráfica de causas sin que nada lo indique.
+    """
     ruta = os.path.join(os.path.dirname(__file__), "../../data/final/causas_exclusion.json")
     ruta = os.path.normpath(ruta)
 
     with open(ruta, encoding="utf-8") as f:
         catalogo = json.load(f)
 
+    nombres_familia = (catalogo.get("_meta") or {}).get("familias") or {}
+
+    def nombre_familia(info, tipo, anio, codigo):
+        clave = info.get("familia")
+        if clave is None:
+            return None            # EPA todavía no tiene familias: es válido
+        if clave not in nombres_familia:
+            raise SystemExit(
+                f"  ERROR: la causa {tipo} {anio} {codigo} declara la familia "
+                f"'{clave}', que no está en _meta.familias de "
+                "causas_exclusion.json. Corrige el identificador o añade la "
+                "familia al catálogo."
+            )
+        return nombres_familia[clave]
+
     insertadas = 0
     omitidas   = 0
+    familias   = 0
     for tipo, anios in catalogo.items():
         if tipo.startswith("_"):        # bloque _meta
             continue
         for anio, causas in anios.items():
             for codigo, info in causas.items():
+                familia = nombre_familia(info, tipo, anio, codigo)
                 cursor.execute(
-                    "SELECT id_causa FROM causas_exclusion "
+                    "SELECT id_causa, familia FROM causas_exclusion "
                     "WHERE tipo_convoc = %s AND anio = %s AND codigo = %s",
                     (tipo, int(anio), codigo),
                 )
-                if cursor.fetchone():
+                fila = cursor.fetchone()
+                if fila:
                     omitidas += 1
+                    # `<=>` compara con NULL sin sorpresas: `familia != NULL`
+                    # no es ni verdadero ni falso y no actualizaría nada.
+                    # La conexión usa DictCursor: las filas son diccionarios,
+                    # no tuplas, y `fila[0]` lanzaría KeyError(0).
+                    cursor.execute(
+                        "UPDATE causas_exclusion SET familia = %s "
+                        "WHERE id_causa = %s AND NOT (familia <=> %s)",
+                        (familia, fila["id_causa"], familia),
+                    )
+                    familias += cursor.rowcount
                     continue
                 cursor.execute(
-                    "INSERT INTO causas_exclusion (tipo_convoc, anio, codigo, motivo, articulo) "
-                    "VALUES (%s, %s, %s, %s, %s)",
-                    (tipo, int(anio), codigo, info["motivo"], info.get("articulo")),
+                    "INSERT INTO causas_exclusion "
+                    "(tipo_convoc, anio, codigo, motivo, articulo, familia) "
+                    "VALUES (%s, %s, %s, %s, %s, %s)",
+                    (tipo, int(anio), codigo, info["motivo"], info.get("articulo"), familia),
                 )
                 insertadas += 1
 
-    print(f"  Causas de exclusión: {insertadas} insertadas, {omitidas} ya existían")
+    print(f"  Causas de exclusión: {insertadas} insertadas, {omitidas} ya existían"
+          + (f", {familias} con familia actualizada" if familias else ""))
 
 
 # ──────────────────────────────────────────────
@@ -532,16 +675,46 @@ def main():
             cargar_causas_exclusion(cursor)
 
             print("[7/7] Fechas de resolución conocidas...")
+            # Este paso existe para las convocatorias que ya estaban en la BD
+            # antes de tener resolución: las inserta el cron al descubrirlas en
+            # BDNS, con fecha_resolucion a NULL, y el paso [1/7] no las toca
+            # porque solo inserta las que faltan. El UPDATE lleva el
+            # `IS NULL`, así que no pisa una fecha puesta a mano desde el panel.
+            #
+            # Aquí había una tercera copia de estas fechas, escrita a mano junto
+            # a `_FECHAS` y a la tabla del cron. Se deriva de `_FECHAS` para que
+            # añadir un año nuevo no exija acordarse de dos sitios: el síntoma
+            # habría sido una convocatoria ya resuelta saliendo en el banner
+            # como pendiente.
             resoluciones = [
-                ("epa",  2021, "2022-01-14"),
-                ("epa",  2022, "2022-12-23"),
-                ("epa",  2023, "2023-11-20"),
-                ("epa",  2024, "2024-11-14"),
-                ("epa",  2025, "2025-12-30"),
-                ("eell", 2023, "2024-01-11"),
-                ("eell", 2024, "2024-11-20"),
-                ("eell", 2025, "2025-12-31"),
+                (tipo, anio, fecha_resol)
+                for (anio, tipo), (_, fecha_resol) in sorted(_FECHAS.items())
+                if fecha_resol
             ]
+            print(f"  {len(resoluciones)} convocatorias con fecha de resolución conocida")
+
+            # Mismo motivo que las fechas, y el mismo despiste: el paso [1/7]
+            # solo INSERTA, así que una convocatoria que ya estaba en la BD
+            # —las que descubre el cron— se queda con el periodo que supiera el
+            # cron cuando la creó. La de EELL 2026 entró sin año financiado
+            # porque entonces no se sabía; al salir su resolución definitiva se
+            # supo (2027) y en la BD seguía saliendo «—».
+            #
+            # Se sincroniza siempre, no solo cuando está a NULL: el caso que
+            # interesa es justo ese, que el dato cambie al conocerse. El periodo
+            # no se edita desde el panel, así que aquí no se pisa nada escrito
+            # a mano.
+            periodos = 0
+            for (anio, tipo), (meses, p_anio, p_matiz) in sorted(_PERIODO_SUBVENCIONABLE.items()):
+                cursor.execute(
+                    "UPDATE convocatorias SET periodo_meses=%s, periodo_anio=%s, periodo_matiz=%s "
+                    "WHERE tipo_convoc=%s AND anio_convocatoria=%s AND NOT ("
+                    "  periodo_meses <=> %s AND periodo_anio <=> %s AND periodo_matiz <=> %s)",
+                    (meses, p_anio, p_matiz, tipo, anio, meses, p_anio, p_matiz),
+                )
+                periodos += cursor.rowcount
+            print(f"  {periodos} convocatoria(s) con el periodo subvencionable actualizado")
+
             for tipo, anio, fecha in resoluciones:
                 cursor.execute(
                     "UPDATE convocatorias SET fecha_resolucion=%s "

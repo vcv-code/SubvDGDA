@@ -6,11 +6,15 @@ from sqlalchemy.orm import Session
 from sqlalchemy import func, case, distinct
 
 from ..db import get_db
-from ..models import Solicitud, Convocatoria, Concesion, Beneficiario, CausaExclusion
+from ..models import (
+    Solicitud, Convocatoria, Concesion, Beneficiario, CausaExclusion,
+    Agrupacion, AgrupacionMiembro,
+)
 from ..schemas import (
+    CausaFamilia,
     EstadisticasOut, EstadisticaAnio, UmbralAnio, UmbralLinea,
     EstadisticasEpaOut, EpaAnio, TopBeneficiarioEpa, RangoImporte,
-    EstadisticasEellOut, CcaaItem, ProvinciaItem, ConcentracionItem,
+    EstadisticasEellOut, CcaaItem, ProvinciaItem, ConcentracionItem, TramoPoblacion,
     EellAnioRecurrencia, ExclusionesStats, ExclusionAnio, CausaFrecuente,
     ResumenTablaOut, ResumenFilaTabla,
 )
@@ -124,6 +128,8 @@ def _stats_exclusiones(db: Session, tipo: str, top_n: int = 8) -> ExclusionesSta
 
     frecuentes = sorted(conteo.items(), key=lambda kv: (-kv[1], kv[0]))[:top_n]
 
+    familias, anios_familias = _familias_de_exclusion(db, tipo, filas)
+
     return ExclusionesStats(
         por_anio=[ExclusionAnio(anio=a, total=t) for a, t in sorted(por_anio.items())],
         causas_anio=ultimo,
@@ -131,6 +137,53 @@ def _stats_exclusiones(db: Session, tipo: str, top_n: int = 8) -> ExclusionesSta
             CausaFrecuente(codigo=cod, motivo=leyenda.get(cod, ""), total=tot)
             for cod, tot in frecuentes
         ],
+        causas_familias=familias,
+        familias_anios=anios_familias,
+    )
+
+
+def _familias_de_exclusion(db: Session, tipo: str, filas) -> tuple[list[CausaFamilia], list[int]]:
+    """Los códigos de TODAS las convocatorias agrupados por requisito que falla.
+
+    Es la única manera de sumar años en una misma gráfica: los códigos no son
+    comparables entre convocatorias —2024 numera con letras (A-M) y las demás
+    con números— y el catálogo lleva por eso una `familia` por código.
+
+    Se cuentan SOLICITUDES DISTINTAS, no marcas. Una solicitud que incumple
+    tres declaraciones responsables lleva tres códigos de la misma familia y
+    tiene que contar una vez, o esa barra se dispara frente a las demás (en
+    EELL son 226 marcas y 105 solicitudes).
+
+    Devuelve lista vacía si ningún código de ese tipo tiene familia asignada,
+    que es hoy el caso de EPA. Así el bloque es opcional y añadir las familias
+    de EPA no exige tocar nada más.
+    """
+    familia_de = {
+        (c.anio, c.codigo): c.familia
+        for c in db.query(CausaExclusion).filter(CausaExclusion.tipo_convoc == tipo)
+        if c.familia
+    }
+    if not familia_de:
+        return [], []
+
+    # {familia: {ids de solicitud}} — el id lo hace el par (año, posición), que
+    # aquí no tenemos; se usa el índice de la fila, que es único por solicitud.
+    solicitudes: dict[str, set[int]] = defaultdict(set)
+    anios: set[int] = set()
+    for i, (anio, causa) in enumerate(filas):
+        if not causa:
+            continue
+        for codigo in causa.split(";"):
+            codigo = codigo.strip()
+            familia = familia_de.get((anio, codigo))
+            if familia:
+                solicitudes[familia].add(i)
+                anios.add(anio)
+
+    orden = sorted(solicitudes.items(), key=lambda kv: (-len(kv[1]), kv[0]))
+    return (
+        [CausaFamilia(familia=f, solicitudes=len(ids)) for f, ids in orden],
+        sorted(anios),
     )
 
 
@@ -175,6 +228,31 @@ def get_estadisticas(response: Response, db: Session = Depends(get_db)):
     ]
 
     entidades_unicas = db.query(func.count(distinct(Solicitud.id_benef))).scalar()
+
+    # El mismo recuento repartido por tipo de entidad, para la portada.
+    #
+    # Se cuenta por `tipo_benef` y no por el tipo de convocatoria porque es la
+    # entidad lo que se quiere contar, no la convocatoria a la que fue. Y se
+    # consulta aparte en vez de deducirlo de `por_anio`: ahí una entidad que
+    # haya pedido tres años seguidos aparece tres veces, y lo que se busca es
+    # cuántas distintas han pasado por aquí, sin importar el año.
+    por_tipo = dict(
+        db.query(Beneficiario.tipo_benef, func.count(distinct(Solicitud.id_benef)))
+          .join(Solicitud, Solicitud.id_benef == Beneficiario.id_benef)
+          .group_by(Beneficiario.tipo_benef)
+          .all()
+    )
+    entidades_unicas_epa  = por_tipo.get("asociacion", 0)
+    entidades_unicas_eell = por_tipo.get("entidad_local", 0)
+
+    # Las que han cobrado alguna vez, en cualquier año. La diferencia con el
+    # total no es un matiz: han pedido 3.361 y han cobrado 1.263, así que una
+    # portada que no lo diga triplica el alcance real de estas ayudas.
+    entidades_con_ayuda = (
+        db.query(func.count(distinct(Solicitud.id_benef)))
+          .filter(Solicitud.estado == "concedida")
+          .scalar()
+    )
 
     # ── Umbrales de puntuación (corte de concesión por año) ──
     # "Hubo corte" cuando existen no_beneficiarias: entidades admitidas que se
@@ -232,6 +310,9 @@ def get_estadisticas(response: Response, db: Session = Depends(get_db)):
         total_concedidas = sum(f.concedidas for f in filas),
         importe_global   = sum(float(f.importe_total) for f in filas),
         entidades_unicas = entidades_unicas,
+        entidades_unicas_epa  = entidades_unicas_epa,
+        entidades_unicas_eell = entidades_unicas_eell,
+        entidades_con_ayuda   = entidades_con_ayuda,
         umbrales         = umbrales,
     )
 
@@ -310,6 +391,27 @@ def get_estadisticas_epas(response: Response, db: Session = Depends(get_db)):
         for label, low, high in RANGOS
     ]
 
+    # Top por importe acumulado en todas las convocatorias. Se calcula sobre
+    # `rows` (todas las concesiones), no sumando los tops anuales: una entidad
+    # que cobra los cinco años sin destacar en ninguno no aparecería en ningún
+    # top 10 anual y es justo la que interesa ver aquí.
+    acum_total: dict[int, dict] = {}
+    for r in rows:
+        ficha = acum_total.setdefault(
+            r.id_benef, {"nombre": r.nombre, "importe": 0.0, "anios": set()}
+        )
+        ficha["importe"] += float(r.importe)
+        ficha["anios"].add(r.anio_convocatoria)
+
+    top_acumulado = [
+        TopBeneficiarioEpa(
+            nombre        = f["nombre"],
+            importe       = round(f["importe"], 2),
+            convocatorias = len(f["anios"]),
+        )
+        for f in sorted(acum_total.values(), key=lambda x: x["importe"], reverse=True)[:10]
+    ]
+
     # Solicitudes presentadas y concedidas por año. Va aparte de la consulta
     # principal porque aquella parte de `concesiones` y aquí hacen falta TODAS
     # las solicitudes, concedidas o no: sin el denominador no hay tasa.
@@ -369,6 +471,7 @@ def get_estadisticas_epas(response: Response, db: Session = Depends(get_db)):
         nuevas_entidades     = nuevas_entidades,
         distribucion_importes= distribucion,
         por_anio             = anios_out,
+        top_acumulado        = top_acumulado,
         exclusiones          = _stats_exclusiones(db, "epa"),
     )
 
@@ -402,6 +505,8 @@ def get_estadisticas_eell(response: Response, db: Session = Depends(get_db)):
             Solicitud.ccaa,
             Solicitud.provincia,
             Concesion.importe,
+            Concesion.tramo,
+            Concesion.id_conces,
             Convocatoria.anio_convocatoria,
             Beneficiario.nombre,
         )
@@ -432,6 +537,63 @@ def get_estadisticas_eell(response: Response, db: Session = Depends(get_db)):
     # Importe medio de concesiones EELL
     importes = [float(c.importe) for c in concesiones]
     importe_medio = sum(importes) / len(importes) if importes else 0.0
+
+    # La misma media, separada. Una agrupación de municipios recibe UNA
+    # concesión por todos sus miembros, de importe bastante mayor, así que la
+    # media conjunta no contesta a «cuánto recibe un ayuntamiento».
+    # Acotado a las concesiones de ESTA consulta. Hoy las agrupaciones solo
+    # existen en EELL, así que da igual, pero el día que EPA tenga alguna este
+    # conjunto se llevaría por delante el cálculo sin que nada lo indicara.
+    ids_eell = {c.id_conces for c in concesiones}
+    en_agrupacion = {
+        id_conces for (id_conces,) in db.query(Agrupacion.id_conces).all()
+        if id_conces in ids_eell
+    }
+    imp_individual = [float(c.importe) for c in concesiones if c.id_conces not in en_agrupacion]
+    imp_agrupacion = [float(c.importe) for c in concesiones if c.id_conces in en_agrupacion]
+    media_individual = sum(imp_individual) / len(imp_individual) if imp_individual else 0.0
+    media_agrupacion = sum(imp_agrupacion) / len(imp_agrupacion) if imp_agrupacion else 0.0
+
+    # Y la media POR MUNICIPIO, que es lo que la gente quiere saber: cada
+    # agrupación se desglosa en sus miembros con el importe que la resolución
+    # asigna a cada uno. No se reparte a partes iguales ni se estima: los
+    # importes de los miembros vienen en la resolución y suman exactamente el
+    # de la concesión de su agrupación.
+    #
+    # Si alguna agrupación no trajera el desglose, cuenta como un municipio y
+    # no como cero, que es lo prudente: inflaría la media en vez de inventar
+    # un reparto. Hoy están los 155 miembros de las 34 agrupaciones.
+    miembros = (
+        db.query(AgrupacionMiembro.id_agrup)
+        .join(Agrupacion, Agrupacion.id_agrup == AgrupacionMiembro.id_agrup)
+        .filter(Agrupacion.id_conces.in_(sorted(en_agrupacion)))
+        .all()
+        if en_agrupacion else []
+    )
+    agrupaciones_con_desglose = {m.id_agrup for m in miembros}
+    sin_desglose = max(0, len(imp_agrupacion) - len(agrupaciones_con_desglose))
+    municipios = len(imp_individual) + len(miembros) + sin_desglose
+    media_municipio = (sum(importes) / municipios) if municipios else 0.0
+
+    # Reparto por tramo de población del municipio (T1 hasta 10.000 hab., T2
+    # de 10.001 a 50.000, T3 más de 50.000). Solo lo traen las convocatorias
+    # de 2025 en adelante; en las anteriores el campo es NULL y esas
+    # concesiones se quedan fuera del bloque, no en un tramo «sin asignar»:
+    # mezclarlas inventaría un cuarto grupo que no existe.
+    tramo_data: dict[int, dict] = defaultdict(lambda: {"concesiones": 0, "importe_total": 0.0})
+    tramos_anios: set[int] = set()
+    for c in concesiones:
+        if c.tramo is None:
+            continue
+        tramo_data[c.tramo]["concesiones"]   += 1
+        tramo_data[c.tramo]["importe_total"] += float(c.importe)
+        tramos_anios.add(c.anio_convocatoria)
+
+    por_tramo = [
+        TramoPoblacion(tramo=k, concesiones=v["concesiones"],
+                       importe_total=round(v["importe_total"], 2))
+        for k, v in sorted(tramo_data.items())
+    ]
 
     # Agregado por CCAA
     ccaa_data: dict[str, dict] = defaultdict(lambda: {"importe_total": 0.0, "num_concesiones": 0})
@@ -524,6 +686,12 @@ def get_estadisticas_eell(response: Response, db: Session = Depends(get_db)):
         distribucion_importes       = distribucion,
         recurrencia_por_anio        = recurrencia,
         entidades_repiten           = entidades_repiten,
+        por_tramo                   = por_tramo,
+        tramos_anios                = sorted(tramos_anios),
+        importe_medio_individual    = round(media_individual, 2),
+        importe_medio_agrupacion    = round(media_agrupacion, 2),
+        importe_medio_municipio     = round(media_municipio, 2),
+        municipios_beneficiados     = municipios,
         total_entidades             = len(anios_por_benef),
         exclusiones                 = _stats_exclusiones(db, "eell"),
     )

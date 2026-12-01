@@ -8,7 +8,7 @@ es honesto si alguien la actualiza. El recordatorio es lo que hace que ese
 «alguien» no dependa de acordarse. Dos cosas pueden romperlo en silencio:
 
 1. **Que el correo mienta sobre la antigüedad.** La fecha no está escrita en el
-   script: se lee de la nota al pie de `recursos.html`. Si alguien reescribe esa
+   script: se lee de la nota al pie de `herramientas.html`. Si alguien reescribe esa
    frase al publicar una tabla nueva, el aviso debe decir que no la encuentra,
    no inventarse una.
 
@@ -41,7 +41,7 @@ def test_lee_la_fecha_de_la_web_y_no_la_lleva_escrita():
     m = _modulo()
     pub = m.fecha_publicada()
     assert pub is not None, (
-        "No se encuentra «Datos a <mes> de <año>» en recursos.html: el "
+        "No se encuentra «Datos a <mes> de <año>» en herramientas.html: el "
         "recordatorio no sabría decir de cuándo son los datos publicados."
     )
     mes, anio = pub
@@ -62,7 +62,7 @@ def test_el_correo_recuerda_los_pasos_y_la_ruta_del_pdf():
     m = _modulo()
     _, cuerpo = m.componer(hoy=date(2027, 7, 15))
     assert "licitaciones-pienso-colonias-municipios.pdf" in cuerpo
-    assert "recursos.html" in cuerpo
+    assert "herramientas.html" in cuerpo
     assert "contrataciondelestado.es" in cuerpo
     assert "8 meses" in cuerpo, "no dice cuánto llevan los datos sin actualizar"
 
@@ -72,7 +72,7 @@ def test_avisa_si_no_puede_leer_la_fecha(monkeypatch):
     m = _modulo()
     monkeypatch.setattr(m, "fecha_publicada", lambda: None)
     _, cuerpo = m.componer(hoy=date(2027, 1, 15))
-    assert "AVISO" in cuerpo and "recursos.html" in cuerpo
+    assert "AVISO" in cuerpo and "herramientas.html" in cuerpo
 
 
 def test_el_remitente_lo_distingue_del_aviso_de_visitas():

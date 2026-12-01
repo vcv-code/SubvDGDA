@@ -167,6 +167,31 @@
             const ordenadas = [...solicitudes].sort((a, b) =>
                 b.convocatoria.anio_convocatoria - a.convocatoria.anio_convocatoria
             );
+
+            // ¿Merece la pena la columna de importe?
+            //
+            // A la mayoría de entidades del buscador no le han concedido nada
+            // nunca —excluidas, desistidas o no beneficiarias año tras año— y
+            // la columna salía entera de guiones: un cuarto de un modal que
+            // ya va justo de ancho, ocupado por la ausencia de un dato. Que
+            // no hubo dinero ya lo dice la etiqueta de estado de cada fila.
+            const hayImporte = solicitudes.some(
+                s => s.estado === 'concedida' && s.importe !== null && s.importe !== undefined
+            );
+
+            const tabla = elTablaBody.closest('table');
+            if (tabla) tabla.classList.toggle('modal-historico-tabla--sin-importe', !hayImporte);
+
+            const elCabecera = document.getElementById('modal-tabla-head');
+            if (elCabecera) {
+                elCabecera.innerHTML = `
+                    <th scope="col" class="col-anio">Año</th>
+                    <th scope="col" class="col-exp">Expediente</th>
+                    <th scope="col" class="col-tipo">Tipo</th>
+                    <th scope="col" class="col-estado">Estado</th>
+                    ${hayImporte ? '<th scope="col" class="col-importe">Importe</th>' : ''}`;
+            }
+
             elTablaBody.innerHTML = ordenadas.map(s => {
                 const anio       = s.convocatoria.anio_convocatoria;
                 const expediente = s.num_expediente || '—';
@@ -178,12 +203,22 @@
                     ? `<span class="badge-tramo">T${s.tramo}</span>`
                     : '';
 
+                /* El motivo de la exclusión NO se pinta aquí, y conviene
+                   saber por qué antes de volver a meterlo: estuvo colgado
+                   bajo el estado y un motivo del catálogo —«Copia
+                   digitalizada de la tarjeta de identificación fiscal
+                   definitiva: Presentada, pero no definitiva»— ocupaba seis
+                   líneas en una columna de 25%, y una fila pasaba a medir lo
+                   que las otras tres juntas. El modal es el vistazo previo;
+                   el motivo vive en la ficha completa, que tiene ancho para
+                   darle columna, y está a un clic en «Ver página completa». */
+
                 return `<tr>
-                    <td style="text-align:center;">${anio}</td>
-                    <td class="modal-tabla__expediente">${expediente}</td>
-                    <td style="text-align:center;">${tipo}</td>
-                    <td>${badgeEstado(s.estado)} ${tramo}</td>
-                    <td style="text-align:center; font-variant-numeric:tabular-nums;">${importe}</td>
+                    <td class="col-anio">${anio}</td>
+                    <td class="modal-tabla__expediente col-exp">${expediente}</td>
+                    <td class="col-tipo">${tipo}</td>
+                    <td class="col-estado">${badgeEstado(s.estado)} ${tramo}</td>
+                    ${hayImporte ? `<td class="col-importe">${importe}</td>` : ''}
                 </tr>`;
             }).join('');
         }
@@ -197,12 +232,21 @@
 
     async function cargarEntidad(cif) {
         try {
+            // La leyenda de causas se lanza a la vez que las solicitudes, no
+            // después: son dos peticiones independientes y encadenarlas
+            // retrasaría la ficha sin motivo. Pero hay que ESPERARLA antes de
+            // pintar, o el motivo saldría como «Causa 6», que no dice nada.
+            const leyendaLista = typeof window.leyendaCausas === 'function'
+                ? window.leyendaCausas()
+                : Promise.resolve();
+
             const resp = await fetch(`${ENDPOINT}?cif=${encodeURIComponent(cif)}`);
             if (!resp.ok) {
                 throw new Error(`HTTP ${resp.status}`);
             }
             const data = await resp.json();
             const solicitudes = data.resultados || data;
+            await leyendaLista;
             rellenarModal(solicitudes, cif);
         } catch (err) {
             console.error('[modal-entidad] Error al cargar entidad:', err);

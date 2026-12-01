@@ -109,9 +109,13 @@ _TITULO_NORMALIZADO = {
 #   (año, tipo) -> (meses, año financiado, matiz)
 _PERIODO_SUBVENCIONABLE = {
     (2026, "epa"):  (12, "2026", None),
-    # El extracto de la EELL 2026 no declara ventana de gasto. Por la pauta de
-    # los años anteriores debería financiar 2027, pero eso es deducción.
-    (2026, "eell"): (12, None, None),
+    # «El plazo de ejecución de los proyectos subvencionados comprenderá del
+    # 1 de enero al 31 de diciembre de 2027» (resuelvo SEXTO de la resolución
+    # definitiva de EELL 2026, 24-11-2026). El extracto del BOE no lo decía y
+    # aquí estuvo en blanco hasta que salió ese documento.
+    # Esta tabla está duplicada a propósito —el cron no comparte código con el
+    # pipeline— y hay un test que exige que ambas coincidan.
+    (2026, "eell"): (12, "2027", None),
 }
 
 
