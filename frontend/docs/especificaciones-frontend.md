@@ -814,9 +814,9 @@ descanso visual. Tres cambios, por orden de lo que más arregla:
 
 | Grupo | Clase | Color | Entradas |
 |---|---|---|---|
-| Colonias felinas y método CER | `--colonias` | azul `#E1EEF9` | 4 |
+| Colonias felinas y método CER | `--colonias` | azul `#E1EEF9` | 3 |
 | Para particulares con gatos | `--particulares` | amarillo `#FBF0D5` | 5 |
-| Para presentar al ayuntamiento | `--ayuntamiento` | rosa `#FCE4EC` | 2 |
+| Para presentar al ayuntamiento | `--ayuntamiento` | rosa `#FCE4EC` | 3 |
 | Para asociaciones y protectoras | `--asociaciones` | verde `#E2F0E4` | 6 |
 | Acceso a la información pública | `--informacion` | lila `#ECE6F6` | 2 |
 
@@ -837,6 +837,13 @@ pienso: lo que se edita es el HTML y el PDF es una salida.
 
 El azul y el verde repiten a propósito los de Recursos: allí son «colonias
 felinas» y «protección animal», y aquí significan lo mismo.
+
+**El proyecto genérico de gestión de colonias está en «Para presentar al
+ayuntamiento» y no en el de colonias**, aunque hable del método CER. Es la
+diferencia entre explicar algo y llevarlo a una ventanilla: ese documento viene
+con el hueco de los datos de la entidad en la portada, para completarlo y
+registrarlo. El grupo de colonias se queda con lo que se lee para entender —la
+directriz técnica, el informe de FDCats y el tríptico—.
 
 **Tres entradas cambiaron de grupo en la segunda pasada**, y el criterio es
 quién usa cada cosa, no de qué habla: la justicia gratuita y el convenio
