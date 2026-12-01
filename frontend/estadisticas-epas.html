@@ -236,42 +236,6 @@
                         </div>
                     </div>
 
-                    <!-- Media vs mediana por año -->
-                    <div class="card-grafico">
-                        <div class="card-grafico__cabecera">
-                            <div>
-                                <p class="card-grafico__titulo">Media vs mediana por año</p>
-                                <p class="card-grafico__subtitulo">
-                                    <strong>Media:</strong> suma de importes dividida entre el nº de concesiones.<br>
-                                    <strong>Mediana:</strong> valor central ordenando todos los importes de menor a mayor (menos sensible a valores extremos).
-                                </p>
-                            </div>
-                            
-                            <button class="btn-descargar-png" id="btn-dl-media-mediana"
-                                    style="display:none;"
-                                    aria-label="Descargar gráfico de media vs mediana como PNG">
-                                ↓ PNG
-                            </button>
-                        </div>
-                        <!--
-                            Barras agrupadas: una barra para media, otra para mediana.
-                            Datos esperados: por_anio[].media y por_anio[].mediana
-                        -->
-                        <div class="chart-container" id="grafico-media-mediana-container">
-                            <p class="estado-carga" id="media-mediana-pendiente">Cargando...</p>
-                            <canvas id="grafico-media-mediana" role="img" style="display:none;"
-                                aria-label="Gráfico de media vs mediana por año"></canvas>
-                        </div>
-                    </div>
-
-                </div><!-- /grid-2 fila 2 -->
-
-
-                <!-- ─────────────────────────────────────────────────
-                     FILA 3: NUEVOS VS RECURRENTES + TOP BENEFICIARIOS
-                     ───────────────────────────────────────────────── -->
-                <div class="grid-2 mb-lg">
-
                     <!-- Nuevos vs recurrentes por año -->
                     <div class="card-grafico">
                         <div class="card-grafico__cabecera">
@@ -300,14 +264,22 @@
                         </div>
                     </div>
 
+                </div><!-- /grid-2 fila 2 -->
+
+
+                <!-- ─────────────────────────────────────────────────
+                     FILA 3: NUEVOS VS RECURRENTES + TOP BENEFICIARIOS
+                     ───────────────────────────────────────────────── -->
+                <div class="grid-2 mb-lg">
+
                     <!-- Top beneficiarios por importe -->
                     <div class="card-grafico">
                         <div class="card-grafico__cabecera">
                             <div>
-                                <p class="card-grafico__titulo">Top beneficiarios</p>
+                                <p class="card-grafico__titulo">Top 10 acumulado</p>
                                 <p class="card-grafico__subtitulo">
                                     Entidades con mayor importe sumando todas las
-                                    convocatorias
+                                    convocatorias, de 2021 a hoy
                                 </p>
                             </div>
                             
@@ -331,6 +303,41 @@
                         </div>
                     </div>
 
+
+                    <!-- Top de la última convocatoria resuelta -->
+                    <div class="card-grafico">
+                        <div class="card-grafico__cabecera">
+                            <div>
+                                <p class="card-grafico__titulo" id="top-ultima-titulo">
+                                    Top 10 de la última convocatoria
+                                </p>
+                                <p class="card-grafico__subtitulo">
+                                    Quién se llevó más en la última convocatoria resuelta.
+                                    Comparado con el acumulado se ve si mandan siempre
+                                    las mismas.
+                                </p>
+                            </div>
+
+                            <button class="btn-descargar-png" id="btn-dl-top-ultima"
+                                    style="display:none;"
+                                    aria-label="Descargar gráfico del top de la última convocatoria como PNG">
+                                ↓ PNG
+                            </button>
+                        </div>
+                        <!--
+                            El AÑO del título lo pone el JS desde
+                            `anio_ultima_convocatoria`, que sale de los datos.
+                            No se escribe aquí: la convocatoria de 2026 ya
+                            existe y está sin resolver, así que «la última»
+                            cambia sola en cuanto se cargue, y un año escrito a
+                            mano mentiría sin que nadie lo notara.
+                        -->
+                        <div class="chart-container" id="grafico-top-ultima-container">
+                            <p class="estado-carga" id="top-ultima-pendiente">Cargando...</p>
+                            <canvas id="grafico-top-ultima" role="img" style="display:none;"
+                                aria-label="Gráfico del top de beneficiarias de la última convocatoria EPA"></canvas>
+                        </div>
+                    </div>
                 </div><!-- /grid-2 fila 3 -->
 
 

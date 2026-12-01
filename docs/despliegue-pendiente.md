@@ -13,6 +13,23 @@ se queda con cosas ya hechas deja de leerse.
 
 ## Las tres órdenes, en este orden
 
+### Antes de nada: copia de seguridad
+
+Los pasos 1 y 2 **escriben en la base de datos de producción**. Son
+reversibles en teoría —una añade una columna, la otra cambia seis filas— pero
+no hay que apostar: una copia cuesta un minuto.
+
+```bash
+cd /ruta/del/proyecto
+make backup          # descarta los volcados incompletos y rota los antiguos
+ls -lh backups/      # comprobar que el de hoy está y pesa lo que debe
+```
+
+Si `make backup` falla porque la base no está levantada, **parar ahí**: sin
+copia no se lanza ninguna migración.
+
+---
+
 ```bash
 cd /ruta/del/proyecto
 git pull

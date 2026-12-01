@@ -409,7 +409,34 @@ def get_estadisticas_epas(response: Response, db: Session = Depends(get_db)):
             importe       = round(f["importe"], 2),
             convocatorias = len(f["anios"]),
         )
-        for f in sorted(acum_total.values(), key=lambda x: x["importe"], reverse=True)[:10]
+        # Desempate por NOMBRE, y no es un detalle: el importe sale de
+        # multiplicar la puntuación por una constante, así que los empates al
+        # céntimo son lo normal, no la excepción. En la última convocatoria hay
+        # once entidades para diez puestos, dos de ellas empatadas justo en el
+        # corte. Sin un criterio fijo, cuál aparece depende del orden en que la
+        # base devuelva las filas —que no está garantizado— y la gráfica podría
+        # nombrar a una organización distinta entre recargas.
+        for f in sorted(acum_total.values(), key=lambda x: (-x["importe"], x["nombre"]))[:10]
+    ]
+
+    # Top de la última convocatoria RESUELTA. Sale del mismo `rows`, que ya
+    # trae todas las concesiones: el año es el mayor que tenga concesiones, no
+    # el mayor que exista. La convocatoria de 2026 está publicada y sin
+    # resolver, así que no aparece aquí hasta que tenga concesiones cargadas.
+    anio_ultima = max((r.anio_convocatoria for r in rows), default=None)
+    acum_ultima: dict[int, dict] = {}
+    for r in rows:
+        if r.anio_convocatoria != anio_ultima:
+            continue
+        ficha = acum_ultima.setdefault(r.id_benef, {"nombre": r.nombre, "importe": 0.0})
+        ficha["importe"] += float(r.importe)
+
+    top_ultima = [
+        TopBeneficiarioEpa(nombre=f["nombre"], importe=round(f["importe"], 2))
+        # Mismo desempate por nombre que en el acumulado, y aquí hace falta de
+        # verdad: hay dos entidades con exactamente 7.546,98 € peleando por el
+        # décimo puesto.
+        for f in sorted(acum_ultima.values(), key=lambda x: (-x["importe"], x["nombre"]))[:10]
     ]
 
     # Solicitudes presentadas y concedidas por año. Va aparte de la consulta
@@ -472,6 +499,8 @@ def get_estadisticas_epas(response: Response, db: Session = Depends(get_db)):
         distribucion_importes= distribucion,
         por_anio             = anios_out,
         top_acumulado        = top_acumulado,
+        anio_ultima_convocatoria = anio_ultima,
+        top_ultima_convocatoria  = top_ultima,
         exclusiones          = _stats_exclusiones(db, "epa"),
     )
 

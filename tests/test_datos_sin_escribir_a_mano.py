@@ -206,23 +206,59 @@ def test_el_top_acumulado_no_es_el_del_ultimo_anio(client, db_epa_tres_anios):
 
 
 def test_la_pagina_lee_el_top_del_sitio_correcto():
+    """Desde el 1-12-2026 hay DOS tops y cada uno tiene que decir cuál es.
+
+    El acumulado suma 2021 a hoy; el otro es una sola convocatoria. Puestos
+    uno al lado del otro, si los rótulos no lo dejan claro se leen como si
+    fueran el mismo dato contado dos veces.
+    """
     fuente = _js("estadisticas-epas.js")
     assert "poblarGraficoTopBeneficiarios(datos.top_acumulado" in fuente, (
-        "la página no está pasando el acumulado a la gráfica"
+        "la página no está pasando el acumulado a su gráfica"
     )
+    assert "poblarGraficoTopUltima(datos.top_ultima_convocatoria" in fuente, (
+        "la página no está pasando el top de la última convocatoria a su gráfica"
+    )
+
     html = _pagina("estadisticas-epas.html")
     tarjeta = re.search(
-        r'<p class="card-grafico__titulo">Top beneficiarios</p>\s*'
+        r'<p class="card-grafico__titulo">Top 10 acumulado</p>\s*'
         r'<p class="card-grafico__subtitulo">(.*?)</p>', html, re.S)
-    assert tarjeta, "no encuentro el subtítulo de la tarjeta del top"
+    assert tarjeta, "no encuentro el subtítulo de la tarjeta del top acumulado"
     subtitulo = re.sub(r"\s+", " ", tarjeta.group(1)).strip()
     assert "todas las convocatorias" in subtitulo, (
-        "el subtítulo del top debe decir que suma todas las convocatorias, "
-        f"porque es lo que pinta: {subtitulo!r}"
+        "el subtítulo del acumulado debe decir que suma todas las "
+        f"convocatorias, porque es lo que pinta: {subtitulo!r}"
     )
-    assert "acumulado" not in subtitulo, (
-        "«acumulado» a secas es lo que se leía como «de siempre» mientras la "
-        "gráfica mostraba un año"
+
+
+def test_el_anio_del_top_de_la_ultima_convocatoria_no_va_escrito_a_mano():
+    """El rótulo de esa gráfica lleva un año, y es de los que caducan solos.
+
+    La convocatoria de 2026 ya existe y está sin resolver: en cuanto se
+    cargue, «la última» pasa a ser otra. Un año escrito en el HTML seguiría
+    diciendo 2025 y nadie lo notaría, porque la gráfica se vería perfecta.
+
+    Por eso el año lo pone el JS desde `anio_ultima_convocatoria`, que el
+    backend calcula como el mayor año CON CONCESIONES —no el mayor que
+    exista—, y el HTML solo deja un rótulo genérico de respaldo.
+    """
+    html = _pagina("estadisticas-epas.html")
+    titulo = re.search(
+        r'<p class="card-grafico__titulo" id="top-ultima-titulo">\s*(.*?)\s*</p>',
+        html, re.S)
+    assert titulo, "no encuentro el título del top de la última convocatoria"
+    assert not re.search(r"20\d\d", titulo.group(1)), (
+        f"el título lleva un año escrito a mano: {titulo.group(1)!r}. Tiene "
+        f"que ponerlo el JS desde los datos, o caduca sin avisar."
+    )
+
+    fuente = _js("estadisticas-epas.js")
+    assert "topUltimaTitulo.textContent" in fuente, (
+        "el JS ya no escribe el año en el título"
+    )
+    assert not re.search(r"Top 10 de 20\d\d", fuente), (
+        "el año ha acabado escrito a mano también en el JS"
     )
 
 
@@ -489,3 +525,53 @@ def test_el_backend_reparte_las_entidades_unicas_sin_perder_ninguna(client, db):
         "el desglose no suma el total: la portada mostraría dos cifras que no "
         "cuadran con el número grande de encima"
     )
+
+
+@pytest.fixture
+def db_epa_con_empate(db):
+    """Tres entidades, dos de ellas con EXACTAMENTE el mismo importe.
+
+    Es el caso real: el importe sale de multiplicar la puntuación por una
+    constante, así que dos entidades con la misma puntuación cobran lo mismo
+    al céntimo. En la convocatoria de 2025 hay once entidades para los diez
+    puestos del top y dos empatadas justo en el corte, con 7.546,98 €.
+
+    Las empatadas se insertan EN ORDEN ALFABÉTICO INVERSO a propósito: si el
+    desempate no existe, el orden de inserción manda y el test lo nota.
+    """
+    c = Convocatoria(titulo_convoc="EPA 2025", tipo_convoc="epa",
+                     anio_convocatoria=2025, periodo_meses=12)
+    db.add(c)
+    db.flush()
+
+    # «Zeta» antes que «Alfa», y las dos con el mismo importe
+    for i, (cif, nombre, importe) in enumerate((
+            ("G20000001", "Mayor", 3000.00),
+            ("G20000002", "Zeta",  1000.00),
+            ("G20000003", "Alfa",  1000.00))):
+        b = Beneficiario(cif=cif, nombre=nombre, tipo_benef="asociacion")
+        db.add(b)
+        db.flush()
+        s_ = Solicitud(id_convoc=c.id_convoc, id_benef=b.id_benef,
+                       num_expediente=f"EXP2025/00000{i}", estado="concedida")
+        db.add(s_)
+        db.flush()
+        db.add(Concesion(id_solic=s_.id_solic, importe=importe))
+    db.commit()
+
+
+def test_los_tops_de_epa_desempatan_por_nombre(client, db_epa_con_empate):
+    """Sin desempate fijo, la gráfica puede nombrar a una organización
+    distinta entre recargas y no falla nada.
+
+    Cuál de las dos empatadas aparece dependería del orden en que la base
+    devuelva las filas, que no está garantizado. Y la gráfica lleva nombres
+    de entidades reales: que cambien solos no es un detalle.
+    """
+    datos = client.get("/estadisticas/epas").json()
+    for clave in ("top_acumulado", "top_ultima_convocatoria"):
+        top = datos[clave]
+        assert [b["nombre"] for b in top] == ["Mayor", "Alfa", "Zeta"], (
+            f"{clave} no desempata por nombre: "
+            f"{[(b['nombre'], b['importe']) for b in top]}"
+        )
