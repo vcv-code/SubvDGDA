@@ -268,7 +268,7 @@
 
 ---
 
-## 12. Dos cosas señaladas y no corregidas
+## 12. Cosas señaladas y no corregidas
 
 Salieron revisando el reparto de páginas del 30-11-2026. Ninguna rompe nada;
 están aquí para no volver a descubrirlas desde cero.
@@ -289,8 +289,35 @@ Las dos vienen de antes de ese trabajo. El arreglo es una línea por página en
 cada caso, pero toca cinco ficheros y conviene hacerlo de una vez y mirando el
 resultado con la caja visible, no a ciegas.
 
-### Los PDF de `assets/docs/` ocupan 14 MB
+### Los PDF de `assets/docs/` ocupan 9,2 MB
 
-De los que el de protecciones son 1,7 MB y el del método CER, 1,9. No es
+De los que el de protecciones son 1,8 MB y el del método CER, 1,9. No es
 problema hoy —se sirven con caché de un año y nadie los descarga todos—, pero
 si algún día el repositorio pesa demasiado, es lo primero que recomprimir.
+
+### `licitaciones-pienso-colonias-municipios.pdf` lleva «Vero» como autor
+
+En el diccionario de metadatos y en el XMP. No se ve leyendo el documento
+—sale en «Propiedades» del lector, y lo indexan los buscadores—, y es un
+nombre propio en una web que es deliberadamente discreta sobre quién la lleva:
+el contacto es un formulario, y en el repositorio no hay nombres.
+
+**Está sin tocar porque es una decisión, no un arreglo.** Y porque ese
+documento se regenera cada pocos meses desde Word con el perfil de quien lo
+exporta, así que limpiarlo una vez da una falsa sensación de resuelto: si se
+decide quitarlo, el paso tiene que quedar escrito junto al de regenerar la
+portada. El procedimiento limpio es, en Word, *Archivo → Información →
+Comprobar si hay problemas → Inspeccionar documento → Propiedades del
+documento e información personal → Quitar todo* antes de exportar.
+
+Tres documentos más llevan el nombre de su autor en los metadatos, y esos se
+quedan: son de otras entidades y es lo normal.
+
+### Dos portadas generadas que no usa nadie
+
+`generar_portadas.py --todas` hace una miniatura por PDF de la carpeta, y los
+dos documentos de apoyo de la entrada de compra pública de pienso van
+enlazados **dentro** del desplegable y sin miniatura. Resultado: 22 KB de
+`.webp` en el repositorio que no se sirven. Borrarlas solo haría que volvieran
+en la siguiente ejecución del script; el arreglo de verdad sería que el
+generador leyera qué portadas usa el HTML, y no compensa por 22 KB.
