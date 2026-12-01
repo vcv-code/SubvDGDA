@@ -221,6 +221,15 @@ class EstadisticasEpaOut(BaseModel):
     # en el frontend sumando los tops anuales: quien nunca entra en un top 10
     # pero cobra los cinco años se quedaría fuera.
     top_acumulado:         list[TopBeneficiarioEpa] = []
+    # Top de la ÚLTIMA convocatoria resuelta, que contesta algo distinto del
+    # acumulado: quién se llevó más este año, no quién lleva más desde 2021.
+    # Comparando los dos se ve si mandan siempre las mismas.
+    #
+    # El año va al lado y SALE DE LOS DATOS, no de una constante: la
+    # convocatoria de 2026 ya existe y está sin resolver, así que «la última»
+    # cambia sola en cuanto se cargue. Un rótulo fijo mentiría sin avisar.
+    anio_ultima_convocatoria: int | None = None
+    top_ultima_convocatoria:  list[TopBeneficiarioEpa] = []
     exclusiones:           ExclusionesStats = ExclusionesStats()
 
 

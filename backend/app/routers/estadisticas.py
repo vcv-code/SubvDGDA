@@ -412,6 +412,23 @@ def get_estadisticas_epas(response: Response, db: Session = Depends(get_db)):
         for f in sorted(acum_total.values(), key=lambda x: x["importe"], reverse=True)[:10]
     ]
 
+    # Top de la última convocatoria RESUELTA. Sale del mismo `rows`, que ya
+    # trae todas las concesiones: el año es el mayor que tenga concesiones, no
+    # el mayor que exista. La convocatoria de 2026 está publicada y sin
+    # resolver, así que no aparece aquí hasta que tenga concesiones cargadas.
+    anio_ultima = max((r.anio_convocatoria for r in rows), default=None)
+    acum_ultima: dict[int, dict] = {}
+    for r in rows:
+        if r.anio_convocatoria != anio_ultima:
+            continue
+        ficha = acum_ultima.setdefault(r.id_benef, {"nombre": r.nombre, "importe": 0.0})
+        ficha["importe"] += float(r.importe)
+
+    top_ultima = [
+        TopBeneficiarioEpa(nombre=f["nombre"], importe=round(f["importe"], 2))
+        for f in sorted(acum_ultima.values(), key=lambda x: x["importe"], reverse=True)[:10]
+    ]
+
     # Solicitudes presentadas y concedidas por año. Va aparte de la consulta
     # principal porque aquella parte de `concesiones` y aquí hacen falta TODAS
     # las solicitudes, concedidas o no: sin el denominador no hay tasa.
@@ -472,6 +489,8 @@ def get_estadisticas_epas(response: Response, db: Session = Depends(get_db)):
         distribucion_importes= distribucion,
         por_anio             = anios_out,
         top_acumulado        = top_acumulado,
+        anio_ultima_convocatoria = anio_ultima,
+        top_ultima_convocatoria  = top_ultima,
         exclusiones          = _stats_exclusiones(db, "epa"),
     )
 

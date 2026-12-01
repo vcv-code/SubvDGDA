@@ -206,23 +206,59 @@ def test_el_top_acumulado_no_es_el_del_ultimo_anio(client, db_epa_tres_anios):
 
 
 def test_la_pagina_lee_el_top_del_sitio_correcto():
+    """Desde el 1-12-2026 hay DOS tops y cada uno tiene que decir cuál es.
+
+    El acumulado suma 2021 a hoy; el otro es una sola convocatoria. Puestos
+    uno al lado del otro, si los rótulos no lo dejan claro se leen como si
+    fueran el mismo dato contado dos veces.
+    """
     fuente = _js("estadisticas-epas.js")
     assert "poblarGraficoTopBeneficiarios(datos.top_acumulado" in fuente, (
-        "la página no está pasando el acumulado a la gráfica"
+        "la página no está pasando el acumulado a su gráfica"
     )
+    assert "poblarGraficoTopUltima(datos.top_ultima_convocatoria" in fuente, (
+        "la página no está pasando el top de la última convocatoria a su gráfica"
+    )
+
     html = _pagina("estadisticas-epas.html")
     tarjeta = re.search(
-        r'<p class="card-grafico__titulo">Top beneficiarios</p>\s*'
+        r'<p class="card-grafico__titulo">Top 10 acumulado</p>\s*'
         r'<p class="card-grafico__subtitulo">(.*?)</p>', html, re.S)
-    assert tarjeta, "no encuentro el subtítulo de la tarjeta del top"
+    assert tarjeta, "no encuentro el subtítulo de la tarjeta del top acumulado"
     subtitulo = re.sub(r"\s+", " ", tarjeta.group(1)).strip()
     assert "todas las convocatorias" in subtitulo, (
-        "el subtítulo del top debe decir que suma todas las convocatorias, "
-        f"porque es lo que pinta: {subtitulo!r}"
+        "el subtítulo del acumulado debe decir que suma todas las "
+        f"convocatorias, porque es lo que pinta: {subtitulo!r}"
     )
-    assert "acumulado" not in subtitulo, (
-        "«acumulado» a secas es lo que se leía como «de siempre» mientras la "
-        "gráfica mostraba un año"
+
+
+def test_el_anio_del_top_de_la_ultima_convocatoria_no_va_escrito_a_mano():
+    """El rótulo de esa gráfica lleva un año, y es de los que caducan solos.
+
+    La convocatoria de 2026 ya existe y está sin resolver: en cuanto se
+    cargue, «la última» pasa a ser otra. Un año escrito en el HTML seguiría
+    diciendo 2025 y nadie lo notaría, porque la gráfica se vería perfecta.
+
+    Por eso el año lo pone el JS desde `anio_ultima_convocatoria`, que el
+    backend calcula como el mayor año CON CONCESIONES —no el mayor que
+    exista—, y el HTML solo deja un rótulo genérico de respaldo.
+    """
+    html = _pagina("estadisticas-epas.html")
+    titulo = re.search(
+        r'<p class="card-grafico__titulo" id="top-ultima-titulo">\s*(.*?)\s*</p>',
+        html, re.S)
+    assert titulo, "no encuentro el título del top de la última convocatoria"
+    assert not re.search(r"20\d\d", titulo.group(1)), (
+        f"el título lleva un año escrito a mano: {titulo.group(1)!r}. Tiene "
+        f"que ponerlo el JS desde los datos, o caduca sin avisar."
+    )
+
+    fuente = _js("estadisticas-epas.js")
+    assert "topUltimaTitulo.textContent" in fuente, (
+        "el JS ya no escribe el año en el título"
+    )
+    assert not re.search(r"Top 10 de 20\d\d", fuente), (
+        "el año ha acabado escrito a mano también en el JS"
     )
 
 

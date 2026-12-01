@@ -6,7 +6,6 @@
  *   · Importe medio y mediana
  *   · Beneficiarios únicos y nuevas entidades
  *   · Distribución de importes por rangos
- *   · Comparativa media vs mediana por año
  *   · Nuevos vs recurrentes por año
  *   · Top beneficiarios por importe
  *
@@ -66,8 +65,6 @@ const kpiNuevasEntidades   = document.getElementById('kpi-nuevas-entidades');
 const distribucionPendiente = document.getElementById('distribucion-pendiente');
 const graficoDistribucion   = document.getElementById('grafico-distribucion-importes');
 
-const mediaMedianaPendiente = document.getElementById('media-mediana-pendiente');
-const graficoMediaMediana   = document.getElementById('grafico-media-mediana');
 
 const nuevosPendiente       = document.getElementById('nuevos-pendiente');
 const graficoNuevos         = document.getElementById('grafico-nuevos-recurrentes');
@@ -93,6 +90,9 @@ const COLOR_EXCLUIDA        = colorEstado('excluida',        '#C62828');  // roj
 const COLOR_DESISTIDA       = colorEstado('desistida',       '#6B7280');  // gris
 const COLOR_NO_BENEFICIARIA = colorEstado('no-beneficiaria', '#B45309');  // ámbar
 const graficoTop            = document.getElementById('grafico-top-beneficiarios');
+const topUltimaPendiente    = document.getElementById('top-ultima-pendiente');
+const graficoTopUltima      = document.getElementById('grafico-top-ultima');
+const topUltimaTitulo       = document.getElementById('top-ultima-titulo');
 
 
 // ─────────────────────────────────────────────────────────────
@@ -129,9 +129,10 @@ async function cargarEstadisticasEpas() {
         mostrarRangoAnios(datos.por_anio || []);
         poblarKpis(datos);
         poblarGraficoDistribucion(datos.distribucion_importes || []);
-        poblarGraficoMediaMediana(datos.por_anio || []);
         poblarGraficoNuevosRecurrentes(datos.por_anio || []);
         poblarGraficoTopBeneficiarios(datos.top_acumulado || []);
+        poblarGraficoTopUltima(datos.top_ultima_convocatoria || [],
+                               datos.anio_ultima_convocatoria);
         poblarGraficoCausasFrecuentes(datos.exclusiones || {});
 
         // Segunda llamada, al endpoint general: los totales por estado de cada
@@ -238,90 +239,10 @@ function poblarGraficoDistribucion(distribucion) {
     configurarModal(instancia, 'Distribución de importes EPA', `
 <p>La mayoría de las protectoras reciben importes relativamente modestos, concentrados principalmente entre 2.000&nbsp;€ y 6.000&nbsp;€. Las ayudas superiores a 8.000&nbsp;€ son claramente minoritarias y muy pocas entidades llegaron a los 10.000&nbsp;€, algo que únicamente ocurrió en 2024.</p>
 <p>En convocatorias anteriores los límites habituales eran menores (máximo 5.000&nbsp;€, aunque en 2023 y 2024 las convocatorias fueron semestrales en lugar de anuales). En 2025, aunque el máximo seguía fijado en 10.000&nbsp;€, las ayudas más altas apenas superaron los 8.000&nbsp;€.</p>
+<p>Hay un año que se sale: <strong>2024</strong>. La mitad de las entidades cobró 2.412&nbsp;€ o menos mientras el importe medio quedaba en 3.133&nbsp;€, un 23&nbsp;% por encima — señal de que unas pocas concesiones altas tiraron del promedio. En el resto de convocatorias las dos cifras se separan entre un 2&nbsp;% y un 5&nbsp;%, así que el reparto fue bastante parejo.</p>
 <p>Los datos muestran un reparto relativamente equilibrado y sin grandes concentraciones de fondos. Sin embargo, también reflejan la escasa magnitud económica real de estas subvenciones frente al volumen de gasto que asumen muchas asociaciones. En numerosos casos, estas ayudas apenas cubren una cuarta parte —o menos— del coste total de los proyectos.</p>
 <p>Además, como el trabajo necesario para sostener estas actividades se realiza de forma voluntaria y no remunerada, supone un importante ahorro indirecto para la administración que, de ser asumidas mediante personal contratado, implicarían costes salariales, cotizaciones e impuestos muy superiores.</p>
 <p>Las protectoras deben además adelantar grandes cantidades de dinero para ejecutar y justificar proyectos completos, aunque finalmente la subvención cubra solo una parte reducida del coste total. Esto genera incertidumbre económica y dificulta especialmente la participación de entidades pequeñas sostenidas únicamente por voluntariado, hasta el punto de que muchas veces les resulta inviable presentarse a la convocatoria.</p>
-`);
-}
-
-
-// ─────────────────────────────────────────────────────────────
-// FUNCIÓN: poblarGraficoMediaMediana
-// Barras agrupadas: media vs mediana por año.
-// ─────────────────────────────────────────────────────────────
-/**
- * @param {Array} porAnio - [{ anio, media, mediana, ... }, ...]
- */
-function poblarGraficoMediaMediana(porAnio) {
-    if (!porAnio.length) return;
-    if (mediaMedianaPendiente) mediaMedianaPendiente.style.display = 'none';
-    if (graficoMediaMediana)   graficoMediaMediana.style.display   = 'block';
-
-    const instancia = new Chart(graficoMediaMediana, {
-        type: 'bar',
-        data: {
-            labels: porAnio.map(d => d.anio),
-            datasets: [
-                {
-                    label:           'Media (€)',
-                    data:            porAnio.map(d => d.media),
-                    backgroundColor: COLORES.verdeOscuro,
-                    borderRadius:    4,
-                    borderSkipped:   false,
-                },
-                {
-                    label:           'Mediana (€)',
-                    data:            porAnio.map(d => d.mediana),
-                    backgroundColor: COLORES.verdeMedio,
-                    borderRadius:    4,
-                    borderSkipped:   false,
-                },
-            ],
-        },
-        options: {
-            ...OPCIONES_BASE,
-            plugins: {
-                legend: {
-                    display:  true,
-                    position: 'top',
-                    labels: {
-                        font:            { family: 'Inter', size: 11 },
-                        color:           COLORES.grisTexto,
-                        boxWidth:        12,
-                        boxHeight:       12,
-                        borderRadius:    3,
-                        useBorderRadius: true,
-                        padding:         16,
-                    },
-                },
-                tooltip: {
-                    callbacks: {
-                        label: ctx => ` ${ctx.dataset.label}: ${formatearEuros(ctx.raw)}`,
-                    },
-                },
-            },
-            scales: {
-                x: {
-                    grid:  { display: false },
-                    ticks: { font: { family: 'Inter', size: 11 }, color: COLORES.grisTexto },
-                },
-                y: {
-                    beginAtZero: true,
-                    grid:  { color: COLORES.grisMedio },
-                    ticks: {
-                        font:     { family: 'Inter', size: 11 },
-                        color:    COLORES.grisTexto,
-                        callback: v => formatearEjeY(v),
-                    },
-                },
-            },
-        },
-    });
-    configurarDescarga(instancia, 'btn-dl-media-mediana', 'media-mediana-epa.png');
-    configurarModal(instancia, 'Media vs mediana por año', `
-<p>La mediana se mantiene sistemáticamente por debajo de la media en todos los años analizados. Esto indica que unas pocas entidades con importes más altos elevan el promedio general, mientras que la mayoría de las protectoras reciben realmente cantidades inferiores a la media.</p>
-<p>Por ello, la mediana refleja mejor la realidad habitual de la convocatoria: la protectora «tipo» recibe ayudas relativamente modestas frente al volumen real de gastos que debe asumir.</p>
-<p>Además, la diferencia entre media y mediana también evidencia que pequeñas variaciones en puntuación pueden traducirse en diferencias económicas relevantes dentro de una convocatoria ya de por sí limitada presupuestariamente.</p>
 `);
 }
 
@@ -519,6 +440,99 @@ function poblarGraficoTopBeneficiarios(topAcumulado) {
 <p>Suma lo recibido por cada entidad en todas las convocatorias, no en una sola. Hace falta mirarlo así porque el importe de cada año está topado: ninguna protectora pasa de unos 8.200 € por convocatoria, y en el reparto de un año concreto las primeras aparecen prácticamente empatadas.</p>
 <p>Visto en acumulado se ve lo que de verdad distingue a estas entidades: ${repiten} de las ${top.length} han obtenido la ayuda en más de una convocatoria, y ${enElMax} la han obtenido en ${maxConv}. No reciben más dinero de golpe, lo reciben más veces, porque mantienen la puntuación alta convocatoria tras convocatoria.</p>
 <p>Aun así, los importes siguen siendo reducidos frente a los costes reales que asumen: atención veterinaria, alimentación, esterilizaciones, rescates, transporte o mantenimiento de instalaciones. Y el modelo obliga a ejecutar y justificar el proyecto completo antes de saber con exactitud qué importe se recibirá, o incluso si se recibirá.</p>
+`);
+}
+
+
+// ─────────────────────────────────────────────────────────────
+// FUNCIÓN: poblarGraficoTopUltima
+// Barras horizontales: quién se llevó más en la última convocatoria
+// resuelta. Contesta algo distinto del acumulado —quién manda este año, no
+// quién lleva más desde 2021— y comparadas se ve si son las mismas.
+// ─────────────────────────────────────────────────────────────
+/**
+ * @param {Array}  top  - [{ nombre, importe }, ...] ya ordenado por el backend
+ * @param {number} anio - año de esa convocatoria, de los datos y no de una
+ *                        constante: la de 2026 existe y está sin resolver, así
+ *                        que «la última» cambia sola en cuanto se cargue.
+ */
+function poblarGraficoTopUltima(top, anio) {
+    top = (top || []).slice(0, 10);
+    if (!top.length) return;
+
+    // El título lleva el año; si por lo que sea no viene, se queda el genérico
+    // que ya trae el HTML en vez de escribir «de undefined».
+    if (topUltimaTitulo && anio) topUltimaTitulo.textContent = `Top 10 de ${anio}`;
+    if (topUltimaPendiente) topUltimaPendiente.style.display = 'none';
+    if (graficoTopUltima)   graficoTopUltima.style.display   = 'block';
+
+    const abreviar = (s) => s
+        .replace(/^ASOCIACI[ÓO]N\b/i, 'A.')
+        .replace(/^ASSOCIACIÓ\b/i,     'A.')
+        .replace(/^ASOC\b/i,           'A.')
+        .replace(/PROTECTORA\b/gi,     'P.');
+
+    const instancia = new Chart(graficoTopUltima, {
+        type: 'bar',
+        data: {
+            labels: top.map((d, i) => `${i + 1}ª - ${abreviar(d.nombre)}`),
+            datasets: [{
+                label:           `Importe en ${anio || 'la última convocatoria'} (€)`,
+                // Verde medio, para que se distinga de un vistazo del acumulado
+                // de al lado, que va en verde oscuro.
+                data:            top.map(d => d.importe),
+                backgroundColor: COLORES.verdeMedio,
+                borderRadius:    4,
+                borderSkipped:   false,
+            }],
+        },
+        options: {
+            ...OPCIONES_BASE,
+            indexAxis: 'y',
+            layout: { padding: { left: 0 } },
+            plugins: {
+                ...OPCIONES_BASE.plugins,
+                tooltip: {
+                    callbacks: {
+                        title: ctx => top[ctx[0].dataIndex].nombre,
+                        label: ctx => ` ${formatearEuros(ctx.parsed.x)}`,
+                    },
+                },
+            },
+            scales: {
+                x: {
+                    beginAtZero: true,
+                    grid:  { color: COLORES.grisMedio },
+                    ticks: {
+                        font:     { family: 'Inter', size: 11 },
+                        color:    COLORES.grisTexto,
+                        callback: v => formatearEjeY(v),
+                    },
+                },
+                y: {
+                    grid:  { display: false },
+                    ticks: {
+                        font:       { family: 'Inter', size: 10 },
+                        color:      COLORES.grisTexto,
+                        crossAlign: 'far',
+                        autoSkip:   false,
+                    },
+                    afterFit: (axis) => { axis.width = 290; },
+                },
+            },
+        },
+    });
+    configurarDescarga(instancia, 'btn-dl-top-ultima', `top-${anio || 'ultima'}-epa.png`);
+
+    // Cifras del propio reparto, no escritas a mano.
+    const maxImp  = top[0].importe;
+    const minImp  = top[top.length - 1].importe;
+    const horquilla = maxImp - minImp;
+    const empatadas = top.filter(d => d.importe === top[2].importe).length;
+    configurarModal(instancia, `Top beneficiarias de ${anio || 'la última convocatoria'}`, `
+<p>Entre la primera y la décima hay ${formatearEuros(horquilla)} de diferencia: en una sola convocatoria las de arriba salen prácticamente empatadas. No es casualidad, es cómo funciona el reparto — el importe se calcula multiplicando la puntuación por una constante y está topado, así que nadie puede despegarse del resto.</p>
+<p>De hecho ${empatadas > 1 ? `${empatadas} de estas diez comparten exactamente el mismo importe` : 'varias entidades repiten importe'}, que es lo que pasa cuando se saca la misma puntuación.</p>
+<p>Por eso esta gráfica se lee junto a la del acumulado, no en su lugar: aquí se ve quién entró arriba este año, y al lado, quién lo consigue convocatoria tras convocatoria. Si los dos top se parecen, mandan siempre las mismas; si no, cada año es una historia.</p>
 `);
 }
 

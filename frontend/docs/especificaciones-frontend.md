@@ -1124,9 +1124,9 @@ Movimientos, iniciativas legales y casos recientes de relevancia pública:
 | Caja de error | `#error-box` | Patrón estándar del proyecto |
 | KPIs | `.grid-4` | 4 tarjetas de métricas EPA |
 | Distribución de importes | `#grafico-distribucion-importes` | Canvas oculto + placeholder |
-| Media vs mediana por año | `#grafico-media-mediana` | Canvas oculto + placeholder |
 | Nuevos vs recurrentes | `#grafico-nuevos-recurrentes` | Canvas oculto + placeholder |
-| Top beneficiarios | `#grafico-top-beneficiarios` | Barras horizontales con el importe **acumulado en todas las convocatorias**, y debajo de cada nombre en cuántas ha cobrado. Lee `top_acumulado`, no `por_anio[].top_beneficiarios` |
+| Top 10 acumulado | `#grafico-top-beneficiarios` | Barras horizontales con el importe **acumulado en todas las convocatorias**, y debajo de cada nombre en cuántas ha cobrado. Lee `top_acumulado`, no `por_anio[].top_beneficiarios` |
+| Top 10 de la última convocatoria | `#grafico-top-ultima` | Lo mismo para **una sola** convocatoria, la última resuelta. El año del título lo pone el JS desde `anio_ultima_convocatoria`: escrito en el HTML caducaría solo |
 | Quién se queda sin ayuda | `#grafico-exclusiones-anio` | Barras agrupadas: excluidas, desistidas y admitidas sin presupuesto. Se alimenta de `GET /estadisticas/`, no del endpoint de EPAs |
 | Causas de exclusión | `#grafico-causas-frecuentes` | Barras horizontales con los códigos del último año. **A diferencia de EELL, EPA no tiene familias asignadas** en `causas_exclusion.json`, así que sigue mostrando una sola convocatoria |
 | Admitidas sin presupuesto | `#sin-credito-lista` + `#sin-credito-cierre` | Lista por año con la nota de corte |
@@ -1145,9 +1145,9 @@ Movimientos, iniciativas legales y casos recientes de relevancia pública:
 | Función | Tipo Chart.js | Canvas | Datos |
 |---|---|---|---|
 | `poblarGraficoDistribucion(distribucion)` | `bar` vertical | `grafico-distribucion-importes` | `[{rango, cantidad}]` |
-| `poblarGraficoMediaMediana(porAnio)` | `bar` agrupado, 2 datasets | `grafico-media-mediana` | `porAnio[].media`, `porAnio[].mediana` |
 | `poblarGraficoNuevosRecurrentes(porAnio)` | `bar` apilado (`stack: 'entidades'`) | `grafico-nuevos-recurrentes` | `porAnio[].nuevos`, `porAnio[].recurrentes` |
 | `poblarGraficoTopBeneficiarios(topAcumulado)` | `bar` horizontal (`indexAxis: 'y'`), eje desde 0 | `grafico-top-beneficiarios` | `datos.top_acumulado` |
+| `poblarGraficoTopUltima(top, anio)` | `bar` horizontal, verde medio para distinguirlo del de al lado | `grafico-top-ultima` | `datos.top_ultima_convocatoria`, `datos.anio_ultima_convocatoria` |
 | `poblarGraficoFueraAnio(anios)` | `bar` agrupado, 3 datasets | `grafico-exclusiones-anio` | filas de `por_anio` de `GET /estadisticas/` |
 | `poblarGraficoCausasFrecuentes(exclusiones)` | `bar` horizontal | `grafico-causas-frecuentes` | `exclusiones.causas_frecuentes[]` |
 | `cargarTotalesPorAnio()` | — | `#sin-credito-lista` | `GET /estadisticas/` (una petición para la gráfica y el bloque) |
@@ -1982,7 +1982,7 @@ Buscador de exclusiones (`exclusiones.js`, `crearFila()`), que crea las celdas c
 **Archivos modificados:**
 - `css/styles.css` — nueva clase `.btn-descargar-png` (sección 28)
 - `index.html` — 3 botones en `#btn-dl-linea`, `#btn-dl-donut`, `#btn-dl-barras`
-- `estadisticas-epas.html` — 4 botones: `#btn-dl-distribucion`, `#btn-dl-media-mediana`, `#btn-dl-nuevos`, `#btn-dl-top`
+- `estadisticas-epas.html` — 4 botones: `#btn-dl-distribucion`, `#btn-dl-nuevos`, `#btn-dl-top`, `#btn-dl-top-ultima`
 - `estadisticas-eell.html` — 2 botones: `#btn-dl-provincias`, `#btn-dl-concentracion`
 - `js/home.js` — función `configurarDescarga()` + wire-up en los 3 gráficos
 - `js/estadisticas-epas.js` — función `configurarDescarga()` + wire-up en los 4 gráficos
@@ -2007,9 +2007,9 @@ Buscador de exclusiones (`exclusiones.js`, `crearFila()`), que crea las celdas c
 | `index.html` | Distribución estados | `btn-dl-donut` | `distribucion-estados.png` |
 | `index.html` | EPA vs EELL | `btn-dl-barras` | `epa-vs-eell.png` |
 | `estadisticas-epas.html` | Distribución importes | `btn-dl-distribucion` | `distribucion-importes-epa.png` |
-| `estadisticas-epas.html` | Media vs mediana | `btn-dl-media-mediana` | `media-mediana-epa.png` |
 | `estadisticas-epas.html` | Nuevos vs recurrentes | `btn-dl-nuevos` | `nuevos-recurrentes-epa.png` |
-| `estadisticas-epas.html` | Top beneficiarios | `btn-dl-top` | `top-beneficiarios-epa.png` |
+| `estadisticas-epas.html` | Top 10 acumulado | `btn-dl-top` | `top-beneficiarios-epa.png` |
+| `estadisticas-epas.html` | Top 10 de la última | `btn-dl-top-ultima` | `top-<año>-epa.png` |
 | `estadisticas-epas.html` | Quién se queda sin ayuda | `btn-dl-exclusiones-anio` | `quien-se-queda-fuera-epa.png` |
 | `estadisticas-epas.html` | Causas de exclusión | `btn-dl-causas-frecuentes` | `causas-exclusion-epa.png` |
 | `estadisticas-eell.html` | Top provincias | `btn-dl-provincias` | `top-provincias-eell.png` |
@@ -3161,6 +3161,41 @@ botón dentro de ella **hereda ese `none` y queda inerte**. El botón necesita
 fallo que no da error: simplemente no pasa nada al pulsar.
 
 ---
+
+## Las gráficas de EPAs: fuera media vs mediana, y dos tops en vez de uno
+
+**La de media vs mediana se retira.** Las dos barras salían casi iguales en
+cuatro de los cinco años —separación del 1,8 %, 2,4 %, 3,1 % y 5,1 %—, y una
+gráfica donde las dos series coinciden no cuenta nada. Encima respondía a lo
+mismo que la de distribución de importes, que está justo al lado y lo enseña
+mejor.
+
+**Pero 2024 sí se separa, un 23 %** (media 3.133 €, mediana 2.412 €): unas
+pocas concesiones altas tiraron del promedio mientras la mitad cobraba bastante
+menos. Ese hallazgo no se tira, pasa a las conclusiones de la gráfica de
+distribución, con las cifras calculadas y no escritas a mano.
+
+**Y de paso se corrige algo que estaba publicado y era falso.** El texto de
+conclusiones de esa gráfica decía que «la mediana se mantiene sistemáticamente
+por debajo de la media en todos los años analizados». En 2023 es al revés:
+mediana 4.095 € contra media 3.971 €.
+
+**«Entidades nuevas y recurrentes» sube a la primera fila.** Es la que mejor
+contesta lo que de verdad se pregunta quien mira esta página —si sirve de algo
+volver a presentarse— y cuenta una historia clara: de 301 nuevas y 0
+recurrentes en 2021 a 64 nuevas y 382 recurrentes en 2025.
+
+**El top se desdobla en dos.** El acumulado ya existía; el nuevo es el de la
+última convocatoria resuelta, y contesta otra cosa: quién se llevó más este
+año, no quién lleva más desde 2021. Juntos enseñan si mandan siempre las
+mismas.
+
+**El año de ese segundo top sale de los datos, no del HTML.** El backend
+calcula `anio_ultima_convocatoria` como el mayor año **con concesiones**, no el
+mayor que exista: la convocatoria de 2026 está publicada y sin resolver, así
+que no cuenta hasta que tenga datos. Si el año fuera un literal, el rótulo
+seguiría diciendo 2025 cuando ya no lo fuera, y la gráfica se vería perfecta.
+Hay un test que lo impide.
 
 ## Recursos: de tarjetas a listado, y bloque del estudio municipal
 
