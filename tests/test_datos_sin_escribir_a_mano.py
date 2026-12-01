@@ -525,3 +525,53 @@ def test_el_backend_reparte_las_entidades_unicas_sin_perder_ninguna(client, db):
         "el desglose no suma el total: la portada mostraría dos cifras que no "
         "cuadran con el número grande de encima"
     )
+
+
+@pytest.fixture
+def db_epa_con_empate(db):
+    """Tres entidades, dos de ellas con EXACTAMENTE el mismo importe.
+
+    Es el caso real: el importe sale de multiplicar la puntuación por una
+    constante, así que dos entidades con la misma puntuación cobran lo mismo
+    al céntimo. En la convocatoria de 2025 hay once entidades para los diez
+    puestos del top y dos empatadas justo en el corte, con 7.546,98 €.
+
+    Las empatadas se insertan EN ORDEN ALFABÉTICO INVERSO a propósito: si el
+    desempate no existe, el orden de inserción manda y el test lo nota.
+    """
+    c = Convocatoria(titulo_convoc="EPA 2025", tipo_convoc="epa",
+                     anio_convocatoria=2025, periodo_meses=12)
+    db.add(c)
+    db.flush()
+
+    # «Zeta» antes que «Alfa», y las dos con el mismo importe
+    for i, (cif, nombre, importe) in enumerate((
+            ("G20000001", "Mayor", 3000.00),
+            ("G20000002", "Zeta",  1000.00),
+            ("G20000003", "Alfa",  1000.00))):
+        b = Beneficiario(cif=cif, nombre=nombre, tipo_benef="asociacion")
+        db.add(b)
+        db.flush()
+        s_ = Solicitud(id_convoc=c.id_convoc, id_benef=b.id_benef,
+                       num_expediente=f"EXP2025/00000{i}", estado="concedida")
+        db.add(s_)
+        db.flush()
+        db.add(Concesion(id_solic=s_.id_solic, importe=importe))
+    db.commit()
+
+
+def test_los_tops_de_epa_desempatan_por_nombre(client, db_epa_con_empate):
+    """Sin desempate fijo, la gráfica puede nombrar a una organización
+    distinta entre recargas y no falla nada.
+
+    Cuál de las dos empatadas aparece dependería del orden en que la base
+    devuelva las filas, que no está garantizado. Y la gráfica lleva nombres
+    de entidades reales: que cambien solos no es un detalle.
+    """
+    datos = client.get("/estadisticas/epas").json()
+    for clave in ("top_acumulado", "top_ultima_convocatoria"):
+        top = datos[clave]
+        assert [b["nombre"] for b in top] == ["Mayor", "Alfa", "Zeta"], (
+            f"{clave} no desempata por nombre: "
+            f"{[(b['nombre'], b['importe']) for b in top]}"
+        )

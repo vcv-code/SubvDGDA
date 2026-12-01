@@ -409,7 +409,14 @@ def get_estadisticas_epas(response: Response, db: Session = Depends(get_db)):
             importe       = round(f["importe"], 2),
             convocatorias = len(f["anios"]),
         )
-        for f in sorted(acum_total.values(), key=lambda x: x["importe"], reverse=True)[:10]
+        # Desempate por NOMBRE, y no es un detalle: el importe sale de
+        # multiplicar la puntuación por una constante, así que los empates al
+        # céntimo son lo normal, no la excepción. En la última convocatoria hay
+        # once entidades para diez puestos, dos de ellas empatadas justo en el
+        # corte. Sin un criterio fijo, cuál aparece depende del orden en que la
+        # base devuelva las filas —que no está garantizado— y la gráfica podría
+        # nombrar a una organización distinta entre recargas.
+        for f in sorted(acum_total.values(), key=lambda x: (-x["importe"], x["nombre"]))[:10]
     ]
 
     # Top de la última convocatoria RESUELTA. Sale del mismo `rows`, que ya
@@ -426,7 +433,10 @@ def get_estadisticas_epas(response: Response, db: Session = Depends(get_db)):
 
     top_ultima = [
         TopBeneficiarioEpa(nombre=f["nombre"], importe=round(f["importe"], 2))
-        for f in sorted(acum_ultima.values(), key=lambda x: x["importe"], reverse=True)[:10]
+        # Mismo desempate por nombre que en el acumulado, y aquí hace falta de
+        # verdad: hay dos entidades con exactamente 7.546,98 € peleando por el
+        # décimo puesto.
+        for f in sorted(acum_ultima.values(), key=lambda x: (-x["importe"], x["nombre"]))[:10]
     ]
 
     # Solicitudes presentadas y concedidas por año. Va aparte de la consulta
