@@ -814,11 +814,17 @@ descanso visual. Tres cambios, por orden de lo que más arregla:
 
 | Grupo | Clase | Color | Entradas |
 |---|---|---|---|
-| Colonias felinas y método CER | `--colonias` | azul `#E1EEF9` | 3 |
 | Para particulares con gatos | `--particulares` | amarillo `#FBF0D5` | 5 |
 | Para presentar al ayuntamiento | `--ayuntamiento` | rosa `#FCE4EC` | 3 |
 | Para asociaciones y protectoras | `--asociaciones` | verde `#E2F0E4` | 6 |
+| Colonias felinas y método CER | `--colonias` | azul `#E1EEF9` | 3 |
 | Acceso a la información pública | `--informacion` | lila `#ECE6F6` | 2 |
+
+**El orden va de más gente a menos**: cualquiera que tenga un gato, quien va a
+un ayuntamiento, quien lleva una entidad, quien gestiona una colonia, y al
+final el derecho de acceso, que es lo que se usa cuando lo anterior no
+responde. Colonias dejó de abrir la página al quedarse con tres documentos de
+consulta, después de que el proyecto para presentar se fuera a su grupo.
 
 **El quinto grupo llegó el 30-11-2026** con seis documentos nuevos de la
 Asociación La Gata Pirata y dos modelos genéricos. Cuatro van dirigidos a
