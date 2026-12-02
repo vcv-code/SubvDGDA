@@ -792,6 +792,17 @@ entidades duplicadas.
 Las migraciones viven en `scripts/migraciones/`, con la fecha en el nombre. Son
 idempotentes: lanzarlas dos veces no estropea nada.
 
+**Y una migración puede no mover ningún número, y estar bien.** Pasó el
+1-12-2026 con la de `tipo_beneficiario`: corrige seis entidades, pero dos de
+ellas solo existen en la convocatoria de EELL 2026, que ese mismo despliegue
+cargaba **después**. Las otras cuatro se compensaban entre sí, así que el
+recuento salió idéntico al de antes y pareció que no había hecho nada.
+
+De ahí la regla: **si el despliegue trae migración Y datos nuevos, el recuento
+solo cuadra al final**, después de `cargar_dataset`. Comprobarlo antes lleva a
+parar un despliegue que iba bien. Las migraciones son idempotentes, así que lo
+cómodo es volver a lanzar la de comprobación al terminar.
+
 **Cómo saber si el despliegue que viene necesita una**, cómo escribirla y cómo
 ensayarla contra una réplica del servidor antes de tocarlo: `docs/migraciones.md`.
 La comprobación rápida, antes de desplegar, es si el esquema o el modelo ORM

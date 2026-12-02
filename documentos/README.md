@@ -62,6 +62,20 @@ caracterizar a terceros.
 Los dos HTML son **autocontenidos** (CSS en línea, sin imágenes), así que se
 pueden copiar sueltos a cualquier sitio y siguen funcionando.
 
+### Los metadatos también se revisan
+
+El PDF puede ir limpio por dentro y delatar por fuera. Ha pasado dos veces:
+el resumen del RD 986/2026 salió de Edge con `file:///C:/Users/…` impreso en
+el pie de las cuatro páginas, y el de protecciones llegó con
+`/Author = Asociación La Gata Pirata` en el diccionario de información y en sus
+dos paquetes XMP, siendo un documento que se sirve **a propósito** sin la marca
+de la asociación. Ninguna de las dos se ve leyendo el documento.
+
+Dos tests lo vigilan en `tests/test_recursos_documentos.py`, pero sale más
+barato verlo al exportar: en Word, *Archivo → Información → Comprobar si hay
+problemas → Inspeccionar documento → Propiedades del documento e información
+personal → Quitar todo*.
+
 ## El resumen del RD 986/2026
 
 Sustituye a la serie de infografías para redes, que era material de la

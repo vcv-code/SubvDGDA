@@ -150,9 +150,16 @@ DOCUMENTOS_ALOJADOS = (
     "triptico-colonias-felinas-tenencia-responsable.pdf",
     "convenio-colectivo-centros-veterinarios.pdf",
     "gestion-etica-colonias-felinas-proyectos-cer.pdf",
+    # Los tres de la entrada de compra pública de pienso: el escrito que se
+    # presenta y sus dos documentos de apoyo, que van dentro del `<details>`.
+    # El principal faltaba en esta lista hasta el 1-12-2026, con lo que era el
+    # único PDF enlazado de la página que nada comprobaba que existiera.
+    "propuesta-contratacion-pienso-colonias-felinas.pdf",
     "nota-compra-publica-pienso-colonias.pdf",
     "licitaciones-pienso-colonias-municipios.pdf",
-    # Los cuatro de La Gata Pirata y los dos modelos, añadidos el 30-11-2026.
+    # Los cuatro de la asociación y los dos modelos, añadidos el 30-11-2026.
+    # Dos de ellos —protecciones y esterilizar— se cambiaron el 1-12-2026 por
+    # versiones sin la marca de la asociación: ver DOCUMENTOS_DE_OTROS.
     "guia-para-adoptantes-gatos.pdf",
     "protecciones-gatos-ventanas-balcones.pdf",
     "esterilizar-gato-madrid-clinicas.pdf",
@@ -161,16 +168,24 @@ DOCUMENTOS_ALOJADOS = (
     "rd-986-2026-identificacion.pdf",
 )
 
-#: Documentos que NO ha hecho esta web. Se alojan aquí, así que cada uno tiene
-#: que decir de dónde sale: servir el trabajo de otra entidad sin citarla es
-#: apropiárselo, aunque no se pretenda. Y además importa para la identidad del
-#: sitio, que es independiente: la asociación aparece como fuente y como causa
-#: a la que apoyar, nunca como autora de la web.
+#: Documentos que NO ha hecho esta web, o que se apoyan en material de otros.
+#: Se alojan aquí, así que cada uno tiene que decir de dónde sale: servir el
+#: trabajo de otra entidad sin citarla es apropiárselo, aunque no se pretenda.
+#: Y además importa para la identidad del sitio, que es independiente: la
+#: asociación aparece como fuente y como causa a la que apoyar, nunca como
+#: autora de la web.
+#:
+#: El 1-12-2026 salieron de aquí los dos que citaban a La Gata Pirata:
+#: `protecciones` y `esterilizar` se sustituyeron por versiones del PDF sin la
+#: marca de la asociación —ni logo, ni cabecera, ni pie con su correo—, así que
+#: una atribución en la entrada ya no describiría el documento que se descarga.
+#: `protecciones` sigue aquí con otro origen: su apartado de Fuentes se apoya
+#: sobre todo en SOS Felinos, y eso tiene que verse en la web igual que antes.
+#: `guia-para-adoptantes-gatos` NO cambió: ese sí lleva la marca y sigue citada.
 DOCUMENTOS_DE_OTROS = {
     "gestion-etica-colonias-felinas-proyectos-cer.pdf": "fdcats.com",
     "guia-para-adoptantes-gatos.pdf": "lagatapirata.org",
-    "protecciones-gatos-ventanas-balcones.pdf": "lagatapirata.org",
-    "esterilizar-gato-madrid-clinicas.pdf": "lagatapirata.org",
+    "protecciones-gatos-ventanas-balcones.pdf": "sosfelinos.org",
 }
 
 
@@ -180,6 +195,28 @@ def test_el_documento_ajeno_cita_su_origen():
     bloque = _bloque_lista()
     assert "assets/docs/gestion-etica-colonias-felinas-proyectos-cer.pdf" in bloque
     assert "fdcats.com" in bloque, "falta el enlace a la web de origen"
+
+
+def test_la_lista_de_alojados_no_se_deja_ninguno_fuera():
+    """El hueco que tenía el test de al lado, y que lo hacía incompleto.
+
+    `DOCUMENTOS_ALOJADOS` se mantiene a mano, así que comprueba lo que alguien
+    se acordó de apuntar. Hasta el 1-12-2026 faltaba
+    `propuesta-contratacion-pienso-colonias-felinas.pdf` —el escrito principal
+    de la entrada de compra pública de pienso, que además es de los que se
+    presentan en un registro—: si ese fichero no subía al repo, el enlace del
+    título daba 404 y ningún test se quejaba.
+
+    Este test saca la lista de la propia página, así que un documento nuevo
+    entra solo en la comprobación. Se escapó porque los dos documentos de
+    apoyo de esa entrada sí estaban y la entrada parecía cubierta.
+    """
+    enlazados = set(re.findall(r'href="assets/docs/([^"]+\.pdf)"', _bloque_lista()))
+    olvidados = enlazados - set(DOCUMENTOS_ALOJADOS)
+    assert not olvidados, (
+        f"enlazados en la página y sin vigilar: {sorted(olvidados)}. "
+        f"Añádelos a DOCUMENTOS_ALOJADOS."
+    )
 
 
 def test_los_documentos_alojados_estan_enlazados_y_existen():
@@ -437,6 +474,145 @@ def test_el_sello_de_cada_portada_es_el_de_su_fichero():
             f"{fichero.name} lleva ?v={sello} y su contenido da ?v={real}. "
             f"Se regeneró la imagen sin actualizar el sello: quien ya la tenga "
             f"en caché seguiría viendo la anterior."
+        )
+
+
+#: Lo que la entrada de la web dice —o calla— sobre quién firma el documento
+#: tiene que coincidir con lo que lleva el PDF dentro. True = el PDF va con la
+#: marca de la asociación y la entrada la cita; False = va sin ella.
+MARCA_DE_LA_ASOCIACION = {
+    "guia-para-adoptantes-gatos.pdf": True,
+    "protecciones-gatos-ventanas-balcones.pdf": False,
+    "esterilizar-gato-madrid-clinicas.pdf": False,
+}
+
+#: Rastros de la marca EN EL CUERPO del documento: el logo no se puede buscar,
+#: pero el pie con la web, el correo y el teléfono sí. Aquí «Gata Pirata» a
+#: secas NO vale como rastro, y es a propósito: el de protecciones la nombra
+#: entre sus fuentes y eso es correcto, no es firmar el documento.
+RASTROS_EN_EL_CUERPO = (
+    "lagatapirata.org",
+    "infolagatapirata",
+    "teaming.net/lagatapirata",
+    "613 81 37 12",
+)
+
+#: EN LOS METADATOS, en cambio, el nombre a secas sí delata: un campo «autor»
+#: no es una cita de una fuente, es una firma. Esta distinción no es teórica:
+#: el PDF sin marca llegó con el texto visible limpio y el nombre de la
+#: asociación en `/Author` y en los dos paquetes XMP, y la primera versión de
+#: este test lo dio por bueno porque buscaba lo mismo en los dos sitios.
+RASTROS_EN_METADATOS = RASTROS_EN_EL_CUERPO + ("Gata Pirata",)
+
+
+def _paquetes_xmp(ruta):
+    """Los metadatos XMP del PDF, que van en XML y aparte del diccionario.
+
+    Se devuelven SOLO los paquetes, no el fichero entero, y el motivo importa:
+    buscar «Gata Pirata» en los bytes crudos del PDF parece más simple y sería
+    un test traicionero, porque el documento de protecciones nombra a la
+    asociación entre sus fuentes —eso es correcto— y hoy no se encuentra solo
+    porque el cuerpo va comprimido. El día que un exportador no comprima, el
+    test fallaría sin que nada estuviera mal.
+    """
+    crudo = Path(ruta).read_bytes()
+    paquetes = re.findall(rb"<\?xpacket begin.*?<\?xpacket end[^>]*>", crudo, re.S)
+    return b"\n".join(paquetes).decode("utf-8", "replace")
+
+
+def test_la_marca_del_pdf_coincide_con_lo_que_dice_su_entrada():
+    """El fallo silencioso de tener el mismo documento en dos versiones.
+
+    De `protecciones` y `esterilizar` existen dos PDF casi idénticos: el de la
+    asociación, con logo, cabecera y pie con su correo, y el que sirve esta web
+    desde el 1-12-2026, sin nada de eso. Se decidió así para que la asociación
+    no aparezca de más en un sitio que es independiente; la guía para
+    adoptantes sí se quedó con su marca y su atribución.
+
+    El riesgo es claro y no da ningún error: al actualizar el contenido se
+    reexporta desde el original —que es el que tiene la marca—, se sube encima,
+    y la web queda sirviendo un documento con el logo de la asociación y sin
+    decirlo en la entrada. O al revés, con la guía para adoptantes. Nadie lo
+    nota, porque el enlace funciona y la portada se regenera igual.
+
+    No basta mirar la primera página: el pie iba en todas menos la primera. Y
+    tampoco basta el texto visible, que es lo que miraba este test al nacer:
+    el PDF sin marca llegó con `/Author = Asociación La Gata Pirata` en el
+    diccionario de información y en sus dos paquetes XMP. Eso no se ve leyendo
+    el documento —sale en «Propiedades» del lector, y lo indexan los
+    buscadores—, así que se revisa el fichero entero.
+    """
+    import pdfplumber
+
+    for nombre, con_marca in MARCA_DE_LA_ASOCIACION.items():
+        ruta = Path("frontend/assets/docs") / nombre
+        with pdfplumber.open(ruta) as doc:
+            cuerpo = "\n".join((pg.extract_text() or "") for pg in doc.pages)
+            metadatos = "\n".join(str(v) for v in doc.metadata.values())
+        metadatos += "\n" + _paquetes_xmp(ruta)
+        rastros = [r for r in RASTROS_EN_EL_CUERPO if r.lower() in cuerpo.lower()]
+        rastros += [f"{r} (en metadatos)" for r in RASTROS_EN_METADATOS
+                    if r.lower() in metadatos.lower()]
+        if con_marca:
+            assert rastros, (
+                f"{nombre} debería llevar la marca de la asociación y ya no "
+                f"lleva ninguno de sus datos de contacto. Si es a propósito, "
+                f"quita la atribución de su entrada en herramientas.html, "
+                f"sácalo de DOCUMENTOS_DE_OTROS y cámbialo a False aquí."
+            )
+        else:
+            assert not rastros, (
+                f"{nombre} ha vuelto a subirse con la marca de la asociación "
+                f"({', '.join(rastros)}). Se sirve a propósito la versión sin "
+                f"marca: reexporta el PDF desde ella, no desde el original."
+            )
+
+
+def test_ningun_pdf_publica_la_ruta_del_disco_de_quien_lo_hizo():
+    """Ya pasó una vez, y se cazó de milagro.
+
+    El resumen del RD 986/2026 se imprimió desde Edge con el pie del navegador
+    puesto, y las cuatro páginas salieron con `file:///C:/Users/<usuario>/...`
+    impreso abajo. Se vio extrayendo el texto del PDF, no mirándolo. El mismo
+    rastro puede acabar en los metadatos sin tocar la página.
+
+    Esto se revisa en TODOS los documentos alojados, no solo en los nuevos: son
+    ficheros que se regeneran de vez en cuando —el de licitaciones, cada pocos
+    meses— y el riesgo vuelve con cada exportación. Si falla, el arreglo es
+    reimprimir sin encabezados ni pie (Chrome, que Edge 158 ya no da la
+    casilla) o limpiar el campo de metadatos, no silenciar el test.
+    """
+    import pdfplumber
+
+    RUTAS = ("file:///", "C:\\\\", "C:/", "/Users/", "/home/", "Mis documentos",
+             "AppData", "OneDrive")
+    for nombre in DOCUMENTOS_ALOJADOS:
+        ruta = Path("frontend/assets/docs") / nombre
+        with pdfplumber.open(ruta) as doc:
+            revisar = "\n".join(str(v) for v in doc.metadata.values())
+            revisar += "\n" + "\n".join((pg.extract_text() or "") for pg in doc.pages)
+        revisar += "\n" + _paquetes_xmp(ruta)
+        for pista in RUTAS:
+            assert pista not in revisar, (
+                f"{nombre} publica una ruta de disco ({pista}): mira sus "
+                f"metadatos y el pie de sus páginas"
+            )
+
+
+def test_la_entrada_sin_marca_no_atribuye_el_documento_a_la_asociacion():
+    """La otra mitad: que la entrada no diga lo que el PDF ya no dice.
+
+    Si el documento va sin marca, firmarlo en la web «De la Asociación...»
+    sería atribuirle algo que no publica, y el visitante que lo abra no
+    encontrará a la asociación en ninguna parte.
+    """
+    for clases, item in _entradas():
+        enlace = re.search(r'lista-documentos__titulo" href="assets/docs/([^"]+)"', item)
+        if not enlace or MARCA_DE_LA_ASOCIACION.get(enlace.group(1), True):
+            continue
+        assert "lagatapirata.org" not in item, (
+            f"la entrada de {enlace.group(1)} atribuye a la asociación un "
+            f"documento que se sirve sin su marca"
         )
 
 

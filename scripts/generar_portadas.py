@@ -20,6 +20,20 @@ Uso
 
 Necesita `pdfplumber` y `Pillow`, que ya están en el entorno de desarrollo.
 No corre en el servidor: las imágenes se suben al repo ya hechas.
+
+Al sustituir un PDF, además de esto
+-----------------------------------
+1. Copiar el `?v=` nuevo que imprime este script a `frontend/herramientas.html`.
+   Nginx sirve los `.webp` con `expires 1y`: sin eso, quien ya tenía la portada
+   anterior la seguiría viendo hasta un año, sin ningún síntoma.
+2. Mirar los metadatos del PDF, que no se ven leyéndolo y sí en «Propiedades»
+   del lector. Dos cosas se han colado ya por ahí: el nombre de la asociación
+   en el `/Author` de un documento que se sirve a propósito sin su marca, y la
+   ruta del disco de quien lo imprimió. Hay tests que las vigilan
+   (`tests/test_recursos_documentos.py`), pero es más barato verlo al exportar:
+   en Word, *Archivo → Información → Comprobar si hay problemas → Inspeccionar
+   documento*; al imprimir a PDF, desde Chrome y sin encabezados ni pie, que
+   Edge 158 ya no da la casilla.
 """
 import argparse
 import hashlib

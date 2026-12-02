@@ -393,10 +393,56 @@ forma de la miniatura coincida con la de la primera página del PDF. Esto
 que caza que el tríptico lleve la portada de un informe, pero no que dos A4
 estén intercambiados.
 
-**El origen de lo que no es nuestro.** Cinco de los documentos alojados los
-ha hecho otra entidad —cuatro La Gata Pirata y uno FDCats—, y el test exige
-que cada entrada lo diga en la web, no solo dentro del PDF: mucha gente lee la
-lista y no abre el documento.
+**El origen de lo que no es nuestro.** Tres de los documentos alojados no los
+ha hecho esta web, o se apoyan en material de otros: la guía para adoptantes
+(La Gata Pirata), las protecciones de ventanas (SOS Felinos, que es lo que
+citan sus propias Fuentes) y la gestión ética de colonias (FDCats). El test
+exige que cada entrada lo diga en la web, no solo dentro del PDF: mucha gente
+lee la lista y no abre el documento.
+
+**Y que la marca del PDF coincida con lo que dice su entrada.** Dos de esos
+documentos se sirven desde el 1-12-2026 en una versión **sin** la marca de la
+asociación, mientras la versión con marca sigue existiendo fuera del repo. El
+día que haya que actualizar el contenido, reexportar desde el original y
+subirlo encima no da ningún error: el enlace funciona y la portada se regenera
+igual, pero la web empieza a servir un logo que su entrada no menciona.
+`test_la_marca_del_pdf_coincide_con_lo_que_dice_su_entrada` abre los PDF y
+revisa **tres sitios**: el texto de todas las páginas —el pie no iba en la
+primera—, el diccionario de metadatos y los paquetes XMP. Y busca cosas
+distintas en cada uno, que es la parte que importa: en el cuerpo, solo los
+datos de contacto (`RASTROS_EN_EL_CUERPO`), porque el nombre de la asociación
+a secas es ahí una **cita legítima** —protecciones la nombra entre sus
+fuentes—; en los metadatos, también el nombre (`RASTROS_EN_METADATOS`), porque
+un campo «autor» no es una cita, es una firma. El primer intento de este test
+usaba la misma lista en los dos sitios y daba por bueno un fichero que llevaba
+`/Author = Asociación La Gata Pirata`. El test gemelo comprueba lo contrario:
+que una entrada sin marca no atribuya el documento a la asociación.
+
+**Y los metadatos no se buscan en los bytes crudos del PDF, a propósito.**
+Parece más simple y sería un test traicionero: hoy «Gata Pirata» no aparece en
+crudo solo porque el cuerpo del documento va comprimido, y el día que un
+exportador no comprima, el test fallaría señalando una cita que es correcta.
+`_paquetes_xmp()` extrae únicamente los paquetes `<?xpacket …?>`.
+
+**La ruta del disco de quien imprimió el PDF.** Ya pasó: el resumen del
+RD 986/2026 salió de Edge con el pie del navegador puesto y
+`file:///C:/Users/<usuario>/…` impreso en las cuatro páginas, y se vio
+extrayendo el texto, no mirándolo.
+`test_ningun_pdf_publica_la_ruta_del_disco_de_quien_lo_hizo` lo revisa en
+**todos** los documentos alojados y no solo en los nuevos, porque son ficheros
+que se regeneran de vez en cuando y el riesgo vuelve con cada exportación.
+
+**Que la lista de alojados no se deje ninguno fuera.**
+`DOCUMENTOS_ALOJADOS` se mantiene a mano, así que comprobaba lo que alguien se
+acordó de apuntar: le faltaba el escrito principal de la entrada de compra
+pública de pienso, el único PDF enlazado de la página que nada comprobaba que
+existiera. `test_la_lista_de_alojados_no_se_deja_ninguno_fuera` saca los
+enlaces de la propia página y exige que todos estén vigilados, así que un
+documento nuevo entra solo.
+
+Los cinco fallos se provocaron a mano para comprobar que se cazan, y se
+verificó aparte que el barrido llega de verdad a los tres sitios, con una
+cadena conocida de cada uno.
 
 **El panel blanco.** Un test exige que las listas vayan sobre
 `.lista-documentos--panel` y que el panel reserve el hueco de las viñetas. Es

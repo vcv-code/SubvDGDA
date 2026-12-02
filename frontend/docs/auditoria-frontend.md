@@ -265,3 +265,66 @@
 - [ ] En todas las páginas: Tab hasta el skip-nav → Enter → foco salta al contenido principal
 - [ ] En `login.html`: completar formulario solo con teclado → enviar → redirigir a privado
 - [ ] En `buscador.html`: usar los filtros y el botón "Buscar" solo con teclado
+
+---
+
+## 12. Cosas señaladas y no corregidas
+
+Salieron revisando el reparto de páginas del 30-11-2026. Ninguna rompe nada;
+están aquí para no volver a descubrirlas desde cero.
+
+### Las cajas de error usan `<h3>` y llevan el `display:none` en línea
+
+Son cinco: `index.html`, `buscador.html`, `entidad.html`,
+`estadisticas-epas.html` y `estadisticas-eell.html`. Dos problemas pequeños en
+el mismo sitio:
+
+- El `<h3>` deja **un salto de nivel desde el `<h1>`** en dos de esas páginas.
+  Solo se manifiesta cuando la caja se muestra, porque nace oculta, pero
+  entonces quien navega por encabezados oye un nivel que no existe.
+- El `style="display:none;"` va **en línea**, lo que contradice la norma del
+  proyecto de que el CSS vive en `styles.css`.
+
+Las dos vienen de antes de ese trabajo. El arreglo es una línea por página en
+cada caso, pero toca cinco ficheros y conviene hacerlo de una vez y mirando el
+resultado con la caja visible, no a ciegas.
+
+### Los PDF de `assets/docs/` ocupan 9,2 MB
+
+De los que el de protecciones son 1,8 MB y el del método CER, 1,9. No es
+problema hoy —se sirven con caché de un año y nadie los descarga todos—, pero
+si algún día el repositorio pesa demasiado, es lo primero que recomprimir.
+
+### `licitaciones-pienso-colonias-municipios.pdf` lleva «Vero» como autor — se queda
+
+En el diccionario de metadatos y en el XMP. No se ve leyendo el documento
+—sale en «Propiedades» del lector, y lo indexan los buscadores—, y es un
+nombre propio en una web que es deliberadamente discreta sobre quién la lleva:
+el contacto es un formulario, y en el repositorio no hay nombres.
+
+**Decidido el 2-12-2026: se deja como está.** Queda escrito para que no vuelva
+a salir como pregunta abierta en la siguiente revisión, y por si algún día la
+decisión cambia. Si cambia, el procedimiento limpio es, en Word, *Archivo →
+Información → Comprobar si hay problemas → Inspeccionar documento →
+Propiedades del documento e información personal → Quitar todo* antes de
+exportar; y el paso tendría que quedar escrito junto al de regenerar la
+portada, porque ese documento se regenera cada pocos meses y el nombre
+volvería con cada exportación.
+
+Esto es distinto del caso de la marca de la asociación, que sí se quita: allí
+el PDF se sirve a propósito en una versión que no la lleva, y un `/Author` con
+su nombre contradecía lo que dice su entrada en la web. Hay tests para eso
+—`test_la_marca_del_pdf_coincide_con_lo_que_dice_su_entrada`— y
+deliberadamente **no** vigilan los nombres de personas.
+
+Tres documentos más llevan el nombre de su autor en los metadatos, y esos se
+quedan: son de otras entidades y es lo normal.
+
+### Dos portadas generadas que no usa nadie
+
+`generar_portadas.py --todas` hace una miniatura por PDF de la carpeta, y los
+dos documentos de apoyo de la entrada de compra pública de pienso van
+enlazados **dentro** del desplegable y sin miniatura. Resultado: 22 KB de
+`.webp` en el repositorio que no se sirven. Borrarlas solo haría que volvieran
+en la siguiente ejecución del script; el arreglo de verdad sería que el
+generador leyera qué portadas usa el HTML, y no compensa por 22 KB.

@@ -826,13 +826,22 @@ final el derecho de acceso, que es lo que se usa cuando lo anterior no
 responde. Colonias dejó de abrir la página al quedarse con tres documentos de
 consulta, después de que el proyecto para presentar se fuera a su grupo.
 
-**El quinto grupo llegó el 30-11-2026** con seis documentos nuevos de la
-Asociación La Gata Pirata y dos modelos genéricos. Cuatro van dirigidos a
+**El quinto grupo llegó el 30-11-2026** con seis documentos nuevos: cuatro de
+la Asociación La Gata Pirata y dos modelos genéricos. Cuatro van dirigidos a
 quien tiene un gato en casa —guía de adoptantes, protecciones de ventanas,
 esterilización y el modelo de cesión entre particulares— y no encajaban en
 ninguno de los cuatro grupos anteriores, que hablan de colonias, de
 ayuntamientos o de entidades. El amarillo se midió como los demás: el verde de
 enlace da 5,67:1 encima.
+
+**Dos de ellos se cambiaron el 1-12-2026 por versiones sin la marca de la
+asociación** —protecciones y esterilización—, para que no tenga presencia de
+más en un sitio que es independiente; la guía para adoptantes la conserva a
+propósito, con su atribución. La atribución de la entrada sigue a lo que lleve
+el PDF dentro: esterilización se queda sin ella y protecciones pasa a citar a
+SOS Felinos, que es lo que dicen sus propias Fuentes. Hay dos tests que
+vigilan que las dos cosas no se separen, porque existen dos PDF casi idénticos
+de cada documento y reexportar desde el equivocado no da ningún error.
 
 **La serie de infografías para redes duró dos horas en la página.** Era
 material de la asociación —con su logo y menciones a un municipio concreto— y
