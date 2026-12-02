@@ -295,20 +295,27 @@ De los que el de protecciones son 1,8 MB y el del método CER, 1,9. No es
 problema hoy —se sirven con caché de un año y nadie los descarga todos—, pero
 si algún día el repositorio pesa demasiado, es lo primero que recomprimir.
 
-### `licitaciones-pienso-colonias-municipios.pdf` lleva «Vero» como autor
+### `licitaciones-pienso-colonias-municipios.pdf` lleva «Vero» como autor — se queda
 
 En el diccionario de metadatos y en el XMP. No se ve leyendo el documento
 —sale en «Propiedades» del lector, y lo indexan los buscadores—, y es un
 nombre propio en una web que es deliberadamente discreta sobre quién la lleva:
 el contacto es un formulario, y en el repositorio no hay nombres.
 
-**Está sin tocar porque es una decisión, no un arreglo.** Y porque ese
-documento se regenera cada pocos meses desde Word con el perfil de quien lo
-exporta, así que limpiarlo una vez da una falsa sensación de resuelto: si se
-decide quitarlo, el paso tiene que quedar escrito junto al de regenerar la
-portada. El procedimiento limpio es, en Word, *Archivo → Información →
-Comprobar si hay problemas → Inspeccionar documento → Propiedades del
-documento e información personal → Quitar todo* antes de exportar.
+**Decidido el 2-12-2026: se deja como está.** Queda escrito para que no vuelva
+a salir como pregunta abierta en la siguiente revisión, y por si algún día la
+decisión cambia. Si cambia, el procedimiento limpio es, en Word, *Archivo →
+Información → Comprobar si hay problemas → Inspeccionar documento →
+Propiedades del documento e información personal → Quitar todo* antes de
+exportar; y el paso tendría que quedar escrito junto al de regenerar la
+portada, porque ese documento se regenera cada pocos meses y el nombre
+volvería con cada exportación.
+
+Esto es distinto del caso de la marca de la asociación, que sí se quita: allí
+el PDF se sirve a propósito en una versión que no la lleva, y un `/Author` con
+su nombre contradecía lo que dice su entrada en la web. Hay tests para eso
+—`test_la_marca_del_pdf_coincide_con_lo_que_dice_su_entrada`— y
+deliberadamente **no** vigilan los nombres de personas.
 
 Tres documentos más llevan el nombre de su autor en los metadatos, y esos se
 quedan: son de otras entidades y es lo normal.
