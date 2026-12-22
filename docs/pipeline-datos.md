@@ -338,7 +338,7 @@ Los anexos de excluidas/desestimadas del BOE indican por entidad el/los **códig
 Particularidades resueltas:
 
 - **Numeración por convocatoria**: cada (tipo, año) usa su propia numeración de causas. La leyenda código→motivo vive en `data/final/causas_exclusion.json`, transcrita de las tablas de referencia revisadas manualmente y cotejada con los anexos oficiales (la fuente publicada tiene huecos y erratas: p. ej. EPA 2025 omite el motivo del código 11 y dos resoluciones ponen "Ley 38/2033"). Es dato de referencia histórico e inmutable — excepción documentada a la regla de no hardcodear.
-- **Separadores inconsistentes**: `4; 5`, `6, 7, 8`, `2. 6.a` e incluso `16.18.19.` (sin espacios), con códigos que llevan punto propio (`6.a`, `3.1`). `normalizar_causa_exclusion.py` tokeniza **guiado por el catálogo** (match voraz del código válido más largo en cada posición) y guarda el resultado canónico separado por `;`. Validación: 643/643 excluidas resuelven contra el catálogo.
+- **Separadores inconsistentes**: `4; 5`, `6, 7, 8`, `2. 6.a` e incluso `16.18.19.` (sin espacios), con códigos que llevan punto propio (`6.a`, `3.1`). `normalizar_causa_exclusion.py` tokeniza **guiado por el catálogo** (match voraz del código válido más largo en cada posición) y guarda el resultado canónico separado por `;`. Validación: 875/875 excluidas resuelven contra el catálogo, las 122 de EPA 2026 incluidas (29 códigos distintos, ninguno fuera de catálogo).
 - **EPA 2021 en texto libre**: ese anexo no usa códigos sino el motivo literal; se mapea a código por match exacto del texto contra el catálogo (21/21).
 - **Desistidas por no subsanar (EELL 2023, ANEXO IV)**: 198 ayuntamientos "se tienen por desistidos al no haber subsanado en plazo" (causa 18). El BOE los clasifica como **desistidas**, no excluidas, y así se mantienen (fuera del buscador de exclusiones, por consistencia con el resto de años, donde las desistidas tampoco aparecen).
 - **Conciliación con el Excel de referencia**: EPA 2022 muestra 58 excluidas frente a las 60 del anexo por dos motivos, ambos correctos: `SUBV2022271` aparece también como concedida y la deduplicación intra-año conserva la concedida; y `SUBV2022659` (La Sexta Huella) se resolvió a favor en el BOE de 2023, así que su registro de 2022 pasa a concedida (ver "Duplicados cross-year"). Por lo mismo, EPA 2023 muestra 12 en vez de 13: `2023B628` (Amibichos) se resolvió a favor en el BOE de 2024. Los desajustes de ±1 en EELL quedaron cerrados sin tocar datos: EELL 2025 ya era correcto (303 excluidas, cotejadas por NIF contra el ANEXO III del XML oficial) y en EELL 2024 el Ayuntamiento de Oñati (`EXP2024/007460`) aparece a la vez en el ANEXO II —desestimada, 52,31 puntos— y en el ANEXO III —excluida, con la causa en blanco—; ante la contradicción de la fuente se mantiene como `no_beneficiaria`, de ahí 84 y no 85.
@@ -361,6 +361,7 @@ El identificador oficial del BOE para cada solicitud cambia entre años y entre 
 | 2024 | año + `B` + 3 díg | `2024B651` | 881 | Mismo que 2023 |
 | 2025 | año + `B` + 3 díg | `2025B001` | 730 | Mismo |
 | 2025 | `SIN_EXP_2025_NNN` | `SIN_EXP_2025_001` | 110 | IDs **sintéticos** generados por `cargar_epas()` para excluidas que el BOE no numera |
+| 2026 | año + `B` + 3 díg | `2026B542` | 759 | Mismo, y **sin IDs sintéticos**: el PDF de la BDNS numera también las excluidas |
 
 **EELL (entidades locales)** — más consistente, pero 23 casos sin año en 2025:
 
@@ -700,16 +701,38 @@ de otra provincia. El cuarto era Gátova.
 
 ### Nombres y CIF que llegan rotos desde el origen
 
-Tres formas distintas, todas corregidas en el unificador y ninguna sobre el
+Cuatro formas distintas, todas corregidas en el unificador y ninguna sobre el
 fichero de origen:
 
 | Qué pasa | Ejemplo | Dónde se arregla |
 |---|---|---|
 | El CIF trae un carácter de más | EPA 2024 publica `G67946921s` | `CIF_CORREGIDO` |
+| El control va como cifra en un año y como letra en otro | EELL 2023 publica `P4614900A` y EELL 2026 `P46149001` | `CIF_CORREGIDO` |
 | El nombre llega truncado | EELL 2023 publica «AYUNTAMIENTO DE LOS» | `NOMBRE_CORREGIDO` |
 | El nombre lleva una nota interna | EPA 2021 publica «… (TIENE UNA CARPETA DENTRO, VINO 2 VECES)» | `NOMBRE_CORREGIDO` |
 
-Las tres se veían en la web **por la misma razón**: `cargar_dataset.py` es
+**La segunda es la más traicionera de las cuatro, y conviene entender por qué.**
+El carácter de control de un CIF puede escribirse como cifra o como letra: para
+`P4614900` el control es 1, que vale tanto `1` como `A` —la posición 1 de
+`JABCDEFGHI`—. Las dos escrituras son CIF perfectamente válidos, así que pasan
+la comprobación de **forma** y también la del **dígito de control**: las dos
+defensas del pipeline dan el caso por bueno. No hay nada dentro del CIF que
+delate el problema. Lo delató el apartado 1 de `revisar_duplicados.py`, que
+compara NOMBRES —y solo porque los dos se parecían lo bastante («LLÍRIA» y
+«LLIRIA»)—.
+
+Cuál de las dos es la buena no lo decide la validación, porque validan las dos:
+lo decide la fuente. `concesiones/busqueda?nifCif=P4614900A` devuelve 195
+concesiones del Ayuntamiento de Llíria y `nifCif=P46149001` devuelve cero.
+
+Desde entonces lo vigila una invariante sobre el dataset entero, en
+`test_coherencia_dataset.py`: **ningún CIF puede aparecer con dos escrituras
+distintas de su control**. Es más fuerte que mirar nombres parecidos, porque no
+depende de que se parezcan. Al escribirla se comprobó que falla con el dataset
+anterior a la corrección y pasa con el de después; hoy no hay ningún otro caso
+entre los 3.501 CIF.
+
+Las cuatro se veían en la web **por la misma razón**: `cargar_dataset.py` es
 aditivo y se queda con el nombre y el tipo del primer registro que ve para cada
 CIF. Si el año malo es el primero, los años buenos que vienen después no lo
 reescriben. Por eso estas correcciones, además de tocar el pipeline, necesitan
@@ -718,7 +741,8 @@ migración sobre los datos ya cargados.
 El caso del CIF con una `s` de más merece atención aparte, porque es el que
 cambia cifras publicadas: partía la asociación en **dos fichas de beneficiario**
 e inflaba en uno los contadores de entidades únicas de la portada. Era el único
-valor de los 7.538 registros que ni siquiera tenía **forma** de CIF, así que una
+valor del dataset —7.538 registros entonces, 8.297 desde que entró EPA 2026—
+que ni siquiera tenía **forma** de CIF, así que una
 simple comprobación de formato lo caza:
 
 ```python
@@ -727,8 +751,9 @@ re.match(r"^[A-Z]\d{7}[0-9A-J]$", cif)
 
 Conviene recordar la jerarquía de pruebas: que un CIF **tenga forma válida** es
 más débil que **pasar el dígito de control**, y las dos son más débiles que
-**aparecer en la BDNS a nombre de esa entidad**. Los 3.360 CIF del dataset pasan
-hoy el dígito de control.
+**aparecer en la BDNS a nombre de esa entidad**. Los 3.500 CIF del dataset que
+tienen forma de CIF pasan el dígito de control (el 3.501 es el DNI censurado de
+la persona física de EPA 2023, que no es un CIF y no debe pasarlo).
 
 ### El tipo de beneficiario se deduce de la convocatoria (corregido)
 
@@ -743,9 +768,12 @@ tipo = "asociacion" if r["tipo"] == "epa" else "entidad_local"
 
 Es decir, **el tipo salía de la primera convocatoria en la que aparecía la
 entidad**, y ganaba la primera que se leyera —el orden del fichero, no un
-criterio—. Acierta en 3.355 de 3.361 casos, porque a las convocatorias de EPA
+criterio—. Acierta en 3.494 de 3.501 casos, porque a las convocatorias de EPA
 se presentan protectoras y a las de EELL, ayuntamientos. Falla en los cruces,
-que existen: **doce entidades aparecen en los dos tipos de convocatoria**.
+que existen: **diecisiete entidades aparecen en los dos tipos de convocatoria**
+(eran doce antes de EPA 2026, que trajo cinco más). De esas diecisiete, la
+heurística desnuda clasificaría mal a siete; las siete están en
+`TIPO_BENEF_REVISADO`, así que una carga desde cero también acierta.
 
 **La señal buena no es la letra del CIF: es el propio BOE.** La causa de
 exclusión nº 1 de cada convocatoria dice literalmente «la entidad solicitante
@@ -780,14 +808,16 @@ Las seis corregidas:
 **Y cuatro que no son ni una cosa ni la otra:** dos personas físicas y dos
 empresas, las cuatro excluidas por no poder ser beneficiarias. El campo solo
 admite dos valores, así que cada una se queda del lado de la convocatoria a la
-que se presentó. Son 4 de 3.361 y ninguna cobró; darles categoría propia
+que se presentó. Son 4 de 3.502 y ninguna cobró; darles categoría propia
 obligaría a enseñarlas en la portada —ruido— o a esconderlas, y entonces el
 desglose dejaría de sumar el total.
 
-**Qué cambió en la web.** El KPI de la portada pasa de «1.339 protectoras y
+**Qué cambió en la web.** El KPI de la portada pasó de «1.339 protectoras y
 2.022 entidades locales» a **«1.341 y 2.020»**. Nada más: las seis salieron
-excluidas o desistidas, así que no se mueven el importe (16.785.479,86 €), las
+excluidas o desistidas, así que no se movieron el importe (16.785.479,86 €), las
 concesiones (2.659), las entidades con ayuda (1.263) ni el total (3.361).
+Son las cifras del 30 de noviembre de 2026, antes de cargar EPA 2026; lo que
+importa aquí es el **±2**, no los totales, que hoy son otros.
 
 **El arreglo va en dos sitios y tiene que ser así.** `cargar_dataset` es
 aditivo: busca al beneficiario por CIF y, si ya existe, lo reutiliza sin

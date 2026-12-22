@@ -379,7 +379,7 @@ Características:
 - consistente entre fuentes heterogéneas
 - trazable por año y tipo
 
-**Total de registros: 6396** (EPA: 3351 · EELL: 3045)
+**Total de registros: 8.297** (EPA: 4.110 · EELL: 4.187)
 
 ---
 

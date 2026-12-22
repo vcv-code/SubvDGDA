@@ -4,19 +4,19 @@ El proyecto tiene dos niveles de pruebas:
 
 | Nivel | Cantidad | Herramienta |
 |-------|----------|-------------|
-| Tests automáticos | 836 funciones / 1.120 ejecuciones | pytest (sin Docker) |
+| Tests automáticos | 844 funciones / 1.131 ejecuciones | pytest (sin Docker) |
 | Pruebas manuales | 52 | Navegador + DevTools con Docker levantado |
-| **Total** | **836 funciones / 1.120 ejecuciones**, más 52 pruebas manuales | |
+| **Total** | **844 funciones / 1.131 ejecuciones**, más 52 pruebas manuales | |
 
 Las pruebas manuales se distribuyen en seis bloques: 6 de HTTPS/infraestructura, 13 de flujos del frontend, 10 de endpoints de la API vía `/docs`, 2 de caché y rate limiting, 14 de las funcionalidades nuevas de rama 10 (agrupaciones, tramos, URL persistence y bloque convocatorias en Home) y 6 de recuperación de contraseña (rama 11b).
 
-Nota sobre ejecución: **las 1.120 pasan sin Docker**. `test_https_config.py` y `test_rate_limiting.py` llegaron a necesitarlo, pero se reescribieron para comprobar los ficheros de configuración directamente, que es más rápido y no depende de tener el entorno levantado.
+Nota sobre ejecución: **las 1.131 pasan sin Docker**. `test_https_config.py` y `test_rate_limiting.py` llegaron a necesitarlo, pero se reescribieron para comprobar los ficheros de configuración directamente, que es más rápido y no depende de tener el entorno levantado.
 
 ---
 
 ## Sobre el conteo de tests
 
-A partir del archivo `test_scheduler.py` (verificación del calendario del cron) el proyecto incluye tests parametrizados. Pytest cuenta cada caso parametrizado como una ejecución independiente, por lo que el número de **ejecuciones** (1.120) es mayor que el número de **funciones de test** escritas (836). Ejemplo:
+A partir del archivo `test_scheduler.py` (verificación del calendario del cron) el proyecto incluye tests parametrizados. Pytest cuenta cada caso parametrizado como una ejecución independiente, por lo que el número de **ejecuciones** (1.131) es mayor que el número de **funciones de test** escritas (844). Ejemplo:
 
 ```python
 @pytest.mark.parametrize("day", [1, 5, 9, 13, 17, 21, 25, 29])
@@ -63,7 +63,7 @@ Los tests actuales prueban **lógica de la aplicación** (filtros, respuestas HT
 
 ## Tests automáticos (pytest)
 
-El proyecto incluye **836 funciones de test automáticas** (1.120 ejecuciones con pytest) distribuidas en 66 archivos que cubren la API REST, el sistema de autenticación, el panel de administración, la verificación de email, los refresh tokens, el formulario de contacto, el modo mantenimiento, el estado del plazo de las convocatorias, el pipeline de datos, los parsers, el sistema de logging, la configuración HTTPS, el endpoint de avisos, las cabeceras de caché, la configuración de rate limiting, el scheduler del cron, el helper de reintentos a la API BDNS, **el correo saliente** (STARTTLS, credenciales y enlaces de los correos) y **el despliegue con secretos propios** (credenciales fuera de los ficheros versionados y puertos de administración atados a la interfaz local).
+El proyecto incluye **844 funciones de test automáticas** (1.131 ejecuciones con pytest) distribuidas en 67 archivos que cubren la API REST, el sistema de autenticación, el panel de administración, la verificación de email, los refresh tokens, el formulario de contacto, el modo mantenimiento, el estado del plazo de las convocatorias, el pipeline de datos, los parsers, el sistema de logging, la configuración HTTPS, el endpoint de avisos, las cabeceras de caché, la configuración de rate limiting, el scheduler del cron, el helper de reintentos a la API BDNS, **el correo saliente** (STARTTLS, credenciales y enlaces de los correos) y **el despliegue con secretos propios** (credenciales fuera de los ficheros versionados y puertos de administración atados a la interfaz local).
 
 ### Cómo funcionan
 
@@ -91,7 +91,7 @@ un test), este resumen se **deriva de la propia suite** y se regenera en segundo
 
 ```bash
 pytest tests/ --collect-only -q            # lista todos los tests recogidos
-pytest tests/ --collect-only -q | grep -c "::"   # total de ejecuciones (1.120)
+pytest tests/ --collect-only -q | grep -c "::"   # total de ejecuciones (1.131)
 ```
 
 Recuento por archivo (**funciones** escritas / **ejecuciones** de pytest; solo
@@ -120,7 +120,7 @@ difieren en los once que usan `@pytest.mark.parametrize`: `test_accesibilidad_mo
 | `test_contacto.py` | 9 | 9 | Formulario de contacto: honeypot, rate limiting, validación, error SMTP |
 | `test_convocatorias.py` | 4 | 4 | `GET /convocatorias/` (lista, BD vacía, `Cache-Control`) |
 | `test_css_indice.py` | 4 | 4 | Que el índice de secciones de `styles.css` refleje el cuerpo del archivo |
-| `test_datos_sin_escribir_a_mano.py` | 24 | 24 | **Cifras que no deben estar en el HTML**: el rango de años de las cabeceras, la nota de recurrencia de EELL, el año del modal de causas de EPA, el top acumulado frente al de un año suelto, la referencia por habitante de la portada, el desglose de entidades únicas por tipo y que el desplegable de CCAA cubra toda España |
+| `test_datos_sin_escribir_a_mano.py` | 25 | 25 | **Cifras que no deben estar en el HTML**: el rango de años de las cabeceras, la nota de recurrencia de EELL, el año del modal de causas de EPA, el top acumulado frente al de un año suelto, la referencia por habitante de la portada, el desglose de entidades únicas por tipo que el desplegable de CCAA cubra toda España y que los dos filtros de comunidad del buscador no solo cubran lo mismo sino que además se lean igual (mismas etiquetas y mismo orden) |
 | `test_despliegue_secretos.py` | 10 | 10 | Despliegue con secretos propios: credenciales fuera de los ficheros versionados y puertos de administración solo en local |
 | `test_deteccion_convocatorias.py` | 5 | 20 | Qué convocatorias de la BDNS son las de este proyecto: premios, certámenes y otras líneas quedan fuera, y las dos copias del detector (pipeline y cron) clasifican igual |
 | `test_estadisticas.py` | 37 | 37 | `/estadisticas/`, `/epas`, `/eell`: cálculos, umbrales, tramos, recurrencia, **exclusiones** y **resumen por convocatoria** (público + privado protegido) |
@@ -149,8 +149,9 @@ difieren en los once que usan `@pytest.mark.parametrize`: `test_accesibilidad_mo
 | `test_recordatorio_licitaciones.py` | 6 | 6 | Aviso por correo de los plazos de las licitaciones de pienso |
 | `test_recordatorio_transparencia.py` | 7 | 7 | Aviso por correo del vencimiento de las solicitudes de transparencia |
 | `test_recuperar_password.py` | 9 | 9 | Flujo de recuperación/reset de contraseña |
-| `test_coherencia_dataset.py` | 5 | 5 | **Coherencia del dataset publicado**: que solo las concedidas lleven importe y todas lo lleven, que el total del fichero sea el de la web, que no haya expedientes repetidos, y que las beneficiarias de EELL 2025 cuadren con el anexo del BOE |
-| `test_tipo_beneficiario.py` | 5 | 10 | **Protectora o entidad local**: que ningún CIF de administración pública cuente como protectora, que toda entidad presentada a los dos tipos de convocatoria esté revisada a mano, y que el cargador y la migración digan lo mismo |
+| `test_coherencia_dataset.py` | 6 | 6 | **Coherencia del dataset publicado**: que solo las concedidas lleven importe y todas lo lleven, que el total del fichero sea el de la web, que no haya expedientes repetidos, que las beneficiarias de EELL 2025 cuadren con el anexo del BOE, y que ningún CIF aparezca con dos escrituras distintas de su dígito de control —la trampa que partió al Ayuntamiento de Llíria en dos fichas y que ni la comprobación de forma ni la del dígito podían cazar |
+| `test_colores_de_estado.py` | 2 | 2 | **Que cada estado se pinte de un solo color.** El ámbar de «no beneficiaria» llegó a estar escrito a mano en la portada (#D97706, que es el color de acento) mientras la variable CSS y las dos páginas de estadísticas decían #B45309: el mismo estado salía de dos colores según la página, y el badge de una ficha no coincidía con su trozo de rosco. No rompe nada ni sale en consola, solo desafina, así que solo lo caza una comprobación |
+| `test_tipo_beneficiario.py` | 6 | 14 | **Protectora o entidad local**: que ningún CIF de administración pública cuente como protectora, que toda entidad presentada a los dos tipos de convocatoria esté revisada a mano, y que el cargador y la migración digan lo mismo. Al cargar EPA 2026 saltó con tres ayuntamientos y con dos asociaciones recolocadas que, por primera vez, SÍ cobraron: la comprobación pasó de «ninguna recolocada cobra» —que ya no es verdad— a «cada una cobra en la convocatoria que su tipo dice que le toca», que es más fuerte y no enmudece |
 | `test_recursos_documentos.py` | 28 | 28 | Lista de Herramientas: las diecinueve entradas repartidas en cinco grupos sin perder ni duplicar ninguna, el contraste de los enlaces sobre cada pastel **calculado**, las portadas de los PDF apuntando al documento que dicen, y que los PDF propios existen de verdad en `assets/docs/` y no solo enlazados |
 | `test_refresh_token.py` | 7 | 7 | Rotación y revocación del refresh token |
 | `test_robots_sitemap.py` | 11 | 11 | `robots.txt`, `sitemap.xml` y canónicas, y que los tres textos que permiten el rastreo de IA sigan diciendo lo mismo |
@@ -163,7 +164,7 @@ difieren en los once que usan `@pytest.mark.parametrize`: `test_accesibilidad_mo
 | `test_tabla_convocatorias_enlaces.py` | 5 | 5 | Enlaces de la tabla de convocatorias de la portada (BOE y ficha BDNS) |
 | `test_traer_copias.py` | 6 | 6 | Traer las copias del servidor: que vayan a su propia carpeta y no se versionen, y que se compruebe la marca de cierre del volcado |
 | `test_tramos_poblacion_eell.py` | 13 | 13 | **Tramos de población** EELL, ranking CCAA unificado y los dos KPIs reetiquetados (importe por municipio, defecto formal) |
-| `test_unificar_datasets.py` | 74 | 74 | Pipeline: unificación, deduplicación cross-year, provincia/CCAA desde CIF, estados, los nombres que el origen publica rotos —truncados, con la codificación mal o con una anotación interna del Ministerio dentro— y las filas que llevan el CIF de otra entidad. Desde el 22-12-2026 cubre también las tres maneras en que falla deducir la provincia del prefijo del CIF, incluida la silenciosa: los prefijos 51 y 52 **sí** son códigos de provincia, así que una entidad supramunicipal que los lleve aterriza en Ceuta o Melilla sin que salte nada |
+| `test_unificar_datasets.py` | 77 | 77 | Pipeline: unificación, deduplicación cross-year, provincia/CCAA desde CIF, estados, los nombres que el origen publica rotos —truncados, con la codificación mal o con una anotación interna del Ministerio dentro— y las filas que llevan el CIF de otra entidad. Desde el 22-12-2026 cubre también las tres maneras en que falla deducir la provincia del prefijo del CIF, incluida la silenciosa: los prefijos 51 y 52 **sí** son códigos de provincia, así que una entidad supramunicipal que los lleve aterriza en Ceuta o Melilla sin que salte nada |
 | `test_verificacion_email.py` | 7 | 7 | Verificación de email por token |
 | **Total** | **822** | **1.106** | 66 archivos |
 
@@ -345,10 +346,10 @@ avisa si algún día el Ministerio corrige el anexo.
 #### test_tipo_beneficiario.py — protectora o entidad local
 
 `cargar_dataset` no sabe lo que es una entidad: lo deduce de la convocatoria en
-la que aparece. Acierta en 3.355 de 3.361 casos y falla cuando alguien se
-presenta a la que no le toca, que pasa todos los años: **doce entidades
-aparecen en los dos tipos de convocatoria**. Dos ayuntamientos acabaron
-contados como protectoras en la portada.
+la que aparece. Acierta en 3.494 de 3.501 casos y falla cuando alguien se
+presenta a la que no le toca, que pasa todos los años: **diecisiete entidades
+aparecen en los dos tipos de convocatoria**, cinco de ellas aparecidas con EPA
+2026. Dos ayuntamientos acabaron contados como protectoras en la portada.
 
 El error no da ningún síntoma: la cifra sale, suma bien con el total y nadie
 sospecha. Se descubrió cuadrando la API contra la base.
