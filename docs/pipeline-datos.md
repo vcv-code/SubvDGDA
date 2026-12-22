@@ -293,11 +293,15 @@ nuevo**, lanzando `scripts/ingestion/bdns_client.py`.
 - 2023 → PDF (pdfplumber, diseño en dos pasadas para celdas multilinea)
 - 2024 → PDF (pdfplumber, misma arquitectura)
 - 2025 → XML BOE + Excel manual (beneficiarias publicadas como imagen)
+- 2026 → PDF del portal del Ministerio (capa de texto rota, agrupaciones)
 
 Scripts:
 
 - `parser_eell_PDF_base.py` → EELL 2023 y 2024
 - `parser_eell_BOE_2025.py` → EELL 2025
+- `parser_eell_PDF_2026.py` → EELL 2026 (fichero aparte, no un parámetro del base)
+
+> **Los anexos de EELL 2026 cambiaron de contenido sin cambiar de número**, que es la peor forma de cambiar: el II pasó de desestimadas a inadmitidas, el III de excluidas a desistidas y el IV de desistidas a no beneficiarias por insuficiencia de crédito. Pasarle el PDF de 2026 al parser base no daría error: publicaría a 949 entidades como desistidas cuando lo que les pasó fue quedarse sin presupuesto. Por eso `main.py` **se niega** a usar el parser base por defecto con un año sin parser propio, en vez de intentarlo.
 
 > La resolución EELL 2025 publica las tablas de entidades beneficiarias como imágenes incrustadas en el BOE, lo que impide extraerlas directamente del XML. Las tablas se **transcribieron manualmente** desde las imágenes a un Excel complementario (`eell_2025_beneficiarias.xlsx`) que el parser lee después con `openpyxl`. Este fichero es por tanto una entrada manual del pipeline, no un artefacto generado.
 
@@ -310,12 +314,18 @@ Scripts:
 - 2023 → XML BOE
 - 2024 → XML BOE
 - 2025 → XML BOE
+- 2026 → PDF de la BDNS (el BOE aún no la ha publicado)
 
 Scripts:
 
 - `parser_EPAs_BOE_base.py` → EPA 2021–2024 (lógica común)
 - `parser_EPAs_BOE_2025.py` → EPA 2025 (estructura diferente)
 - `parser_EPAs_admitidas_2024.py` → línea de subvención EPA 2024 (ver nota)
+- `parser_EPAs_PDF_2026.py` → EPA 2026 (del PDF, mientras no haya XML)
+
+> **EPA 2026 se extrae del PDF porque todavía no hay XML.** La resolución es de 30 de noviembre de 2026 y se publicó en la BDNS el 21 de diciembre; a 22 de diciembre no había nada en el BOE (comprobado día a día en el sumario de todo el mes). El retraso es lo normal: 2023 tardó 18 días desde la firma, 2024 catorce y 2025 veintisiete. Cuando el BOE publique, **el XML no sustituye al PDF**: quedan dos extracciones independientes de la misma resolución y compararlas es gratis.
+
+> **Por qué ese parser lee palabras con sus coordenadas y no celdas.** En este PDF los nombres largos se parten en dos renglones y pdfplumber no los devuelve como una celda con salto de línea, sino como dos filas, la segunda sin expediente ni NIF. Además el trozo que sobra no siempre va debajo —el contenido de cada celda está centrado en vertical, así que el primer renglón de un nombre de dos líneas sale *por encima* del renglón del expediente—, el índice de la celda se desplaza según el texto esté centrado o no, y en tres páginas la línea de actuación partida sale como una tabla aparte. Leído por celdas, dieciséis entidades se quedaban con el nombre a medias y quince perdían la línea de actuación, sin que nada diera error (las dos cifras salen de extraer el documento de las dos maneras y comparar los 759 registros uno a uno). El parser usa la rejilla solo para lo que es de fiar —la celda del expediente, que está fusionada a lo alto de todo el registro, y el rectángulo de cada rótulo de la cabecera— y coloca cada palabra por su posición. Es el mismo mecanismo que dejó publicado «Ayuntamiento de Los» (por Los Montesinos) en los datos de EELL 2023.
 
 > En la resolución EPA 2025 las cabeceras de las columnas cambian respecto a años anteriores: aparece "Cuantía concedida a la entidad" (que contiene la palabra *entidad*) y la cabecera de puntuación varía entre anexos. Esto rompe el mapeo por palabras clave del parser base. El parser 2025 usa extracción heurística por contenido de celda: importes > 100 para el campo importe, valores entre 0 y 100 para puntuación.
 
