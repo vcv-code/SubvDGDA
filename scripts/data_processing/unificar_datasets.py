@@ -85,6 +85,16 @@ def _arreglar_escapes_unicode(texto):
 # Entidades con CIF de código de provincia no estándar (mancomunidades supra-municipales,
 # consells comarcals, ciudades autónomas). Se identifican por CIF completo.
 # Mancomunidades que cruzan varias provincias llevan provincia=None y solo ccaa.
+#
+# POR QUÉ ESTA TABLA NO BASTA PARA PROTEGERNOS SOLA. Los prefijos raros de las
+# entidades supramunicipales (53, 56, 64, 67, 75, 79, 85…) NO son códigos de
+# provincia, así que una entidad que falte aquí se queda sin provincia y se ve
+# al momento. Pero 51 y 52 SÍ son códigos de provincia —Ceuta y Melilla—, así
+# que una entidad supramunicipal con ese prefijo no se queda en blanco: se va
+# a Ceuta o a Melilla con toda naturalidad y no salta nada. Es justo lo que
+# pasó con la Cuadrilla de la Llanada Alavesa, y lo detectó una lectora, no
+# nosotras. Si aparece una entidad nueva con prefijo 51 o 52, comprobar que de
+# verdad es de Ceuta o de Melilla antes de darla por buena.
 _CIF_OVERRIDE = {
     "P5606301I": (None,       "Extremadura"),               # Mancomunidad Cijara (Cáceres/Badajoz)
     "P5612701B": ("Badajoz",  "Extremadura"),               # Mancomunidad Siberia
@@ -94,6 +104,29 @@ _CIF_OVERRIDE = {
     "P6700010I": ("Girona",   "Cataluña"),                  # Consell Comarcal Pla de l'Estany
     "S7900010E": ("Melilla",  "Ciudad Autónoma de Melilla"),# Ciudad Autónoma de Melilla
     "G79458618": ("Madrid",   "Comunidad de Madrid"),       # Mancomunidad El Molar/S.Agustín/Guadalix
+    # Cuadrilla de la Llanada Alavesa / Arabako Lautadako Kuadrilla. Prefijo 51,
+    # que es el de Ceuta, y por eso aparecía en Ceuta. Es alavesa: la BDNS
+    # registra tres concesiones a este NIF con ese nombre.
+    "P5100003B": ("Álava",      "País Vasco"),
+    # La Ciudad de Ceuta sí es de Ceuta, pero su NIF empieza por 61 y se quedaba
+    # sin provincia NI comunidad, mientras que su gemela de Melilla (S7900010E)
+    # sí estaba resuelta aquí. Era una asimetría, no una decisión.
+    "S6100007A": ("Ceuta",      "Ciudad Autónoma de Ceuta"),
+    # Los dos consells comarcals de Lleida llevan prefijo 75, que no es código
+    # de provincia: se quedaban sin provincia ni comunidad.
+    "P7500003D": ("Lleida",     "Cataluña"),                # Consell Comarcal de l'Urgell
+    "P7500012E": ("Lleida",     "Cataluña"),                # Consell Comarcal del Pla d'Urgell
+    # Prefijo 85, tampoco es código de provincia. Fuerteventura es Las Palmas.
+    "P8503001C": ("Las Palmas", "Canarias"),                # Mancomunidad Centro Sur de Fuerteventura
+    # GÁTOVA: el único caso de la tabla que NO es una entidad supramunicipal,
+    # sino un municipio corriente cuyo CIF se quedó anticuado. Gátova era de
+    # Castellón y pasó a Valencia por la Ley Orgánica 15/1995, de 27 de
+    # diciembre (BOE núm. 310, de 28-12-1995), cuyo artículo único dice que el
+    # municipio «queda agregado a la provincia de Valencia». El NIF nunca se
+    # reexpidió y sigue empezando por 12, así que la provincia derivada salía
+    # mal. Lo avisó una lectora. La comunidad ya era correcta por casualidad:
+    # Castellón y Valencia están las dos en la Comunidad Valenciana.
+    "P1206600G": ("Valencia",   "Comunidad Valenciana"),    # Gátova (Valencia desde 1995)
 }
 
 _PROVINCIA_CCAA = {
@@ -258,7 +291,84 @@ CIF_CORREGIDO = {
     # el de 2025 por ser la publicación más reciente de la misma autoridad.
     # Decisión consciente, revisable si aparece una fuente mejor.
     "G56705338": "G56725328",
+    # Una «s» minúscula de más al final, en la relación definitiva de EPA 2024
+    # (página 13: «2024B243 G67946921s SÍ COLONIAS»). Es el único valor de todo
+    # el dataset que ni siquiera tiene FORMA de CIF, y por eso partía a la
+    # asociación de Daimiel en dos fichas: 2022 y 2023 con el CIF bueno, 2024
+    # con este. Lo zanjan tres cosas a la vez: G67946921 pasa el dígito de
+    # control y «G67946921s» no puede pasarlo (sobra un carácter); son dos años
+    # frente a uno; y `concesiones/busqueda?nifCif=G67946921` devuelve la
+    # concesión de 2022 a nombre de esta misma asociación, mientras que la
+    # forma con «s» devuelve cero.
+    "G67946921s": "G67946921",
 }
+
+# (tipo, año, expediente) -> CIF bueno. Para filas en las que la resolución
+# escribe el CIF de OTRA entidad. Va por expediente y no por CIF porque el CIF
+# equivocado es, a la vez, el CIF correcto de otra fila del mismo documento:
+# cambiarlo en todas partes se llevaría por delante a su dueño legítimo.
+#
+# LOS DOS CASOS DE EELL 2023, Y CÓMO SE SUPO. La resolución definitiva repite
+# dos CIF, y son los dos únicos que se repiten en sus 593 registros:
+#
+#   EXP2023/008788  AYUNTAMIENTO DE CASAVIEJA    P4608700C  (CIF de Carlet)
+#   EXP2023/008471  AYUNTAMIENTO DE CARLET       P4608700C
+#   EXP2023/008510  AYUNTAMIENTO DE CASTILFORTE  P1303100J  (CIF de Carrión)
+#   EXP2023/008756  AYUNTAMIENTO DE CARRION CAL. P1303100J
+#
+# En agosto de 2026 se dio por hecho que lo que estaba mal era el NOMBRE, y se
+# renombró Casavieja como Carlet y Castilforte como Carrión. Era al revés, y se
+# descubrió en diciembre porque una lectora avisó de que Carlet salía dos veces
+# en Valencia. Lo que está mal es el CIF:
+#
+#   · La relación PROVISIONAL del mismo año lista los cuatro como entidades
+#     separadas y en orden alfabético, cada una con su expediente: Casavieja
+#     está entre CASATEJADA y CASTELLAR, donde le toca. Son dos documentos
+#     independientes escribiendo el mismo nombre.
+#   · Casavieja (Ávila) se presenta de verdad a estas convocatorias: sale en
+#     2025 y 2026 con su CIF propio, P0505400B. Castilforte (Guadalajara) sale
+#     en 2024 con el suyo, P1909200F.
+#   · Que el fallo aparezca dos veces y con la misma forma —un municipio «CAS»
+#     llevando el CIF de un municipio «CAR» vecino en la lista alfabética—
+#     apunta a un error de mecanografía al pasar la lista, no a dos municipios
+#     publicados con el nombre de otro.
+#
+# Ninguna de las cuatro filas recibió dinero: las cuatro son no_beneficiaria
+# con importe 0, así que esto no mueve ni un euro. Mueve dos solicitudes de
+# provincia: Valencia y Ciudad Real pierden una de 2023, Ávila y Guadalajara
+# ganan una.
+# EL MISMO FALLO EN EPA 2022. La resolución de 2022 repite cuatro CIF; dos son
+# la misma entidad escrita de dos maneras y dos son entidades distintas:
+#
+#   SUBV2022666  ASSOCIACIO L'ALDEA PROJECTE CAT.          G01708437
+#   SUBV2022656  FEDERACION ... DEFENSA ANIMAL DE LAS PALMAS  G01708437
+#
+# Aquí lo zanjan nuestros propios datos, sin necesidad de fuente externa:
+# L'Aldea sale con G01708437 en 2022, 2023, 2024 y 2026 —cuatro años—, y la
+# Federación de Las Palmas sale con G76317825 en 2023 y en 2024. La BDNS lo
+# confirma además por el otro lado: `concesiones/busqueda?nifCif=G01708437`
+# devuelve dos concesiones, las dos a nombre de L'Aldea.
+CIF_DE_OTRO = {
+    ("eell", 2023, "EXP2023/008788"): "P0505400B",   # Casavieja, Ávila
+    ("eell", 2023, "EXP2023/008510"): "P1909200F",   # Castilforte, Guadalajara
+    ("epa",  2022, "SUBV2022656"):    "G76317825",   # FAUDA, Las Palmas
+}
+
+# QUEDA UN CUARTO CASO SIN RESOLVER, Y NO SE TOCA. En EPA 2022, el CIF
+# G88249727 lo llevan dos asociaciones distintas:
+#
+#   SUBV2022020  ASOCIACION DE GATOS POBLADORES.  G88249727
+#   SUBV2022071  ASOC HUELLAS MALAGUEÑAS.         G88249727
+#
+# Ninguna de las dos vuelve a aparecer en ningún otro año, así que nuestros
+# datos no pueden desempatar, y la BDNS no tiene concesiones de ninguna. Dos
+# directorios mercantiles (Iberinform y Cinco Días) dan a Huellas Malagueñas,
+# domiciliada en Nerja, el CIF G93487171 —que además es de la serie de Málaga,
+# mientras que G88249727 es de la de Madrid—, pero un directorio comercial no
+# es el registro oficial. Corregirlo con eso sería ir por delante de la prueba.
+#
+# Consecuencia de dejarlo: las dos asociaciones se cuentan como una sola ficha
+# en 2022. Es el mismo defecto que el de Carlet, reconocido y sin arreglar.
 
 # CIF -> nombre bueno. Dos casos distintos:
 #   - Municipios cuyo NOMBRE está mal en el BOE (el CIF sí es correcto, y por
@@ -272,8 +382,16 @@ CIF_CORREGIDO = {
 #     nombre de la entidad. Se corrige solo cuando otra publicación de la
 #     MISMA autoridad escribe el nombre bien, que es la fuente.
 NOMBRE_CORREGIDO = {
-    "P4608700C": "AYUNTAMIENTO DE CARLET",                 # el BOE dice «Casavieja»
-    "P1303100J": "AYUNTAMIENTO DE CARRIÓN DE CALATRAVA",   # el BOE dice «Castilforte»
+    # Carlet ya no hace falta: su única fila de 2023 (EXP2023/008471) se llama
+    # «AYUNTAMIENTO DE CARLET» en el propio documento. La fila que decía
+    # «Casavieja» no era suya — ver CIF_DE_OTRO.
+    #
+    # Carrión sí se queda, pero por otro motivo: el origen lo escribe de cuatro
+    # maneras distintas según el año («CARRION CALATRAVA», «AYUNTAMIENTO
+    # CARRION CALATRAVA», «AYUNTAMIENTO DE CARRION DE CALATRAVA»), y sin esto
+    # la ficha se quedaría con la grafía del primer año que entre. El nombre
+    # bueno es el del INE.
+    "P1303100J": "AYUNTAMIENTO DE CARRIÓN DE CALATRAVA",
     "G16737041": "ASSOCIACIÓ GAT I CUA",                   # grafía valenciana correcta
     "G72296254": 'ASOCIACIÓN "GATOS DE EL PUERTO"',        # 3 años frente a 1
     # 2024 publica «PROTECTORA D¿ANIMALS LYDIA ARGILÉS» y 2025, la misma
@@ -285,6 +403,30 @@ NOMBRE_CORREGIDO = {
     # limpio, y es la más reciente de la misma autoridad.
     "G54952270": ("ASOCIACIÓN ABAIFA (ASOCIACION BENEFICA PARA LA ADOPCION E "
                   "INSERCION DE LOS FELINOS EN ALICANTE)"),
+    # EELL 2023 lo publica cortado en seco como «AYUNTAMIENTO DE LOS» —el
+    # artículo sin el nombre—. Lo avisó una lectora. Es Los Montesinos, y lo
+    # dice el propio origen: 2024, 2025 y 2026 publican «AYUNTAMIENTO DE LOS
+    # MONTESINOS» con ese mismo CIF. Tres años frente a uno, sin salir de casa.
+    # Lo confirma además `concesiones/busqueda?nifCif=P0314100I`, que devuelve
+    # cinco concesiones de la Generalitat Valenciana con el nombre completo, y
+    # el INE, donde es «Montesinos, Los» (03903) —el único municipio de
+    # Alicante cuyo nombre encaja con un corte en «DE LOS»—.
+    #
+    # Se veía en la web porque el cargador es aditivo: 2023 es el primer año de
+    # esta entidad, así que la ficha se quedó con el nombre cortado aunque los
+    # tres años siguientes lo trajeran bien.
+    "P0314100I": "AYUNTAMIENTO DE LOS MONTESINOS",
+    # EPA 2021 publicó el nombre con una ANOTACIÓN INTERNA del Ministerio
+    # pegada dentro: «... DE MURO D'ALCOI (TIENE UNA CARPETA DENTRO, VINO 2
+    # VECES)». No es parte del nombre de nadie: es una nota de trabajo que se
+    # coló en el documento publicado. Como el cargador es aditivo y 2021 es el
+    # primer año de esta entidad, la ficha se quedaba con esa coletilla y así
+    # se estaba sirviendo en producción. La misma Dirección General publica
+    # este nombre, letra por letra, en 2023, 2024 y 2025 —tres años frente a
+    # uno—. 2022 lo publica igual pero sin acentos ni apóstrofos, así que no
+    # se toma de ahí: la grafía buena es la de los tres años que la respetan.
+    "G54922125": ("POTES I ARRELS, ASSOCIACIÓ PROTECTORA D'ANIMALS I MEDI "
+                  "AMBIENT DE MURO D'ALCOI"),
 }
 
 # (nombre, año) -> CIF. Para registros que salieron en el BOE SIN CIF y cuya
@@ -306,12 +448,24 @@ CIF_AUSENTE = {
 #   4. La propia entidad: muchas protectoras publican su CIF para donativos.
 
 
-def corregir_identidad(cif, nombre, anio):
-    """Aplica las correcciones de origen. Devuelve (cif, nombre, corregido)."""
+def corregir_identidad(cif, nombre, anio, tipo=None, expediente=None):
+    """Aplica las correcciones de origen. Devuelve (cif, nombre, corregido).
+
+    `tipo` y `expediente` solo hacen falta para `CIF_DE_OTRO`, que corrige
+    filas sueltas; sin ellos la función se comporta como antes.
+
+    El orden importa: primero se arregla el CIF de la fila, porque
+    `NOMBRE_CORREGIDO` va indexado por el CIF ya corregido. Y quien llama
+    deriva la provincia DESPUÉS, así que el CIF bueno arrastra la provincia
+    buena sin tocar nada más.
+    """
     original = (cif, nombre)
 
     if cif is None and nombre is not None:
         cif = CIF_AUSENTE.get((nombre, anio))
+
+    if expediente is not None:
+        cif = CIF_DE_OTRO.get((tipo, anio, expediente), cif)
 
     if cif is not None:
         cif = CIF_CORREGIDO.get(cif, cif)
@@ -467,6 +621,8 @@ def cargar_epas(archivos):
                 limpiar_cif(item.get("cif")),
                 limpiar_entidad(item.get("entidad")),
                 anio_item,
+                tipo="epa",
+                expediente=str(expediente_raw).strip(),
             )
             if hubo_correccion:
                 corregidos_en_archivo += 1
@@ -569,6 +725,8 @@ def cargar_eell(archivos):
                 limpiar_cif(item.get("cif")),
                 limpiar_entidad(item.get("entidad")),
                 anio,
+                tipo="eell",
+                expediente=str(expediente_raw).strip(),
             )
             if hubo_correccion:
                 corregidos_en_archivo += 1

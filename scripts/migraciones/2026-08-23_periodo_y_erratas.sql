@@ -72,6 +72,19 @@ UPDATE convocatorias SET periodo_meses=12, periodo_anio=NULL,      periodo_matiz
 -- -----------------------------------------------------------------------------
 -- 3. Municipios con el nombre mal en el BOE
 -- -----------------------------------------------------------------------------
+-- OJO: EL RAZONAMIENTO DE ESTE APARTADO ERA EL EQUIVOCADO.
+-- Se dio por hecho que el CIF era correcto y el nombre no. Es al revés: en la
+-- resolución de EELL 2023 esos dos CIF aparecen DOS VECES cada uno, y lo que
+-- está mal es el CIF de la otra fila. Renombrar dejó a Carlet dos veces en
+-- Valencia y a Carrión dos veces en Ciudad Real, y borró de 2023 a Casavieja y
+-- a Castilforte, que sí se habían presentado. Lo arregla
+-- `2026-12-22_cif_de_otra_entidad.sql`; ahí está contado cómo se supo.
+--
+-- Los dos UPDATE de abajo se quedan porque siguen siendo correctos: Carlet se
+-- llama Carlet y Carrión se llama Carrión. Lo que estaba mal era la conclusión,
+-- no estas dos líneas.
+--
+-- (Texto original, que se conserva para que se vea de dónde salió el error:)
 -- El CIF sí era correcto —por eso el mapa y las estadísticas por comunidad ya
 -- salían bien—, solo el nombre estaba equivocado. Verificado contra las webs
 -- municipales y el diccionario de municipios del INE.

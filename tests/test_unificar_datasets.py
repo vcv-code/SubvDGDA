@@ -18,6 +18,9 @@ from scripts.data_processing.unificar_datasets import (
     CIF_CORREGIDO,
     NOMBRE_CORREGIDO,
     CIF_AUSENTE,
+    CIF_DE_OTRO,
+    provincia_ccaa_de_cif,
+    _CIF_OVERRIDE,
 )
 
 
@@ -238,12 +241,112 @@ def test_cocoa_sin_cif_solo_se_rellena_en_su_anio():
     """La tabla va por (nombre, año) para no asignar a ciegas a un homónimo."""
     assert corregir_identidad(None, "LAS ALMAS DE COCOA", 2030)[0] is None
 
-def test_municipios_con_el_nombre_mal_en_el_boe():
-    """El CIF es correcto —y por eso la provincia ya salía bien—, el nombre no."""
-    assert corregir_identidad("P4608700C", "AYUNTAMIENTO DE CASAVIEJA", 2023)[1] == \
-        "AYUNTAMIENTO DE CARLET"
-    assert corregir_identidad("P1303100J", "AYUNTAMIENTO DE CASTILFORTE", 2023)[1] == \
-        "AYUNTAMIENTO DE CARRIÓN DE CALATRAVA"
+# ─────────────────────────────────────────────
+# Filas que llevan el CIF de otra entidad
+#
+# Este bloque sustituye a un test que afirmaba lo contrario. Hasta diciembre
+# de 2026 se daba por hecho que en EELL 2023 lo que estaba mal era el NOMBRE,
+# y se renombraba Casavieja como Carlet y Castilforte como Carrión de
+# Calatrava. Eso dejaba a Carlet dos veces en Valencia y a Carrión dos veces
+# en Ciudad Real, y borraba de 2023 a dos ayuntamientos que sí se habían
+# presentado. Lo vio una lectora, no un test.
+# ─────────────────────────────────────────────
+
+def test_las_filas_con_el_cif_de_otro_se_reasignan():
+    """
+    En EELL 2023 dos municipios llevan el CIF de otro. Lo que está mal es el
+    CIF, no el nombre: la relación provisional del mismo año los lista como
+    entidades separadas y en orden alfabético, y los dos vuelven en años
+    posteriores con su CIF propio (Casavieja en 2025 y 2026, Castilforte
+    en 2024).
+    """
+    assert corregir_identidad(
+        "P4608700C", "AYUNTAMIENTO DE CASAVIEJA", 2023,
+        tipo="eell", expediente="EXP2023/008788") == \
+        ("P0505400B", "AYUNTAMIENTO DE CASAVIEJA", True)
+    assert corregir_identidad(
+        "P1303100J", "AYUNTAMIENTO DE CASTILFORTE", 2023,
+        tipo="eell", expediente="EXP2023/008510") == \
+        ("P1909200F", "AYUNTAMIENTO DE CASTILFORTE", True)
+
+
+def test_la_fila_del_dueno_legitimo_del_cif_no_se_toca():
+    """
+    Lo que hace delicada esta corrección: el CIF equivocado es, a la vez, el
+    CIF correcto de otra fila del mismo documento. Por eso va por expediente
+    y no por CIF — cambiarlo en todas partes se llevaría por delante a Carlet
+    y a Carrión, que son sus dueños legítimos.
+    """
+    assert corregir_identidad("P4608700C", "AYUNTAMIENTO DE CARLET", 2023,
+                              tipo="eell", expediente="EXP2023/008471")[0] == "P4608700C"
+    assert corregir_identidad("P1303100J", "AYUNTAMIENTO DE CARRION CALATRAVA", 2023,
+                              tipo="eell", expediente="EXP2023/008756")[0] == "P1303100J"
+
+
+def test_la_federacion_de_las_palmas_recupera_su_cif():
+    """
+    El mismo fallo en EPA 2022: la Federación de Las Palmas sale con el CIF
+    de L'Aldea. Aquí lo zanjan nuestros propios datos —L'Aldea lleva
+    G01708437 en 2022, 2023, 2024 y 2026, y la Federación lleva G76317825 en
+    2023 y 2024— y lo confirma la BDNS, cuyas dos concesiones registradas
+    para G01708437 son de L'Aldea.
+    """
+    assert corregir_identidad(
+        "G01708437", "FEDERACION DE ASOCIACIONES UNIDAS POR LA DEFENSA ANIMAL "
+        "DE LAS PALMAS", 2022, tipo="epa", expediente="SUBV2022656")[0] == "G76317825"
+    assert corregir_identidad(
+        "G01708437", "ASSOCIACIO L'ALDEA PROJECTE CAT", 2022,
+        tipo="epa", expediente="SUBV2022666")[0] == "G01708437"
+
+
+def test_la_correccion_por_expediente_lleva_tipo_y_ano():
+    """
+    La clave lleva tipo y año a propósito: un número de expediente no tiene
+    por qué ser único entre convocatorias, y reasignar un CIF a la fila
+    equivocada sería exactamente el fallo que se está arreglando.
+    """
+    assert corregir_identidad("P4608700C", "X", 2024,
+                              tipo="eell", expediente="EXP2023/008788")[0] == "P4608700C"
+    assert corregir_identidad("P4608700C", "X", 2023,
+                              tipo="epa", expediente="EXP2023/008788")[0] == "P4608700C"
+
+
+def test_sin_expediente_la_funcion_se_comporta_como_antes():
+    """Quien llame sin expediente no ve ningún cambio de comportamiento."""
+    assert corregir_identidad("P4608700C", "AYUNTAMIENTO DE CASAVIEJA", 2023) == \
+        ("P4608700C", "AYUNTAMIENTO DE CASAVIEJA", False)
+
+
+def test_las_reasignaciones_apuntan_a_un_cif_de_verdad():
+    """Una entrada vacía o a medias sería una línea muerta que despista."""
+    import re
+    for (tipo, anio, expediente), destino in CIF_DE_OTRO.items():
+        assert tipo in ("epa", "eell"), f"{expediente}: tipo {tipo!r}"
+        assert isinstance(anio, int), f"{expediente}: año {anio!r}"
+        assert re.match(r"^[A-Z]\d{7}[0-9A-J]$", destino), \
+            f"{expediente}: {destino!r} no tiene forma de CIF"
+
+
+def test_carrion_sigue_unificando_su_grafia():
+    """
+    Carrión se queda en NOMBRE_CORREGIDO, pero por otro motivo del que
+    estaba: el origen lo escribe de cuatro maneras según el año y sin esto
+    la ficha se quedaría con la grafía del primer año que entre.
+    """
+    for grafia in ("AYUNTAMIENTO DE CARRION CALATRAVA",
+                   "AYUNTAMIENTO CARRION CALATRAVA",
+                   "AYUNTAMIENTO DE CARRION DE CALATRAVA"):
+        assert corregir_identidad("P1303100J", grafia, 2024)[1] == \
+            "AYUNTAMIENTO DE CARRIÓN DE CALATRAVA"
+
+
+def test_carlet_ya_no_necesita_correccion_de_nombre():
+    """
+    Su única fila de 2023 se llama «AYUNTAMIENTO DE CARLET» en el propio
+    documento. La entrada que había en NOMBRE_CORREGIDO venía de la lectura
+    equivocada y, si volviera, volvería el duplicado.
+    """
+    assert "P4608700C" not in NOMBRE_CORREGIDO
 
 def test_los_nombres_con_la_codificacion_rota_en_el_origen():
     """
@@ -286,7 +389,11 @@ def test_ningun_nombre_corregido_lleva_rastro_de_codificacion_rota():
 
 
 def test_los_municipios_reales_no_se_tocan():
-    """Casavieja (Ávila) y Castilforte (Guadalajara) existen y tienen su propio CIF."""
+    """
+    Casavieja (Ávila) y Castilforte (Guadalajara) tienen su propio CIF y sus
+    propias solicitudes en otros años. Que aparezcan ahí con el CIF bueno es
+    justo la prueba de que las dos filas de 2023 son suyas.
+    """
     assert corregir_identidad("P0505400B", "AYUNTAMIENTO DE CASAVIEJA", 2025) == \
         ("P0505400B", "AYUNTAMIENTO DE CASAVIEJA", False)
     assert corregir_identidad("P1909200F", "AYUNTAMIENTO DE CASTILFORTE", 2024) == \
@@ -428,3 +535,152 @@ def test_el_cron_y_el_pipeline_no_se_desincronizan():
     assert comunes, "el cron no conoce ningún año del pipeline"
     for clave in comunes:
         assert cron[clave] == pipeline[clave], f"{clave} difiere entre cron y pipeline"
+
+
+# ─────────────────────────────────────────────
+# La provincia que se deduce del CIF
+#
+# Todo esto nació de cuatro avisos de una lectora. Tres eran fallos distintos
+# con la misma pinta desde fuera —una fila en el sitio equivocado— y cada uno
+# tenía una causa diferente. Los tests van por causa, no por síntoma.
+# ─────────────────────────────────────────────
+
+def test_gatova_es_de_valencia_aunque_su_cif_diga_castellon():
+    """Gátova pasó de Castellón a Valencia por la Ley Orgánica 15/1995. El NIF
+    nunca se reexpidió y sigue empezando por 12, que es el código de Castellón,
+    así que la provincia derivada salía mal. La comunidad ya era correcta por
+    casualidad: las dos provincias son de la Comunidad Valenciana."""
+    provincia, ccaa = provincia_ccaa_de_cif("P1206600G")
+    assert provincia == "Valencia"
+    assert ccaa == "Comunidad Valenciana"
+    assert "P1206600G"[1:3] == "12", "si cambia el CIF, este test ya no prueba nada"
+
+
+def test_la_cuadrilla_alavesa_no_es_de_ceuta():
+    """El caso que más costó ver. Las entidades supramunicipales llevan CIF con
+    un prefijo que no es su provincia; el de esta empieza por 51, que resulta
+    ser el código de Ceuta, así que no se quedaba en blanco: daba un resultado
+    creíble y falso."""
+    provincia, ccaa = provincia_ccaa_de_cif("P5100003B")
+    assert provincia == "Álava"
+    assert ccaa == "País Vasco"
+
+
+def test_los_prefijos_51_y_52_son_la_trampa_silenciosa():
+    """Un prefijo raro que NO es código de provincia (53, 56, 67, 75, 85…) deja
+    la provincia en None y se ve enseguida. Los prefijos 51 y 52 sí son códigos
+    de provincia, así que una entidad supramunicipal con ese prefijo se va a
+    Ceuta o Melilla sin que salte nada. Este test fija la diferencia para que
+    quede claro por qué el override es obligatorio ahí y no una comodidad."""
+    assert provincia_ccaa_de_cif("P9900001A") == (None, None), (
+        "un prefijo inexistente debe quedarse en blanco, que es lo que avisa"
+    )
+    # En cambio 51 sí resuelve solo, y por eso hace falta la tabla.
+    assert provincia_ccaa_de_cif("P5199999X")[0] == "Ceuta"
+
+
+def test_ceuta_y_melilla_estan_resueltas_las_dos():
+    """La Ciudad de Melilla estaba en el override y la de Ceuta no, así que
+    Ceuta se quedaba sin provincia ni comunidad. Era una asimetría, no una
+    decisión: las dos ciudades autónomas tienen que comportarse igual."""
+    assert provincia_ccaa_de_cif("S6100007A") == ("Ceuta", "Ciudad Autónoma de Ceuta")
+    assert provincia_ccaa_de_cif("S7900010E") == ("Melilla", "Ciudad Autónoma de Melilla")
+
+
+def test_las_entidades_supramunicipales_pendientes_ya_tienen_provincia():
+    """Los dos consells d'Urgell (prefijo 75) y la mancomunidad de Fuerteventura
+    (prefijo 85) se quedaban sin provincia ni comunidad. Identidades
+    confirmadas en la BDNS por su NIF."""
+    assert provincia_ccaa_de_cif("P7500003D") == ("Lleida", "Cataluña")
+    assert provincia_ccaa_de_cif("P7500012E") == ("Lleida", "Cataluña")
+    assert provincia_ccaa_de_cif("P8503001C") == ("Las Palmas", "Canarias")
+
+
+def test_el_override_manda_sobre_el_prefijo():
+    """Si alguien reordenara `provincia_ccaa_de_cif` y mirase el prefijo antes
+    que la tabla, Gátova y la Cuadrilla volverían a salir mal en silencio."""
+    for cif, (provincia, ccaa) in _CIF_OVERRIDE.items():
+        assert provincia_ccaa_de_cif(cif) == (provincia, ccaa), cif
+
+
+def test_un_municipio_corriente_sigue_saliendo_de_su_prefijo():
+    """El override es la excepción. La inmensa mayoría de los ayuntamientos
+    tienen que seguir resolviéndose por el prefijo, sin tabla de por medio."""
+    assert provincia_ccaa_de_cif("P4608700C") == ("Valencia", "Comunidad Valenciana")
+    assert provincia_ccaa_de_cif("P0505400B") == ("Ávila", "Castilla y León")
+    assert provincia_ccaa_de_cif("P1909200F") == ("Guadalajara", "Castilla-La Mancha")
+
+
+def test_los_cif_del_override_no_estan_tambien_en_las_otras_tablas():
+    """Un CIF que se reescribe en `CIF_CORREGIDO` y además tiene override de
+    provincia sería una trampa: el override quedaría muerto, porque la
+    provincia se deriva DESPUÉS de corregir el CIF."""
+    assert not (set(_CIF_OVERRIDE) & set(CIF_CORREGIDO)), (
+        "este CIF se reescribe antes de derivar la provincia: su override no se usaría"
+    )
+
+
+# ─────────────────────────────────────────────
+# Nombres y CIF que el origen publica rotos
+# ─────────────────────────────────────────────
+
+def test_la_s_de_mas_del_cif_de_daimiel_se_quita():
+    """La relación definitiva de EPA 2024 publica «G67946921s». Es el único
+    valor del dataset que ni siquiera tiene forma de CIF, y partía a la misma
+    asociación en dos fichas."""
+    cif, _, corregido = corregir_identidad("G67946921s", "DA IGUAL", 2024)
+    assert cif == "G67946921"
+    assert corregido
+
+
+def test_el_cif_bueno_de_daimiel_pasa_el_digito_de_control_y_el_malo_no():
+    """Lo que zanja el caso sin salir de los datos: uno es un CIF y el otro no
+    puede serlo, porque le sobra un carácter."""
+    import re
+
+    def control_ok(cif):
+        if not re.match(r"^[A-Z]\d{7}[0-9A-J]$", cif):
+            return False
+        suma = 0
+        for i, d in enumerate(cif[1:8]):
+            n = int(d)
+            if i % 2 == 0:
+                n *= 2
+                n = n // 10 + n % 10
+            suma += n
+        digito = (10 - suma % 10) % 10
+        return cif[8] in (str(digito), "JABCDEFGHI"[digito])
+
+    assert control_ok("G67946921")
+    assert not control_ok("G67946921s")
+
+
+def test_los_montesinos_recupera_el_nombre_que_el_origen_corto():
+    """EELL 2023 lo publicó como «AYUNTAMIENTO DE LOS», el artículo suelto.
+    2024, 2025 y 2026 lo traen entero con el mismo CIF."""
+    _, nombre, corregido = corregir_identidad("P0314100I", "AYUNTAMIENTO DE LOS", 2023)
+    assert nombre == "AYUNTAMIENTO DE LOS MONTESINOS"
+    assert corregido
+
+
+def test_la_nota_interna_del_ministerio_no_es_parte_del_nombre():
+    """EPA 2021 publicó «(TIENE UNA CARPETA DENTRO, VINO 2 VECES)» pegado al
+    nombre de la entidad. Como el cargador es aditivo y 2021 es su primer año,
+    esa coletilla se estaba sirviendo en producción."""
+    roto = ("POTES I ARRELS, ASSOCIACIÓ PROTECTORA D'ANIMALS I MEDI AMBIENT DE "
+            "MURO D'ALCOI (TIENE UNA CARPETA DENTRO, VINO 2 VECES)")
+    _, nombre, _ = corregir_identidad("G54922125", roto, 2021)
+    assert nombre == ("POTES I ARRELS, ASSOCIACIÓ PROTECTORA D'ANIMALS I MEDI "
+                      "AMBIENT DE MURO D'ALCOI")
+    assert "CARPETA" not in nombre
+    assert "VINO 2 VECES" not in nombre
+
+
+def test_ningun_nombre_corregido_arrastra_anotaciones_de_trabajo():
+    """Red de seguridad por si alguien copia y pega un nombre del BOE sin
+    mirarlo: estas coletillas son notas internas, nunca nombres de entidad."""
+    sospechosas = ("CARPETA", "VINO 2 VECES", "REVISAR", "DUPLICAD", "OJO",
+                   "PENDIENTE", "COMPROBAR")
+    for cif, nombre in NOMBRE_CORREGIDO.items():
+        for palabra in sospechosas:
+            assert palabra not in nombre.upper(), f"{cif}: {nombre}"
