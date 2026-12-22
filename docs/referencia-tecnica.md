@@ -250,6 +250,8 @@ El cron usa `python:3.12-slim` — la misma versión menor que el backend (ver s
 | BOE (XML) | XML | Resoluciones EELL 2025 | `parser_eell_BOE_2025.py` (BeautifulSoup) |
 | BOE (XML) | XML | Resoluciones EPAs 2021–2025 (incl. causas de exclusión) | `parser_EPAs_BOE_base.py`, `parser_EPAs_BOE_2025.py` (BeautifulSoup) |
 | PDF resoluciones EELL | PDF | Resoluciones EELL 2023–2024 | `parser_eell_PDF_base.py` (pdfplumber, dos pasadas) |
+| PDF resolución EELL 2026 | PDF | Resolución definitiva EELL 2026 (capa de texto rota, agrupaciones) | `parser_eell_PDF_2026.py` (pdfplumber) |
+| PDF resolución EPA 2026 (BDNS) | PDF | Resolución definitiva EPA 2026, mientras el BOE no la publique | `parser_EPAs_PDF_2026.py` (pdfplumber, palabras por coordenadas) |
 | Excel manual (DGDA) | XLSX | EELL 2025 (beneficiarias y municipios) | `parser_eell_BOE_2025.py` (openpyxl) |
 
 ### Pipeline de datos
@@ -293,7 +295,16 @@ Endpoints concretos de la API que el proyecto usa:
 | Recurso | URL completa | Uso |
 |---|---|---|
 | Búsqueda paginada de convocatorias | `https://www.infosubvenciones.es/bdnstrans/api/convocatorias/busqueda` | Detección de nuevas convocatorias DGDA |
-| Detalle de una convocatoria | `https://www.infosubvenciones.es/bdnstrans/api/convocatorias/{num_convoc}` | Comprobación del campo `fechaResolucion` cuando BDNS publica la resolución |
+| Ficha de una convocatoria | `https://www.infosubvenciones.es/bdnstrans/api/convocatorias?vpd=GE&numConv={num_convoc}` | Lista de documentos con su `datPublicacion`: de ahí sale la fecha de la resolución de concesión |
+
+La API **no expone ninguna fecha de resolución**. El detalle
+`GET /convocatorias/{num_convoc}` que se documentaba aquí antes devuelve **404
+en todas** las convocatorias, resueltas o no (comprobado el 22 de diciembre de
+2026 con las seis de EPA), y la forma que sí responde, `?numConv=`, no trae
+ningún campo de ese tipo. Lo único que hay es la lista de `documentos` de la
+ficha, donde la resolución de concesión se reconoce por el título. Cómo se
+distingue de la propuesta y de las listas de admitidos y excluidos está en
+`check_bdns.py` y en `tests/test_check_bdns.py`.
 
 ### Bases reguladoras (PDF)
 

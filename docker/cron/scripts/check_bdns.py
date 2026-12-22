@@ -23,6 +23,7 @@ import logging
 import os
 import sys
 import time
+import unicodedata
 from datetime import datetime
 
 import pymysql
@@ -242,22 +243,103 @@ def _get_bdns_con_retry(url, params=None):
     return None
 
 
+# Cómo se reconoce la resolución de concesión en la ficha de la convocatoria.
+#
+# La API no expone ninguna fecha de resolución: ni el listado (`?numConv=`) ni
+# el detalle traen un campo con esa fecha. Lo que sí trae la ficha es la lista
+# de `documentos`, cada uno con su `datPublicacion`, y ahí está la resolución.
+#
+# Mirar solo si el título dice «resolución» no vale. La ficha lleva también la
+# resolución provisional de admitidos y excluidos, la definitiva, las
+# correcciones de errores de una y otra, y la propuesta de resolución. Darla
+# por resuelta con cualquiera de esas cerraría el aviso de la portada en
+# agosto, con el procedimiento a medias, que es el fallo peor de los dos: el
+# aviso desaparecería diciendo que ya hay resolución cuando no la hay.
+#
+# Comprobado el 22 de diciembre de 2026 contra las diez convocatorias que
+# recoge el proyecto (EPA 2021-2026 y EELL 2023-2026): acierta en nueve, con un
+# único documento cada vez, y descarta los más de veinte señuelos. La que se le
+# escapa es EPA 2021, cuyo documento se titula solo «Resolución de 21/12/2021»;
+# es historia, ya tiene su fecha en la base y no se vuelve a consultar.
+#
+# Los títulos cambian cada año («Resolución procedimiento», «Resolución del
+# procedimiento», «Resolución de concesión», «Resolucion de concesión» sin
+# tilde), así que se comparan en minúsculas y sin acentos.
+_RESOLUCION_FINAL = ("concesion", "procedimiento")
+_NO_ES_LA_FINAL = ("propuesta", "provisional")
+
+
+def _sin_tildes(texto):
+    """Minúsculas y sin acentos, que los títulos vienen cada año de una manera."""
+    return "".join(
+        c for c in unicodedata.normalize("NFD", texto or "")
+        if unicodedata.category(c) != "Mn"
+    ).lower()
+
+
+def es_resolucion_final(descripcion):
+    """¿Este documento de la ficha es la resolución de concesión?"""
+    desc = _sin_tildes(descripcion)
+    if any(palabra in desc for palabra in _NO_ES_LA_FINAL):
+        return False
+    return any(palabra in desc for palabra in _RESOLUCION_FINAL)
+
+
 def consultar_resolucion_bdns(num_convoc):
     """
-    Consulta el detalle de una convocatoria en la API BDNS y devuelve
-    la fecha de resolución si ya está publicada, o None si no.
+    Devuelve la fecha en que la BDNS publicó la resolución de concesión de
+    esta convocatoria, o None si todavía no está.
 
-    La API devuelve el campo fechaResolucion cuando la convocatoria
-    ya tiene resolución registrada en BDNS (habitualmente 1-2 días
-    después de la publicación en el BOE).
+    Antes esto consultaba `GET /convocatorias/{num_convoc}` buscando un campo
+    `fechaResolucion`. Ese endpoint devuelve **404 en todas** las
+    convocatorias, resueltas o no, así que la función no detectó nunca nada:
+    gastaba tres intentos con esperas de 2, 4 y 8 segundos y devolvía None, y
+    el aviso de la portada no se cerraba solo jamás. Comprobado el 22 de
+    diciembre de 2026 con las seis convocatorias de EPA.
+
+    La ficha sí se obtiene con `?numConv=`, que es la misma llamada que ya se
+    usa a mano para consultar los documentos de una convocatoria.
     """
-    resp = _get_bdns_con_retry(f"{BDNS_API}/convocatorias/{num_convoc}")
+    resp = _get_bdns_con_retry(
+        f"{BDNS_API}/convocatorias", params={"vpd": "GE", "numConv": num_convoc}
+    )
     if resp is None:
         return None
-    data = resp.json()
-    # Intentar los dos nombres de campo que usa la API BDNS
-    fecha_str = data.get("fechaResolucion") or data.get("fechaPublicacionResolucion")
-    return parsear_fecha(fecha_str)
+
+    try:
+        documentos = resp.json().get("documentos") or []
+    except ValueError:
+        log.warning(
+            "La ficha de la convocatoria %s no vino en JSON; se deja pendiente",
+            num_convoc,
+        )
+        return None
+
+    fechas = [
+        fecha
+        for fecha in (
+            parsear_fecha(d.get("datPublicacion"))
+            for d in documentos
+            if es_resolucion_final(d.get("descripcion"))
+        )
+        if fecha
+    ]
+    if not fechas:
+        return None
+
+    # Si algún año publican la resolución y luego una corrección de errores de
+    # la propia resolución, valen las dos y se queda la primera: la fecha que
+    # interesa es la de la resolución, no la del arreglo. Queda en el log
+    # porque significa que la regla ha encontrado más de lo que esperaba.
+    if len(fechas) > 1:
+        log.warning(
+            "La convocatoria %s tiene %d documentos que parecen la resolución "
+            "(%s); se registra el primero",
+            num_convoc,
+            len(fechas),
+            ", ".join(str(f) for f in sorted(fechas)),
+        )
+    return min(fechas)
 
 
 def comprobar_resoluciones(conn):

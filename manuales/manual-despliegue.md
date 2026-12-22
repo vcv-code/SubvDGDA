@@ -752,6 +752,7 @@ reconstruir de más como quedarse corto:
 |------------------|-------------------|
 | HTML, CSS, JS del frontend | **nada** — es un montaje directo, el `git pull` ya lo aplica |
 | Cualquier `.py` del backend | `docker compose up -d --build backend` |
+| **`.py` del cron** (`docker/cron/`) | `docker compose up -d --build cron`. Van horneados igual que los del backend: el `git pull` deja el fichero nuevo en disco y el contenedor sigue ejecutando el viejo |
 | `docker/nginx/default.conf` | `docker compose exec nginx nginx -s reload` |
 | Variables de `docker/.env` | `docker compose up -d` del servicio afectado |
 | **`depends_on` o `restart` en compose** | `docker compose up -d --force-recreate <servicio>`. Un `up -d` normal **no** los aplica: solo recrea si cambió la imagen o el entorno |
@@ -759,7 +760,8 @@ reconstruir de más como quedarse corto:
 | **Correcciones de datos ya cargados** | **migración SQL — ver abajo.** `cargar_dataset` es aditivo y no reescribe filas |
 
 El backend va **horneado en la imagen**: un `restart` seguiría ejecutando el
-código viejo, por eso `--build`. Nginx, en cambio, mantiene su configuración
+código viejo, por eso `--build`. Con el cron pasa lo mismo y se nota menos,
+porque no da error: sigue funcionando, solo que con la lógica de antes. Nginx, en cambio, mantiene su configuración
 **cargada en memoria**: sin el `reload` sigue aplicando la anterior aunque el
 fichero ya esté actualizado en disco.
 
