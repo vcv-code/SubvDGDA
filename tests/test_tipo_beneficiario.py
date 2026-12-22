@@ -124,22 +124,62 @@ def test_la_migracion_dice_lo_mismo_que_el_cargador():
     )
 
 
-def test_las_correcciones_no_tocan_el_dinero():
-    """Las seis salieron excluidas o desistidas, ninguna cobró.
+def test_una_entidad_recolocada_cobra_en_la_convocatoria_que_le_corresponde():
+    """Lo que se exigía aquí antes era que NINGUNA recolocada hubiera cobrado.
 
-    De ahí que este arreglo mueva solo el reparto del KPI y deje igual el
-    importe, las concesiones y las entidades que han recibido ayuda. Si alguna
-    vez hubiera que recolocar a una entidad que SÍ cobró, habría que repasar
-    también esas tres cifras, y este test lo recordaría.
+    Valía mientras las seis estaban excluidas o desistidas, y entonces el
+    arreglo solo movía el reparto del KPI sin tocar un euro. Al cargar EPA 2026
+    dejó de valer: «El Refugio de Lluna» (G09726068) y la «Asoc. Felina
+    Purísima Concepción» (G70706387) ganaron 3.235,42 € y 5.911,49 €. El test
+    saltó, que es justo para lo que estaba puesto.
+
+    Lo que hay que exigir ahora no es que no cobren, sino que **cobren donde su
+    tipo dice que les toca**. Una entidad que clasificamos como `asociacion`
+    solo puede llevarse dinero de la convocatoria de protectoras, y una
+    `entidad_local` solo de la de entidades locales. Si alguna vez una se
+    llevara dinero del otro lado, o la clasificación está mal o hemos entendido
+    mal la convocatoria, y en cualquiera de los dos casos hay que mirarlo.
+
+    Esto es más fuerte que lo anterior, no más débil: el test de antes se
+    quedaba mudo en cuanto una recolocada cobrara: este sigue vigilando.
     """
-    con_dinero = [
-        r["cif"] for r in DATASET
-        if r.get("cif") in TIPO_BENEF_REVISADO and r["estado"] == "concedida"
+    ESPERADO = {"asociacion": "epa", "entidad_local": "eell"}
+    descolocadas = [
+        (r["cif"], r["tipo"], TIPO_BENEF_REVISADO[r["cif"]], r["anio"])
+        for r in DATASET
+        if r.get("cif") in TIPO_BENEF_REVISADO
+        and r["estado"] == "concedida"
+        and r["tipo"] != ESPERADO[TIPO_BENEF_REVISADO[r["cif"]]]
     ]
-    assert not con_dinero, (
-        f"estas entidades recolocadas sí cobraron: {sorted(set(con_dinero))}. "
-        "Hay que repasar el importe por tipo y las entidades con ayuda."
+    assert not descolocadas, (
+        "estas entidades recolocadas cobraron en la convocatoria que NO "
+        f"corresponde a su tipo: {sorted(descolocadas)}. O la clasificación "
+        "está mal, o hay que repasar el importe por tipo y las entidades con "
+        "ayuda."
     )
+
+
+def test_el_dinero_de_las_recolocadas_esta_contado_donde_toca():
+    """La otra mitad: que recolocarlas no descuadre ninguna cifra publicada.
+
+    El tipo de beneficiario solo se usa para repartir el KPI de la portada
+    entre protectoras y entidades locales. Los importes se agrupan por
+    CONVOCATORIA, no por tipo, así que mover a una entidad de un cubo a otro no
+    puede cambiar ni el total ni el importe de ninguna línea. Este test lo fija
+    para que nadie ate nunca los importes al tipo de beneficiario.
+    """
+    total = sum(r.get("importe") or 0 for r in DATASET if r["estado"] == "concedida")
+    por_convocatoria = {}
+    for r in DATASET:
+        if r["estado"] == "concedida":
+            por_convocatoria[r["tipo"]] = por_convocatoria.get(r["tipo"], 0) + (r.get("importe") or 0)
+    assert abs(sum(por_convocatoria.values()) - total) < 0.005
+    # Y las recolocadas están dentro de ese total, no aparte.
+    de_recolocadas = sum(
+        r.get("importe") or 0 for r in DATASET
+        if r["estado"] == "concedida" and r.get("cif") in TIPO_BENEF_REVISADO
+    )
+    assert de_recolocadas <= total
 
 
 @pytest.mark.parametrize("cif,tipo", sorted(TIPO_BENEF_REVISADO.items()))

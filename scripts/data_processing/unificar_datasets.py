@@ -301,6 +301,19 @@ CIF_CORREGIDO = {
     # concesión de 2022 a nombre de esta misma asociación, mientras que la
     # forma con «s» devuelve cero.
     "G67946921s": "G67946921",
+    # Llíria publicado dos veces con el MISMO dígito de control escrito de dos
+    # maneras: «P4614900A» en EELL 2023 y «P46149001» en EELL 2026. El control
+    # de P4614900 es 1, y la norma admite escribirlo como cifra («1») o como
+    # letra («A», que es la posición 1 de «JABCDEFGHI»). Por eso los dos pasan
+    # la comprobación de forma Y la del dígito de control: ninguna de las dos
+    # defensas del pipeline podía cazarlo, y el ayuntamiento quedaba partido en
+    # dos fichas de beneficiario, inflando en uno el recuento de entidades.
+    #
+    # Se adopta la forma con letra porque es la que usa la BDNS: `concesiones/
+    # busqueda?nifCif=P4614900A` devuelve 195 concesiones a nombre del
+    # Ayuntamiento de Llíria y `nifCif=P46149001` devuelve CERO. No es cuestión
+    # de cuál valida —validan los dos—, sino de cuál es el que existe.
+    "P46149001": "P4614900A",
 }
 
 # (tipo, año, expediente) -> CIF bueno. Para filas en las que la resolución
@@ -816,13 +829,16 @@ def validar_y_mostrar(final):
             print(f"    {r['anio']} | Tramo {r['tramo']} | {r['entidad'][:50]:50s} | {n} municipios")
 
     print("\nComparación con Excel de referencia (JSON procesados, antes de deduplicación):")
-    print("  EPAs: 2021=328, 2022=654, 2023=651, 2024=881, 2025=840")
+    print("  EPAs: 2021=328, 2022=654, 2023=651, 2024=882, 2025=841, 2026=759")
+    print("  Nota: 2024 y 2025 traen una fila de TOTALES del PDF que el unificador")
+    print("        descarta, de ahí 882 y 841 aquí frente a 881 y 840 en el dataset.")
     print("  Nota EPA 2025: 110 excluidas sin num_expediente → ID sintético SIN_EXP_2025_XXX")
+    print("  Nota EPA 2026: el PDF numera también las excluidas, así que NO hay IDs sintéticos.")
     print("  EELL: 2023=593, 2024=1137, 2025=1315, 2026=1142")
     print("  Totales unificados esperados (tras dedup por tipo+expediente+anio):")
-    print("    EPA=3351 (SUBV2022271 Peludosos dedup intra-año: se conserva la concedida;")
-    print("              SUBV2022659 y 2023B628 reatribuidas a su convocatoria y deduplicadas), EELL=3045, Total=6396")
-    print("  Periodos subvencionables: EPA 2021/2022/2025 y EELL 2024/2025/2026 = anual (12m);")
+    print("    EPA=4110 (SUBV2022271 Peludosos dedup intra-año: se conserva la concedida;")
+    print("              SUBV2022659 y 2023B628 reatribuidas a su convocatoria y deduplicadas), EELL=4187, Total=8297")
+    print("  Periodos subvencionables: EPA 2021/2022/2025/2026 y EELL 2024/2025/2026 = anual (12m);")
     print("                           EPA 2023/2024 y EELL 2023 = semestral (6m)")
     print("  EELL 2026 financia gastos de 2027 (resuelvo SEXTO de su resolución definitiva).")
     print("  → Al comparar importes entre años tener en cuenta la diferencia de periodo.")
@@ -842,6 +858,13 @@ def main():
         ("data/processed/epas/2023/epas_2023.json", 2023),
         ("data/processed/epas/2024/epas_2024.json", 2024),
         ("data/processed/epas/2025/epas_2025.json", 2025),
+        # 2026 no viene del BOE: a 22-12-2026 su resolución definitiva aún no
+        # se había publicado allí (los años anteriores tardaron 18, 14 y 27
+        # días). Sale del PDF que publica la BDNS, parseado por
+        # `parser_EPAs_PDF_2026.py`. Su JSON trae tres campos que los demás
+        # años no tienen —`causa_exclusion`, `orden` y `_meta`—; el primero sí
+        # se usa y los otros dos se ignoran sin más.
+        ("data/processed/epas/2026/epas_2026.json", 2026),
     ]
 
     archivos_eell = [

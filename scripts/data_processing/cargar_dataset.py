@@ -112,8 +112,18 @@ _PERIODO_SUBVENCIONABLE = {
     (2024, "epa"):  (6,  "2024", "2.º semestre"),
     # «... en el año 2025 ...»
     (2025, "epa"):  (12, "2025", None),
-    # La resolución de 2026 convoca «para el año 2026» pero no declara ventana
-    # de gasto. Se deja el año sin matiz.
+    # Esta es la única de la tabla cuyo año NO sale de una frase de la
+    # resolución. Se leyó entera la definitiva de 30-11-2026 y no declara
+    # ventana de gasto en ninguna parte: lo único que dice «2026» es el título,
+    # «subvenciones destinadas a entidades de protección animal para el año
+    # 2026», que es el nombre de la convocatoria y no el periodo del gasto.
+    #
+    # Se registra 2026 porque en EPA la justificación va contra facturas del
+    # mismo año de la convocatoria. Ojo a la asimetría si algún día hay que
+    # revisarlo: EPA 2021 y 2022 financiaron el año SIGUIENTE, así que la pauta
+    # de la serie no sirve de apoyo; el apoyo es cómo se justifica hoy. Si la
+    # resolución o las bases llegan a declarar la ventana, se cita aquí y se
+    # quita esta nota.
     (2026, "epa"):  (12, "2026", None),
     # «... entre el 1 de octubre de 2023 y el 31 de marzo del año 2024 ...»
     # Es de SEIS meses, no de doce: durante mucho tiempo se dio por hecho que
@@ -142,7 +152,16 @@ _FECHAS = {
     (2023, "epa"):  ("2023-05-19", "2023-11-20"),
     (2024, "epa"):  ("2024-06-17", "2024-11-14"),
     (2025, "epa"):  ("2025-05-05", "2025-12-30"),
-    (2026, "epa"):  ("2026-05-11", None),
+    # Igual que la de EELL 2026, la definitiva de EPA 2026 no está en el BOE:
+    # a 22-12-2026 seguía sin publicarse allí, y los años anteriores tardaron
+    # 18, 14 y 27 días. Así que aquí la fecha NO es la del BOE como en 2021-2025:
+    # es la de publicación en la BDNS, el `datPublicacion` del documento
+    # «Resolución de concesión» que devuelve
+    # GET /bdnstrans/api/convocatorias?vpd=GE&numConv=904714.
+    # SI EL BOE LA PUBLICA MÁS ADELANTE: decidir si se cambia por la del BOE
+    # —que es el criterio de 2021-2025— o se deja esta. No mezclar sin dejarlo
+    # escrito, que son dos cosas distintas en la misma columna.
+    (2026, "epa"):  ("2026-05-11", "2026-12-21"),
     (2023, "eell"): ("2023-05-19", "2024-01-11"),
     (2024, "eell"): ("2024-05-31", "2024-11-20"),
     (2025, "eell"): ("2025-03-27", "2025-12-31"),
@@ -269,6 +288,21 @@ TIPO_BENEF_REVISADO = {
     # entidad de protección animal». CIF que empieza por P.
     "P1608400F": "entidad_local",   # Ayuntamiento de Chumillas
     "P2800900I": "entidad_local",   # Ayuntamiento de Algete
+    # Los tres siguientes salieron al cargar EPA 2026, que es cuando se
+    # presentaron a la convocatoria de protectoras. Los tres fueron excluidos
+    # por la causa 1 de ese año, «la entidad no reúne la condición de
+    # beneficiaria», así que es el propio Ministerio quien dice que no son
+    # protectoras. Los tres aparecen además en convocatorias de EELL, que es
+    # donde les toca.
+    #
+    # NO necesitan migración: los tres entraron en la base por su convocatoria
+    # de EELL, que es anterior, y ahí ya quedaron como `entidad_local`. Como el
+    # cargador no reescribe el tipo de un beneficiario que ya existe, cargar
+    # EPA 2026 encima no los estropea. Esto está aquí para que una carga desde
+    # cero —un `reset-db`— los clasifique bien igualmente.
+    "P0806500E": "entidad_local",   # Ajuntament de Castellví de Rosanes
+    "P2303800C": "entidad_local",   # Ayuntamiento de La Guardia de Jaén
+    "P3736500D": "entidad_local",   # Ayuntamiento de Villares de la Reina
 
     # Asociaciones que se presentaron a la convocatoria de entidades locales.
     # Las dos primeras, excluidas por la causa 1 de EELL: el Ministerio dice

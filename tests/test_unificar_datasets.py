@@ -684,3 +684,46 @@ def test_ningun_nombre_corregido_arrastra_anotaciones_de_trabajo():
     for cif, nombre in NOMBRE_CORREGIDO.items():
         for palabra in sospechosas:
             assert palabra not in nombre.upper(), f"{cif}: {nombre}"
+
+
+def test_lliria_unifica_las_dos_escrituras_del_mismo_control():
+    """EELL 2023 publicó «P4614900A» y EELL 2026 «P46149001»: el mismo
+    ayuntamiento con el mismo dígito de control escrito de dos maneras."""
+    cif, _, corregido = corregir_identidad("P46149001", "AYUNTAMIENTO DE LLÍRIA", 2026)
+    assert cif == "P4614900A"
+    assert corregido
+
+
+def test_las_dos_escrituras_de_lliria_pasan_el_digito_de_control():
+    """Por esto no lo cazó ninguna de las dos defensas del pipeline.
+
+    A diferencia del caso de Daimiel —donde el CIF malo no podía pasar el
+    control porque le sobraba un carácter—, aquí las dos formas son válidas:
+    el control de P4614900 es 1, y 1 se escribe «1» o «A». La comprobación de
+    forma y la del dígito dan las dos por buenas, así que la única señal era
+    que dos CIF distintos nombraban al mismo ayuntamiento.
+    """
+    import re
+
+    def control_ok(cif):
+        if not re.match(r"^[A-Z]\d{7}[0-9A-J]$", cif):
+            return False
+        suma = 0
+        for i, d in enumerate(cif[1:8]):
+            n = int(d)
+            if i % 2 == 0:
+                n *= 2
+                n = n // 10 + n % 10
+            suma += n
+        digito = (10 - suma % 10) % 10
+        return cif[8] in (str(digito), "JABCDEFGHI"[digito])
+
+    assert control_ok("P4614900A")
+    assert control_ok("P46149001")
+
+
+def test_el_cif_bueno_de_lliria_no_se_corrige_a_su_vez():
+    """La forma con letra es el destino, no un origen: tocarla desharía la
+    corrección."""
+    assert "P4614900A" not in CIF_CORREGIDO
+    assert CIF_CORREGIDO["P46149001"] == "P4614900A"

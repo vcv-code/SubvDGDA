@@ -1,5 +1,5 @@
 -- =============================================================================
--- Migración 2026-11-30 — tipo de beneficiario mal asignado en seis entidades
+-- Migración 2026-11-30 — tipo de beneficiario mal asignado (ampliada 22-12-2026)
 -- =============================================================================
 -- Corrige el `tipo_benef` de seis beneficiarios: dos ayuntamientos contados
 -- como protectoras y cuatro asociaciones contadas como entidades locales.
@@ -37,9 +37,25 @@
 
 -- Ayuntamientos que se presentaron a la convocatoria de protectoras.
 -- Excluidos de EPA 2025 por «no ser una entidad de protección animal».
+--
+-- AMPLIADA EL 22-12-2026 con tres más, que salieron al cargar EPA 2026: es la
+-- convocatoria a la que se presentaron. Los tres fueron excluidos por la causa
+-- 1 de ese año, «la entidad no reúne la condición de beneficiaria», así que lo
+-- dice el propio Ministerio.
+--
+-- Esos tres son HOY un no-op, y se dejan a propósito. Los tres entraron en la
+-- base por una convocatoria de EELL anterior, así que ya constan como
+-- `entidad_local` y el UPDATE no toca ninguna fila. Están aquí porque esta
+-- migración y la tabla del cargador tienen que decir lo mismo: una base
+-- reconstruida en otro orden —si EPA 2026 entrara antes que su EELL— sí los
+-- clasificaría mal, y entonces esto deja de ser un no-op. Hay un test que
+-- compara las dos listas y falla si se separan.
 UPDATE beneficiarios SET tipo_benef = 'entidad_local'
  WHERE cif IN ('P1608400F',   -- Ayuntamiento de Chumillas
-               'P2800900I')   -- Ayuntamiento de Algete
+               'P2800900I',   -- Ayuntamiento de Algete
+               'P0806500E',   -- Ajuntament de Castellví de Rosanes
+               'P2303800C',   -- Ayuntamiento de La Guardia de Jaén
+               'P3736500D')   -- Ayuntamiento de Villares de la Reina
    AND tipo_benef <> 'entidad_local';
 
 -- Asociaciones que se presentaron a la convocatoria de entidades locales.
