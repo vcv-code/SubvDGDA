@@ -1066,13 +1066,19 @@ function poblarUmbrales(umbrales) {
 // Solo hace falta una entrada mientras la convocatoria siga sin resolución
 // definitiva: en cuanto tiene fecha de resolución desaparece de GET /avisos/ y
 // su banner no se pinta. La de EELL 2026 se retiró el 26-11-2026, al cargar su
-// definitiva; la de EPA 2026 sigue porque la suya no ha salido.
+// definitiva.
+//
+// 22-dic-2026: la definitiva de EPA 2026 SÍ ha salido ya (21 de diciembre),
+// pero su entrada sigue aquí a propósito, porque los datos aún no están
+// cargados y la convocatoria conserva fecha_resolucion NULL. El texto ha
+// pasado de anunciar la propuesta provisional a anunciar la definitiva. Se
+// retira al cargar 2026, junto con el banner de estadisticas-epas.html.
 //
 // Ojo al redactar aquí: hay un test que busca la clave entre comillas en este
 // fichero para comprobar que la entrada se ha retirado de verdad. Escribir la
 // clave en un comentario, aunque sea para decir que ya no está, lo hace fallar.
 const DOCS_PROVISIONALES = {
-    'epa-2026':  'Ya hay <strong>propuesta de resolución provisional</strong>: '
+    'epa-2026':  'Ya hay <strong>resolución definitiva</strong> (21 de diciembre de 2026): '
                + '<a href="estadisticas-epas.html#aviso-provisional-epa-2026">ver las cifras</a>.'
 };
 
