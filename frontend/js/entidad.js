@@ -243,11 +243,18 @@ async function cargarAgrupacion(idSolic) {
                     .format(parseFloat(m.importe_asignado)) + " €"
                 : "—";
             const tr = document.createElement("tr");
-            tr.innerHTML = `
-                <td>${m.nombre || '—'}</td>
-                <td>${m.cif    || '—'}</td>
-                <td>${importe}</td>
-            `;
+            // El nombre y el CIF se meten con textContent y no con innerHTML.
+            // Hoy ningún miembro de agrupación lleva «&», «<» ni comillas, pero
+            // en la base sí hay nombres que sí («DE LA CALLE AL SOFA.RESCATES&
+            // ADOPCIONES», varios con comillas dobles), y basta con que uno de
+            // esos entre algún año en una agrupación para que la fila salga
+            // rota o truncada. Es además lo que ya hacen el buscador y el modal
+            // de entidad; esta tabla era la única excepción.
+            [m.nombre || '—', m.cif || '—', importe].forEach(valor => {
+                const td = document.createElement("td");
+                td.textContent = valor;
+                tr.appendChild(td);
+            });
             tbody.appendChild(tr);
         });
 

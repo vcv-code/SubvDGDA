@@ -82,7 +82,7 @@ class Concesion(Base):
     id_solic  = Column(Integer, ForeignKey("solicitudes.id_solic"), nullable=False, unique=True)
     importe   = Column(DECIMAL(12, 2), nullable=False, default=0.00)
     linea     = Column(Enum("animales_abandonados", "colonias_felinas"), nullable=True)
-    tramo     = Column(SmallInteger, nullable=True)  # tramo de población (solo EELL 2025)
+    tramo     = Column(SmallInteger, nullable=True)  # tramo de población (EELL 2025 en adelante)
 
     solicitud  = relationship("Solicitud", back_populates="concesion")
     agrupacion = relationship("Agrupacion", back_populates="concesion", uselist=False)

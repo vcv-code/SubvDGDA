@@ -111,73 +111,6 @@
                 </div>
 
 
-                <!-- Aviso de la convocatoria 2026, todavía en trámite.
-                     MANTENIMIENTO — HAY QUE RETIRARLO A MANO al cargar la
-                     resolución definitiva. Detalle del documento, de las cifras
-                     y de lo que se espera que cambie en data/raw/epas/2026/README.md.
-
-                     OJO, ESTE TEXTO CADUCA DOS VECES, no una. Anunciaba el plazo
-                     de alegaciones en presente («vence el 18 de noviembre») y
-                     siguió diciéndolo nueve días después de vencer, en
-                     producción. Ahora está en pasado y solo caduca cuando salga
-                     la definitiva. Si se vuelve a escribir un plazo abierto,
-                     anotar aquí la fecha en la que hay que volver.
-
-                     El enlace va a la ficha de la convocatoria en la BDNS y no a
-                     un PDF suelto, y esto NO es igual que en EELL: la propuesta
-                     provisional de EPA se publica en la BDNS (disposición
-                     octava.5 de la convocatoria), mientras que la de EELL va al
-                     portal del Ministerio. La ficha acumula documentos, así que
-                     el enlace seguirá sirviendo cuando salga la definitiva. Y la ruta
-                     canónica es la PLURAL: `convocatoria/:id` existe, pero es un
-                     redirect heredado hacia `convocatorias/:id`.
-
-                     La fecha de publicación (21-dic-2026) no se deduce de la firma: la
-                     da la propia BDNS en
-                     GET /bdnstrans/api/convocatorias?vpd=GE&numConv=904714, que lista
-                     los documentos con su `datPublicacion`.
-
-                     22-dic-2026: la resolución DEFINITIVA salió el 21 de diciembre y
-                     este aviso estuvo un día entero diciendo que la convocatoria
-                     «sigue en trámite» y dando las cifras de la provisional
-                     (444/196/119) cuando las buenas ya eran 448/189/122. Es la
-                     SEGUNDA vez que este mismo banner se queda obsoleto en
-                     producción: la anterior fue el plazo de alegaciones en presente.
-                     La lección es siempre la misma — un texto a mano sobre un
-                     expediente vivo caduca solo, y aquí no hay nada que avise.
-                     MIENTRAS 2026 NO ESTÉ CARGADO este aviso tiene que seguir, porque
-                     la página se queda en 2025 y hay que explicar por qué. En cuanto
-                     se cargue: borrar este bloque entero y la entrada 'epa-2026' de
-                     DOCS_PROVISIONALES en home.js, que van juntas.
-
-                     Ojo con el BOE: a 22-dic-2026 la definitiva NO se ha publicado
-                     ahí (los años anteriores tardaron 18, 14 y 27 días). Por eso el
-                     enlace va a la ficha de la BDNS y no al BOE.
-                     ───────────────────────────────────────────────── -->
-                <div class="aviso-banner aviso-banner--verde" id="aviso-provisional-epa-2026">
-                    <span class="aviso-banner__icono" aria-hidden="true">📄</span>
-                    <div class="aviso-banner__texto">
-                        <strong>Convocatoria 2026: ya hay resolución definitiva</strong>
-                        <p>
-                            Las cifras de esta página llegan hasta 2025. La resolución
-                            definitiva de 2026 se publicó el <strong>21 de diciembre de
-                                2026</strong> y reparte 1.994.971,58 € entre
-                            <strong>448 entidades beneficiarias</strong> de 759 solicitudes
-                            presentadas. Otras <strong>189 se quedaron sin fondos pese a ser
-                                evaluadas</strong> y 122 fueron excluidas. La puntuación
-                            mínima para entrar es de 41 puntos en la línea de colonias
-                            felinas y 45,55 en la de animales abandonados: el corte no se
-                            movió respecto a la propuesta provisional.
-                            <a href="https://www.infosubvenciones.es/bdnstrans/GE/es/convocatorias/904714"
-                               target="_blank" rel="noopener noreferrer">Consultar la
-                                convocatoria en la Base de Datos Nacional de Subvenciones</a>.
-                            Estamos incorporando estos datos al análisis; en cuanto estén
-                            cargados, este aviso desaparece y 2026 pasa a salir en todas
-                            las gráficas.
-                        </p>
-                    </div>
-                </div>
-
                 <!-- ─────────────────────────────────────────────────
                      FILA 1: KPIs
                      Datos de GET /estadisticas/epas
@@ -311,7 +244,7 @@
                             por_anio[].top_beneficiarios, que es el top de un año
                             suelto. Ver el porqué en estadisticas-epas.js.
                         -->
-                        <div class="chart-container" id="grafico-top-container">
+                        <div class="chart-container chart-container--barras" id="grafico-top-container">
                             <p class="estado-carga" id="top-pendiente">Cargando...</p>
                             <canvas id="grafico-top-beneficiarios" role="img" style="display:none;"
                                 aria-label="Gráfico de top beneficiarios EPA"></canvas>
@@ -347,7 +280,7 @@
                             cambia sola en cuanto se cargue, y un año escrito a
                             mano mentiría sin que nadie lo notara.
                         -->
-                        <div class="chart-container" id="grafico-top-ultima-container">
+                        <div class="chart-container chart-container--barras" id="grafico-top-ultima-container">
                             <p class="estado-carga" id="top-ultima-pendiente">Cargando...</p>
                             <canvas id="grafico-top-ultima" role="img" style="display:none;"
                                 aria-label="Gráfico del top de beneficiarias de la última convocatoria EPA"></canvas>

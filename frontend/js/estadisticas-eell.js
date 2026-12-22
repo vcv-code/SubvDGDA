@@ -615,25 +615,45 @@ function poblarGraficoFamiliasCausas(exclusiones) {
     // cualquier etiqueta que llegue como array, así que se corta por palabras
     // en vez de truncar: «Declaraciones responsables y certificados» entero en
     // dos líneas se lee; cortado en «Declaraciones respon…» no.
-    const partirEtiqueta = (texto) => {
+    //
+    // El corte estaba fijo en 30 caracteres, que es lo que cabe en un
+    // portátil. En un móvil no cabe ni de lejos: las frases se salían del
+    // lienzo por la izquierda y se pisaban unas con otras. Ahora el corte sale
+    // del ancho real del lienzo, se recalcula en cada render —así que girar el
+    // móvil también lo arregla— y el eje no se queda con más de la mitad.
+    //
+    // Se mide contra `chart.width`, el ancho del LIENZO, y nunca contra el del
+    // propio eje: ese es el que se está calculando, y usarlo aquí sería un
+    // bucle.
+    const anchoEjeCausas = (chart) =>
+        Math.min(230, Math.max(96, Math.round((chart.width || 600) * 0.45)));
+
+    // ~5,4 px por carácter a 10 px de Inter, menos el hueco hasta la barra.
+    // Tres líneas como mucho: con diez barras, una cuarta línea ya no cabe.
+    const partirEtiqueta = (texto, anchoPx) => {
+        const max = Math.max(14, Math.floor((anchoPx - 12) / 5.4));
         const lineas = [];
         let linea = '';
         for (const palabra of String(texto).split(' ')) {
-            if ((linea + ' ' + palabra).trim().length > 30) {
-                if (linea) lineas.push(linea.trim());
+            if (linea && (linea + ' ' + palabra).length > max) {
+                lineas.push(linea);
                 linea = palabra;
             } else {
-                linea += ' ' + palabra;
+                linea = linea ? linea + ' ' + palabra : palabra;
             }
         }
-        if (linea.trim()) lineas.push(linea.trim());
+        if (linea) lineas.push(linea);
+        if (lineas.length > 3) {
+            lineas.length = 3;
+            lineas[2] = lineas[2].slice(0, Math.max(1, max - 1)).trimEnd() + '…';
+        }
         return lineas;
     };
 
     const instancia = new Chart(graficoCausasFrecuentes, {
         type: 'bar',
         data: {
-            labels: familias.map(f => partirEtiqueta(f.familia)),
+            labels: familias.map(f => f.familia),
             datasets: [{
                 label:           'Solicitudes excluidas por este motivo',
                 data:            familias.map(f => f.solicitudes),
@@ -671,10 +691,20 @@ function poblarGraficoFamiliasCausas(exclusiones) {
                 y: {
                     grid:  { display: false },
                     ticks: {
-                        font:  { family: 'Inter', size: 10 },
+                        // lineHeight explícito: las frases largas van en varias
+                        // líneas, y con el 1.2 por defecto de Chart.js quedaban
+                        // tan juntas que no se distinguía si dos líneas eran un
+                        // motivo o dos.
+                        font:  { family: 'Inter', size: 10, lineHeight: 1.25 },
                         color: COLORES.grisTexto,
                         autoSkip: false,   // sin esto Chart.js esconde etiquetas
+                        callback(_valor, i) {
+                            return partirEtiqueta(
+                                this.chart.data.labels[i],
+                                anchoEjeCausas(this.chart));
+                        },
                     },
+                    afterFit: (axis) => { axis.width = anchoEjeCausas(axis.chart); },
                 },
             },
         },

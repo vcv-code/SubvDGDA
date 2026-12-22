@@ -2103,6 +2103,28 @@ canvas {
     height: 360px;
 }
 
+/* Barras HORIZONTALES con el nombre de la entidad al lado: los dos «top 10»
+   de protectoras. Necesitan más alto que una gráfica normal porque cada barra
+   lleva hasta tres líneas de etiqueta —dos de nombre y una de «N
+   convocatorias»—, y diez barras de tres líneas no caben en 280 px.
+   Antes el nombre iba en una sola línea y simplemente se cortaba por la
+   derecha; ahora se parte, que se lee, pero ocupa. */
+.chart-container--barras {
+    /* La cuenta, para que no se toque a ojo: 10 barras, hasta 3 líneas por
+       etiqueta, 10 px de letra con interlineado 1.25 = 12,5 px por línea, o
+       sea 37,5 px de texto por barra. Con el eje X y los márgenes, 440 px
+       dejan ~41 px por barra. Con 400 salían 37,5 justos y volvían a rozarse. */
+    height: 440px;
+}
+
+/* Barras horizontales con MUCHAS filas pero etiqueta de una sola línea: el top
+   de provincias, que son quince. No necesita el alto de las de nombre largo,
+   pero sí más que una gráfica normal: en los 220 px de móvil le tocaban 12,3 px
+   por barra para etiquetas de 12,5, así que se pisaban por dos décimas. */
+.chart-container--barras-simples {
+    height: 360px;
+}
+
 /* Los dos roscos, uno al lado del otro dentro de la misma tarjeta. En móvil
    se apilan, que de lado quedarían demasiado pequeños para distinguir los
    trozos finos (excluidas y desistidas son porciones muy estrechas). */
@@ -2289,13 +2311,35 @@ canvas {
 }
 
 
-/* En móvil estrecho los gráficos reducen altura para no dominar el viewport */
+/* En móvil estrecho los gráficos reducen altura para no dominar el viewport.
+   OJO: esto vale para las gráficas de barras VERTICALES y los roscos, donde
+   el alto solo decide el tamaño del dibujo. En las horizontales el alto es lo
+   que reparte el sitio entre las etiquetas, así que encogerlas era justo lo
+   contrario de lo que hacía falta: las de «top 10» y las de causas acababan
+   con las etiquetas pisándose y las barras sin sitio.
+
+   Además, como esta regla va DESPUÉS de `.chart-container--alto` y tiene la
+   misma especificidad, les pisaba sus 360 px y las dejaba también en 220. Por
+   eso las dos variantes se repiten aquí con su propio valor: no es
+   redundancia, es lo que impide que la regla genérica se las lleve por
+   delante. */
 @media (max-width: 480px) {
     .chart-container {
         height: 220px;
     }
     .chart-container--donut {
         height: 180px;
+    }
+    /* En móvil el eje se estrecha, así que las frases parten en más líneas y
+       hace falta MÁS alto, no menos: 10 barras × 3 líneas necesitan ~410 px. */
+    .chart-container--alto {
+        height: 420px;
+    }
+    .chart-container--barras {
+        height: 470px;
+    }
+    .chart-container--barras-simples {
+        height: 380px;
     }
 }
 
@@ -2344,6 +2388,15 @@ canvas {
     border-radius: 50%;
     flex-shrink: 0;
 }
+
+/* Los cuatro estados, cada uno leyendo su variable. Antes iban escritos a mano
+   en el HTML de la portada y el ámbar se había quedado atrás: la leyenda decía
+   #D97706 (que es el color de acento) mientras las páginas de estadísticas
+   pintaban el mismo estado de #B45309. Aquí no puede volver a pasar. */
+.leyenda-item__color--concedida       { background-color: var(--estado-concedida); }
+.leyenda-item__color--no-beneficiaria { background-color: var(--estado-no-beneficiaria); }
+.leyenda-item__color--excluida        { background-color: var(--estado-excluida); }
+.leyenda-item__color--desistida       { background-color: var(--estado-desistida); }
 
 /* Aviso de pendiente cuando el endpoint no está listo */
 .ranking-pendiente {
@@ -5443,6 +5496,12 @@ details[open] .admin-resueltas__summary::before { content: '▼ '; }
         grid-template-columns: 1fr;
         gap: 1.25rem;
     }
+    /* En móvil es donde los nombres parten en dos líneas —el ancho es la mitad—,
+       así que la fila necesita más aire todavía para que se siga viendo dónde
+       acaba cada ayuntamiento. */
+    .modal-ccaa__lista li {
+        padding: 0.65rem 0;
+    }
 }
 .modal-ccaa__col-titulo {
     font-size: 0.875rem;
@@ -5461,7 +5520,13 @@ details[open] .admin-resueltas__summary::before { content: '▼ '; }
     display:       flex;
     align-items:   baseline;
     gap:           0.5rem;
-    padding:       0.35rem 0;
+    /* 0.35rem dejaba 11 px entre municipios mientras que las dos líneas de un
+       nombre largo quedaban a 22 px por el line-height 1.6 del body: la
+       separación DENTRO de un nombre era mayor que la que había ENTRE nombres,
+       así que en pantallas estrechas las filas se fundían y no se veía dónde
+       acababa un ayuntamiento. Se sube el hueco de la fila y se baja el de las
+       líneas (ver .modal-ccaa__nombre) para que la jerarquía quede del derecho. */
+    padding:       0.5rem 0;
     border-bottom: 1px solid #f0f0f0;
     font-size: 0.875rem;
 }
@@ -5476,6 +5541,9 @@ details[open] .admin-resueltas__summary::before { content: '▼ '; }
     flex:        1;
     color:       var(--color-negro);
     font-size: 0.875rem;
+    /* Los nombres largos parten en dos líneas: con 1.6 se separaban más que las
+       propias filas. 1.35 las mantiene legibles y agrupadas. */
+    line-height: 1.35;
 }
 .modal-ccaa__importe {
     font-weight: 600;

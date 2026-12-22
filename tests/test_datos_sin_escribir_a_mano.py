@@ -292,6 +292,42 @@ def test_los_dos_filtros_de_ccaa_del_buscador_cubren_lo_mismo():
     assert not sobra, f"el filtro de exclusiones tiene de más: {sorted(sobra)}"
 
 
+def test_los_dos_filtros_de_ccaa_se_leen_igual():
+    """
+    Cubrir lo mismo no basta: también tienen que *leerse* igual.
+
+    El test de arriba compara los `value`, que es lo que se manda a la API, y
+    por eso no vio la otra mitad del problema: el mismo territorio aparecía
+    como «Comunitat Valenciana» en el buscador y «Comunidad Valenciana» en el
+    de exclusiones, y Ceuta y Melilla salían en mitad de la lista en uno y al
+    final en el otro. Nada falla —los dos filtran bien—, pero el usuario que
+    pasa de una pestaña a la otra ve dos listas distintas.
+    """
+    html = _pagina("buscador.html")
+    listas = {}
+    for sel in ("filtro-ccaa", "exc-filtro-ccaa"):
+        bloque = re.search(r'<select id="%s".*?</select>' % sel, html, re.S).group(0)
+        listas[sel] = re.findall(
+            r'<option value="([^"]*)">([^<]*)</option>', bloque)
+
+    a, b = listas["filtro-ccaa"], listas["exc-filtro-ccaa"]
+
+    etiquetas = {v: t for v, t in a}
+    discrepan = [(v, etiquetas[v], t) for v, t in b
+                 if v in etiquetas and etiquetas[v] != t]
+    assert not discrepan, (
+        "el mismo territorio se escribe distinto en cada filtro:\n" + "\n".join(
+            f"  {v!r}: el buscador dice {x!r} y el de exclusiones {y!r}"
+            for v, x, y in discrepan)
+    )
+
+    assert [v for v, _ in a] == [v for v, _ in b], (
+        "los dos filtros no llevan las comunidades en el mismo orden; "
+        f"el buscador: {[v for v, _ in a]}\n"
+        f"el de exclusiones: {[v for v, _ in b]}"
+    )
+
+
 CCAA_DE_ESPANA = {
     "Andalucía", "Aragón", "Principado de Asturias", "Illes Balears", "Canarias",
     "Cantabria", "Castilla-La Mancha", "Castilla y León", "Cataluña",

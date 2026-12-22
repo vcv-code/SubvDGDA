@@ -94,6 +94,25 @@ def _nombres_definidos(codigo):
         nombres |= set(re.findall(r"[A-Za-z_$][\w$]*", params))
     nombres |= set(re.findall(r"\b([A-Za-z_$][\w$]*)\s*=>", codigo))
     nombres |= set(re.findall(r"\.then\(\s*([A-Za-z_$][\w$]*)\s*=>", codigo))
+
+    # Métodos abreviados dentro de un objeto: `callback(valor, i) { ... }`.
+    #
+    # Se escriben EXACTAMENTE igual que una llamada, así que `_llamadas` los
+    # da por llamadas y el test fallaba acusando de fantasma a una función que
+    # en realidad se estaba definiendo ahí mismo. Salió al pasar los ticks de
+    # Chart.js a esta forma, que es la que hace falta para que `this` sea la
+    # escala.
+    #
+    # Lo que los distingue de una llamada es la llave de apertura justo
+    # después del paréntesis. `if (…) {`, `for (…) {` y compañía encajarían
+    # también, pero son palabras clave y ya están excluidas antes.
+    for nombre, params in re.findall(
+        r"\b([A-Za-z_$][\w$]*)\s*\(([^()]*)\)\s*\{", codigo
+    ):
+        if nombre in PALABRAS_CLAVE:
+            continue
+        nombres.add(nombre)
+        nombres |= set(re.findall(r"[A-Za-z_$][\w$]*", params))
     return nombres
 
 

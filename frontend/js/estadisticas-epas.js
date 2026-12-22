@@ -45,6 +45,65 @@ const OPCIONES_BASE = {
 
 
 // ─────────────────────────────────────────────────────────────
+// ETIQUETAS DE LAS BARRAS HORIZONTALES
+// ─────────────────────────────────────────────────────────────
+/**
+ * Las dos gráficas de «top entidades» son barras horizontales y llevan el
+ * nombre de la entidad en el eje Y. El ancho de ese eje estaba clavado:
+ *
+ *     afterFit: (axis) => { axis.width = 290; }
+ *
+ * En un portátil sobra sitio y no se nota. En un móvil de 385 px el lienzo
+ * mide algo más de 300, así que el eje se quedaba con TODO y las barras
+ * desaparecían; además los nombres largos no caben en una línea y se salían
+ * por la izquierda, pisándose unos a otros.
+ *
+ * Ahora el eje nunca pasa del 42 % del lienzo y el nombre se parte por
+ * palabras para caber en lo que le toque.
+ *
+ * No hay pescadilla que se muerda la cola: las dos funciones miden contra
+ * `chart.width` —el ancho del LIENZO, que Chart.js ya conoce cuando ajusta
+ * las escalas— y nunca contra el ancho del propio eje, que es justo lo que se
+ * está calculando.
+ */
+const anchoEjeEtiquetas = (chart) =>
+    Math.min(290, Math.max(104, Math.round((chart.width || 600) * 0.42)));
+
+/**
+ * Parte un texto por palabras para que quepa en `anchoPx`.
+ *
+ * El factor 5.6 es el ancho medio de carácter de Inter a 10 px, que es el
+ * tamaño de estas etiquetas; los 14 px que se restan son el hueco que Chart.js
+ * deja entre el texto y la barra. No hace falta más precisión: si una línea se
+ * queda corta no pasa nada, y el nombre completo está siempre en el tooltip.
+ *
+ * Se corta a DOS líneas a propósito. Con la línea de «N convocatorias» debajo
+ * son tres por barra, y diez barras de tres líneas ya no caben en ninguna
+ * pantalla de móvil sin volver a pisarse.
+ */
+const partirTexto = (texto, anchoPx, maxLineas = 2) => {
+    const max = Math.max(11, Math.floor((anchoPx - 14) / 5.6));
+    const lineas = [];
+    let linea = '';
+    for (const palabra of String(texto).split(' ')) {
+        if (linea && (linea + ' ' + palabra).length > max) {
+            lineas.push(linea);
+            linea = palabra;
+        } else {
+            linea = linea ? linea + ' ' + palabra : palabra;
+        }
+    }
+    if (linea) lineas.push(linea);
+    if (lineas.length > maxLineas) {
+        lineas.length = maxLineas;
+        const ultima = lineas[maxLineas - 1];
+        lineas[maxLineas - 1] = ultima.slice(0, Math.max(1, max - 1)).trimEnd() + '…';
+    }
+    return lineas;
+};
+
+
+// ─────────────────────────────────────────────────────────────
 // REFERENCIAS AL DOM
 // ─────────────────────────────────────────────────────────────
 
@@ -238,8 +297,8 @@ function poblarGraficoDistribucion(distribucion) {
     configurarDescarga(instancia, 'btn-dl-distribucion', 'distribucion-importes-epa.png');
     configurarModal(instancia, 'Distribución de importes EPA', `
 <p>La mayoría de las protectoras reciben importes relativamente modestos, concentrados principalmente entre 2.000&nbsp;€ y 6.000&nbsp;€. Las ayudas superiores a 8.000&nbsp;€ son claramente minoritarias y muy pocas entidades llegaron a los 10.000&nbsp;€, algo que únicamente ocurrió en 2024.</p>
-<p>En convocatorias anteriores los límites habituales eran menores (máximo 5.000&nbsp;€, aunque en 2023 y 2024 las convocatorias fueron semestrales en lugar de anuales). En 2025, aunque el máximo seguía fijado en 10.000&nbsp;€, las ayudas más altas apenas superaron los 8.000&nbsp;€.</p>
-<p>Hay un año que se sale: <strong>2024</strong>. La mitad de las entidades cobró 2.412&nbsp;€ o menos mientras el importe medio quedaba en 3.133&nbsp;€, un 23&nbsp;% por encima — señal de que unas pocas concesiones altas tiraron del promedio. En el resto de convocatorias las dos cifras se separan entre un 2&nbsp;% y un 5&nbsp;%, así que el reparto fue bastante parejo.</p>
+<p>En convocatorias anteriores los límites habituales eran menores (máximo 5.000&nbsp;€, aunque en 2023 y 2024 las convocatorias fueron semestrales en lugar de anuales). En 2025, aunque el máximo seguía fijado en 10.000&nbsp;€, las ayudas más altas apenas superaron los 8.000&nbsp;€, y en 2026 ninguna llegó a 7.300&nbsp;€.</p>
+<p>Hay un año que se sale: <strong>2024</strong>. La mitad de las entidades cobró 2.412&nbsp;€ o menos mientras el importe medio quedaba en 3.133&nbsp;€, un 30&nbsp;% por encima — señal de que unas pocas concesiones altas tiraron del promedio. En 2021, 2022, 2023 y 2025 las dos cifras no se separan ni un 6&nbsp;%, así que el reparto fue bastante parejo. En 2026 vuelve a abrirse, aunque mucho menos que en 2024: la mediana es de 4.014&nbsp;€ y la media de 4.453&nbsp;€, un 10&nbsp;% de diferencia.</p>
 <p>Los datos muestran un reparto relativamente equilibrado y sin grandes concentraciones de fondos. Sin embargo, también reflejan la escasa magnitud económica real de estas subvenciones frente al volumen de gasto que asumen muchas asociaciones. En numerosos casos, estas ayudas apenas cubren una cuarta parte —o menos— del coste total de los proyectos.</p>
 <p>Además, como el trabajo necesario para sostener estas actividades se realiza de forma voluntaria y no remunerada, supone un importante ahorro indirecto para la administración que, de ser asumidas mediante personal contratado, implicarían costes salariales, cotizaciones e impuestos muy superiores.</p>
 <p>Las protectoras deben además adelantar grandes cantidades de dinero para ejecutar y justificar proyectos completos, aunque finalmente la subvención cubra solo una parte reducida del coste total. Esto genera incertidumbre económica y dificulta especialmente la participación de entidades pequeñas sostenidas únicamente por voluntariado, hasta el punto de que muchas veces les resulta inviable presentarse a la convocatoria.</p>
@@ -343,7 +402,7 @@ function poblarGraficoNuevosRecurrentes(porAnio) {
  * la tarjeta prometía «mayor importe acumulado»: dos cosas distintas, y no es
  * un matiz: de los diez nombres del top de 2025 solo dos están en el top
  * acumulado. Además el top de un solo año no dice nada, porque el importe EPA
- * está topado (ningún año pasa de ~8.200 €) y salían tres entidades empatadas
+ * está topado (~8.200 €, salvo 2024, que llegó a 10.000) y salían tres empatadas
  * en 7.793 €. El acumulado sí responde a la pregunta que se hace quien mira:
  * quién ha conseguido la ayuda una y otra vez.
  *
@@ -365,21 +424,22 @@ function poblarGraficoTopBeneficiarios(topAcumulado) {
         .replace(/^ASOC\b/i,           'A.')
         .replace(/PROTECTORA\b/gi,     'P.');
 
-    // Segunda línea de la etiqueta: en cuántas convocatorias ha cobrado. Es lo
+    // Última línea de la etiqueta: en cuántas convocatorias ha cobrado. Es lo
     // que explica el importe acumulado, así que va junto al nombre y no solo
     // en el tooltip.
-    const etiqueta = (d, i) => {
-        const nombre = `${i + 1}ª - ${abreviar(d.nombre)}`;
-        if (!d.convocatorias) return nombre;
-        return [nombre, d.convocatorias === 1
-            ? '1 convocatoria'
-            : `${d.convocatorias} convocatorias`];
-    };
+    //
+    // El nombre se parte en el `callback` del eje y no aquí, porque cuántas
+    // líneas necesita depende del ancho que tenga el lienzo en ese momento, y
+    // eso cambia al girar el móvil o al estrechar la ventana. Hecho aquí se
+    // calcularía una vez y se quedaría mal para siempre.
+    const lineaConvocatorias = (d) => !d.convocatorias
+        ? null
+        : (d.convocatorias === 1 ? '1 convocatoria' : `${d.convocatorias} convocatorias`);
 
     const instancia = new Chart(graficoTop, {
         type: 'bar',
         data: {
-            labels: top.map(etiqueta),
+            labels: top.map((d, i) => `${i + 1}ª - ${abreviar(d.nombre)}`),
             datasets: [{
                 label:           'Importe acumulado (€)',
                 data:            top.map(d => d.importe),
@@ -419,12 +479,22 @@ function poblarGraficoTopBeneficiarios(topAcumulado) {
                 y: {
                     grid:  { display: false },
                     ticks: {
-                        font:       { family: 'Inter', size: 10 },
+                        font:       { family: 'Inter', size: 10, lineHeight: 1.25 },
                         color:      COLORES.grisTexto,
                         crossAlign: 'far',
                         autoSkip:   false,
+                        callback(_valor, i) {
+                            const d = top[i];
+                            if (!d) return '';
+                            const lineas = partirTexto(
+                                this.chart.data.labels[i],
+                                anchoEjeEtiquetas(this.chart));
+                            const conv = lineaConvocatorias(d);
+                            if (conv) lineas.push(conv);
+                            return lineas;
+                        },
                     },
-                    afterFit: (axis) => { axis.width = 290; },
+                    afterFit: (axis) => { axis.width = anchoEjeEtiquetas(axis.chart); },
                 },
             },
         },
@@ -437,7 +507,7 @@ function poblarGraficoTopBeneficiarios(topAcumulado) {
     const maxConv  = Math.max(...top.map(d => d.convocatorias || 0));
     const enElMax  = top.filter(d => d.convocatorias === maxConv).length;
     configurarModal(instancia, 'Top beneficiarios EPA', `
-<p>Suma lo recibido por cada entidad en todas las convocatorias, no en una sola. Hace falta mirarlo así porque el importe de cada año está topado: ninguna protectora pasa de unos 8.200 € por convocatoria, y en el reparto de un año concreto las primeras aparecen prácticamente empatadas.</p>
+<p>Suma lo recibido por cada entidad en todas las convocatorias, no en una sola. Hace falta mirarlo así porque el importe de cada año está topado y el tope es bajo: salvo en 2024 —el único año que llegó a pagar 10.000 €, y solo a ocho entidades— ninguna protectora ha pasado de unos 8.200 € en una convocatoria. En el reparto de un año concreto las primeras aparecen prácticamente empatadas.</p>
 <p>Visto en acumulado se ve lo que de verdad distingue a estas entidades: ${repiten} de las ${top.length} han obtenido la ayuda en más de una convocatoria, y ${enElMax} la han obtenido en ${maxConv}. No reciben más dinero de golpe, lo reciben más veces, porque mantienen la puntuación alta convocatoria tras convocatoria.</p>
 <p>Aun así, los importes siguen siendo reducidos frente a los costes reales que asumen: atención veterinaria, alimentación, esterilizaciones, rescates, transporte o mantenimiento de instalaciones. Y el modelo obliga a ejecutar y justificar el proyecto completo antes de saber con exactitud qué importe se recibirá, o incluso si se recibirá.</p>
 `);
@@ -512,12 +582,21 @@ function poblarGraficoTopUltima(top, anio) {
                 y: {
                     grid:  { display: false },
                     ticks: {
-                        font:       { family: 'Inter', size: 10 },
+                        font:       { family: 'Inter', size: 10, lineHeight: 1.25 },
                         color:      COLORES.grisTexto,
                         crossAlign: 'far',
                         autoSkip:   false,
+                        callback(_valor, i) {
+                            // Aquí la etiqueta es solo el nombre: esta gráfica
+                            // es de una convocatoria, así que no hay nada que
+                            // contar debajo.
+                            const nombre = this.chart.data.labels[i];
+                            if (!nombre) return '';
+                            return partirTexto(
+                                nombre, anchoEjeEtiquetas(this.chart), 3);
+                        },
                     },
-                    afterFit: (axis) => { axis.width = 290; },
+                    afterFit: (axis) => { axis.width = anchoEjeEtiquetas(axis.chart); },
                 },
             },
         },
@@ -753,12 +832,12 @@ function poblarGraficoFueraAnio(anios) {
     configurarDescarga(instancia, 'btn-dl-exclusiones-anio', 'quien-se-queda-fuera-epa.png');
     // Texto a mano sobre una gráfica que crece sola: añadir el año nuevo al
     // enumerarlos y comprobar que el relato sigue coincidiendo con las barras.
-    // Última actualización: EPA 2025.
+    // Última actualización: EPA 2026.
     configurarModal(instancia, 'Quién se queda sin ayuda (EPA)', `
 <p>Hay tres maneras distintas de no recibir la subvención, y la gráfica las separa con los mismos colores que los estados del buscador: <strong>excluidas</strong> (rojo) y <strong>desistidas</strong> (gris), que quedan fuera por un defecto del expediente, y <strong>admitidas sin presupuesto</strong> (ámbar), que lo hicieron todo bien y se quedaron sin dinero porque el crédito se agotó.</p>
-<p><strong>Lo que primero llama la atención es lo que no hay: la barra ámbar no existe hasta 2024.</strong> En 2021, 2022 y 2023 toda protectora que superaba los requisitos recibió ayuda; no sobraba nadie. En 2024 aparecen 230 solicitudes admitidas sin dinero y en 2025 son 279, un tercio de las presentadas. Es, con diferencia, el cambio más importante que ha tenido esta convocatoria, y no tiene que ver con la calidad de los proyectos.</p>
-<p>Las exclusiones han sido muy variables: 21 en 2021, 58 en 2022, solo 12 y 14 en 2023 y 2024, y un salto hasta 110 en 2025. Ese repunte acompaña al crecimiento de la convocatoria —cada año se presentan más asociaciones— y a un control formal más minucioso: la resolución de 2025 detalla 27 causas distintas de exclusión frente a las 7 de 2024.</p>
-<p>La barra gris de 2023 es otra rareza que conviene mirar: <strong>137 desistimientos</strong>, muchísimos más que en cualquier otro año. Un matiz de lectura relacionado: en 2021–2023 el BOE llama «desestimadas» a parte de estas solicitudes, pero todas llevan una causa formal, así que se contabilizan igual en toda la serie.</p>
+<p><strong>Lo que primero llama la atención es lo que no hay: la barra ámbar no existe hasta 2024.</strong> En 2021, 2022 y 2023 toda protectora que superaba los requisitos recibió ayuda; no sobraba nadie. En 2024 aparecen 230 solicitudes admitidas sin dinero, en 2025 son 279 —un tercio de las presentadas— y en 2026, 189. Es, con diferencia, el cambio más importante que ha tenido esta convocatoria, y no tiene que ver con la calidad de los proyectos.</p>
+<p>Las exclusiones han sido muy variables: 21 en 2021, 58 en 2022, solo 12 y 14 en 2023 y 2024, y un salto hasta 110 en 2025 y 122 en 2026. Ese repunte va con un control formal cada vez más minucioso, y se ve en el propio catálogo de motivos: la resolución de 2024 detallaba 7 causas distintas, la de 2025 subió a 27 y la de 2026 llega a 40. No es que se presenten muchas más —en 2026 hubo menos solicitudes que en 2025, 759 frente a 840—, es que se mira con más lupa.</p>
+<p>La barra gris de 2023 es otra rareza que conviene mirar: <strong>137 desistimientos</strong>, muchísimos más que en cualquier otro año —en 2026 no hubo ninguno—. Un matiz de lectura relacionado: en 2021–2023 el BOE llama «desestimadas» a parte de estas solicitudes, pero todas llevan una causa formal, así que se contabilizan igual en toda la serie.</p>
 <p>Quedar fuera no significa no necesitar la ayuda: son requisitos administrativos que muchas asociaciones pequeñas, gestionadas por voluntariado, no siempre pueden cubrir sin apoyo técnico.</p>
 `);
 }

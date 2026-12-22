@@ -15,7 +15,7 @@ logger = setup_logging()
 
 app = FastAPI(
     title="API Subvenciones Bienestar Animal",
-    description="Datos de convocatorias EPA y EELL de la DGDA (2021–2025)",
+    description="Datos de convocatorias EPA y EELL de la DGDA (2021–2026)",
     version="0.1.0",
 )
 

@@ -13,7 +13,7 @@
          → El usuario elige los criterios de búsqueda.
          → Algunos filtros son condicionales: CCAA y Provincia
            solo aparecen cuando el Tipo es "EELL", y Línea
-           cuando Tipo = "EPA" y Año 2024 o 2025.
+           cuando Tipo = "EPA" y Año de 2024 en adelante.
 
       2. Tabla de resultados (parte inferior)
          → Muestra las solicitudes que coinciden con los filtros.
@@ -206,13 +206,15 @@
                         valores de los filtros de la fila 1.
 
                         · CCAA y Provincia → solo visibles si Tipo = "eell"
-                        · Línea            → solo visible si Tipo = "epa" AND Año = "2024" o "2025"
+                        · Línea            → solo visible si Tipo = "epa" AND Año >= 2024
 
                         ¿Por qué esta lógica?
                         Las CCAA y Provincias solo tienen sentido para EELL (son ayuntamientos
                         con ubicación geográfica). Las EPA son protectoras que pueden ser de
                         cualquier municipio y no se clasifican igual. La Línea (animales
-                        abandonados / colonias felinas) se desglosa por entidad en las convocatorias EPA 2024 y 2025.
+                        abandonados / colonias felinas) se desglosa por entidad en las convocatorias EPA
+                        de 2024 en adelante. Se comprueba así, y no con una lista de años,
+                        para que al cargar una convocatoria nueva el filtro aparezca solo.
                     -->
                     <div class="filtros__fila" id="filtros-condicionales">
 
@@ -222,10 +224,22 @@
                             <select id="filtro-ccaa" class="form-control">
                                 <option value="">Todas</option>
                                 <!--
-                                    PENDIENTE DE BACKEND:
-                                    En una futura issue, estas opciones se cargarán
-                                    dinámicamente desde la API. Por ahora se ponen
-                                    las principales CCAA con EELL beneficiarias.
+                                    Las 19 comunidades y ciudades autónomas, escritas a
+                                    mano. Es la única lista del sitio que no sale de la
+                                    API, y a propósito: el desplegable debe ofrecer toda
+                                    España aunque un año no haya ni una solicitud de
+                                    Cantabria, y la API solo sabe de lo que hay.
+
+                                    El `value` tiene que coincidir LETRA POR LETRA con
+                                    `solicitudes.ccaa`, porque es lo que se manda a
+                                    /solicitudes/; si no, el filtro devuelve cero sin
+                                    dar ningún error. Lo vigila
+                                    tests/test_datos_sin_escribir_a_mano.py, que compara
+                                    los dos desplegables contra el dataset.
+
+                                    El texto visible sí es el nombre de uso (Asturias,
+                                    Navarra) o el oficial donde se ha asentado
+                                    (Illes Balears, Comunitat Valenciana).
                                 -->
                                 <option value="Andalucía">Andalucía</option>
                                 <option value="Aragón">Aragón</option>
@@ -266,7 +280,7 @@
                             -->
                         </div>
 
-                        <!-- Filtro Línea (EPA 2024 y 2025) -->
+                        <!-- Filtro Línea (EPA, de 2024 en adelante) -->
                         <div class="form-grupo" id="grupo-linea" style="display:none;">
                             <label for="filtro-linea">Línea de actuación</label>
                             <select id="filtro-linea" class="form-control">
@@ -528,6 +542,13 @@
                         <div class="form-grupo">
                             <label for="exc-filtro-ccaa">CCAA</label>
                             <select id="exc-filtro-ccaa" class="form-control">
+                                <!-- Las mismas 19 que el buscador de arriba, en el mismo orden y con
+                                     las mismas etiquetas. Aquí faltaban Ceuta y Melilla, y no era
+                                     inocuo: hay una solicitud excluida en Ceuta que no se podía
+                                     filtrar, así que los dos buscadores daban universos distintos.
+                                     Luego quedó la otra mitad del mismo problema: el mismo
+                                     territorio salía como «Comunidad Valenciana» aquí y
+                                     «Comunitat Valenciana» arriba. -->
                                 <option value="">Todas</option>
                                 <option value="Andalucía">Andalucía</option>
                                 <option value="Aragón">Aragón</option>
@@ -538,12 +559,6 @@
                                 <option value="Castilla-La Mancha">Castilla-La Mancha</option>
                                 <option value="Castilla y León">Castilla y León</option>
                                 <option value="Cataluña">Cataluña</option>
-                                <!-- Ceuta y Melilla faltaban, y no era inocuo: hay una
-                                     solicitud excluida en Ceuta que no se podía filtrar. El
-                                     desplegable de arriba sí las tenía, así que los dos
-                                     buscadores daban universos distintos. -->
-                                <option value="Ciudad Autónoma de Ceuta">Ceuta</option>
-                                <option value="Ciudad Autónoma de Melilla">Melilla</option>
                                 <option value="Extremadura">Extremadura</option>
                                 <option value="Galicia">Galicia</option>
                                 <option value="La Rioja">La Rioja</option>
@@ -551,7 +566,9 @@
                                 <option value="Región de Murcia">Región de Murcia</option>
                                 <option value="Comunidad Foral de Navarra">Navarra</option>
                                 <option value="País Vasco">País Vasco</option>
-                                <option value="Comunidad Valenciana">Comunidad Valenciana</option>
+                                <option value="Comunidad Valenciana">Comunitat Valenciana</option>
+                                <option value="Ciudad Autónoma de Ceuta">Ceuta</option>
+                                <option value="Ciudad Autónoma de Melilla">Melilla</option>
                             </select>
                         </div>
 

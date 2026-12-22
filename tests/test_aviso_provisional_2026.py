@@ -279,6 +279,7 @@ def test_el_aviso_de_epa_da_las_cifras_de_la_definitiva_y_no_las_de_la_propuesta
     Las cifras salen del parser de la resolución definitiva, así que si algún
     día se reparsea y cambian, este test lo dice.
     """
+    _solo_mientras_el_aviso_siga_puesto("epa")
     plano = _texto_visible("epa")
 
     for cifra in ("448", "189", "122", "759"):
@@ -301,6 +302,7 @@ def test_el_aviso_de_epa_da_las_cifras_de_la_definitiva_y_no_las_de_la_propuesta
 def test_las_cifras_del_aviso_de_epa_son_las_que_dice_el_parser():
     """Que el banner no se escriba a ojo: tiene que cuadrar con los datos
     extraídos de la resolución, no con lo que recordemos al redactarlo."""
+    _solo_mientras_el_aviso_siga_puesto("epa")
     procesado = RAIZ / "data" / "processed" / "epas" / "2026" / "epas_2026.json"
     if not procesado.exists():
         pytest.skip("EPA 2026 aún no está parseado en este entorno")

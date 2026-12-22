@@ -30,10 +30,10 @@ def _palabras_clave(texto: str) -> list[str]:
 
 @router.get("/", response_model=SolicitudesPageOut)
 def listar_solicitudes(
-    anio:   Optional[int] = Query(None, description="Año de la convocatoria (2021–2025)"),
+    anio:   Optional[int] = Query(None, description="Año de la convocatoria (2021–2026)"),
     tipo:   Optional[str] = Query(None, description="Tipo: epa o eell"),
     estado: Optional[str] = Query(None, description="Estado: concedida, no_beneficiaria, excluida, desistida"),
-    linea:    Optional[str] = Query(None, description="Línea de actuación: animales_abandonados o colonias_felinas (EPA 2024 y 2025)"),
+    linea:    Optional[str] = Query(None, description="Línea de actuación: animales_abandonados o colonias_felinas (EPA 2024 en adelante)"),
     provincia: Optional[str] = Query(None, description="Provincia (solo EELL)"),
     ccaa:     Optional[str] = Query(None, description="Comunidad autónoma (solo EELL)"),
     causa:    Optional[str] = Query(None, max_length=10, description="Código de causa de exclusión (leyenda por tipo+año en GET /solicitudes/causas)"),

@@ -45,18 +45,29 @@ function aniosDe(porAnio) {
 
 /**
  * Paleta de colores para los gráficos.
- * Valores literales porque Chart.js no acepta variables CSS.
+ *
+ * Chart.js no entiende var(--loquesea), así que hay que darle un hex ya
+ * resuelto. Los cuatro colores de estado se leen de las variables CSS, igual
+ * que en las páginas de estadísticas: así el donut, la leyenda de debajo y los
+ * badges de las fichas no pueden separarse. (Pasó: el ámbar de la portada se
+ * quedó en #D97706 cuando la variable ya era #B45309.) El hex que va detrás es
+ * solo un respaldo por si la hoja de estilos no ha cargado.
  */
+const _raiz = getComputedStyle(document.documentElement);
+function colorEstado(nombre, respaldo) {
+    return _raiz.getPropertyValue(`--estado-${nombre}`).trim() || respaldo;
+}
+
 const COLORES = {
     verdeOscuro:    '#1A3429',
     verdeMedio:     '#2DC26C',
     verdeClaro:     '#A5D6A7',
     verdeFondo:     'rgba(26, 52, 41, 0.10)',
     azul:           '#1565C0',
-    concedida:      '#2E7D32',
-    noBeneficiaria: '#D97706',
-    excluida:       '#C62828',
-    desistida:      '#6B7280',
+    concedida:      colorEstado('concedida',       '#2E7D32'),
+    noBeneficiaria: colorEstado('no-beneficiaria', '#B45309'),
+    excluida:       colorEstado('excluida',        '#C62828'),
+    desistida:      colorEstado('desistida',       '#6B7280'),
     grisTexto:      '#616161',
     grisMedio:      '#E0E0E0',
 };
@@ -335,11 +346,11 @@ function mostrarMetricas(datos) {
     // al número grande: siete mil y pico solicitudes no dicen nada hasta que se
     // sabe cuántas llegan a algo.
     //
-    // EL PERIODO NO ES ADORNO. Sin «desde 2021», quien divida 2659 entre 7538
-    // se lleva un 35 % y lo lee como la tasa de hoy. No lo es: en los primeros
+    // EL PERIODO NO ES ADORNO. Sin «desde 2021», quien divida 3107 entre 8297
+    // se lleva un 37 % y lo lee como la tasa de hoy. No lo es: en los primeros
     // años las protectoras cobraban casi todas porque no había corte por
     // presupuesto —empieza en 2024—, y eso tira la media hacia arriba. Las
-    // tasas de hoy, 53 % y 3,2 %, están en la tarjeta de los roscos, que dice
+    // tasas de hoy, 59 % y 3,2 %, están en la tarjeta de los roscos, que dice
     // «en la última convocatoria resuelta».
     //
     // El año sale de los datos: el día que entre una convocatoria anterior,
@@ -392,8 +403,8 @@ function mostrarMetricas(datos) {
     // número grande: «entidades solicitantes» se entiende sin esfuerzo como
     // «entidades que reciben», y son menos de la mitad.
     //
-    // No se calcula aquí una proporción a propósito: 1.263 sobre 3.361 es el
-    // 37,6 %, que no es «una de cada tres» ni «dos de cada cinco». Puestas las
+    // No se calcula aquí una proporción a propósito: 1.333 sobre 3.502 es el
+    // 38,1 %, que no es «una de cada tres» ni «dos de cada cinco». Puestas las
     // dos cifras, el lector compara sin que la página redondee por él.
     const refEntidades = document.getElementById('entidades-referencia');
     const nConAyuda = datos.entidades_con_ayuda;
@@ -680,7 +691,7 @@ function crearGraficoLinea(porAnio) {
     pintarAvisoIncompletos('nota-grafico-linea', porAnio);
     configurarDescarga(instancia, 'btn-dl-linea', 'solicitudes-presentadas-y-concedidas.png');
     configurarModal(instancia, 'Lo que se pide y lo que se concede', `
-<p>La barra clara son las solicitudes que se presentan cada año y la oscura, las que acaban recibiendo ayuda. Lo que cuenta la gráfica es el hueco entre las dos, que no deja de ensancharse: en 2021 se presentaron 328 y se concedieron 301; en 2025 se presentaron 2.155 y se concedieron 486.</p>
+<p>La barra clara son las solicitudes que se presentan cada año y la oscura, las que acaban recibiendo ayuda. Lo que cuenta la gráfica es el hueco entre las dos: en 2021 se presentaron 328 y se concedieron 301; en 2025 se presentaron 2.155 y se concedieron 486. En 2026 el hueco se estrecha un poco por primera vez —1.901 solicitudes y 484 concesiones—, pero no porque haya más dinero: hay menos solicitantes. Las concesiones siguen siendo las mismas 484.</p>
 <p>El dinero explica el hueco, precisamente porque no se mueve: unos 2 millones para protectoras y otros 1,95 para administraciones, año tras año. Con el presupuesto clavado y el número de solicitantes subiendo, la proporción que recibe ayuda solo puede bajar.</p>
 <p>4 millones para protección animal en toda España pueden parecer mucho… hasta que los comparas.</p>
 <p>El gasto público estatal supera actualmente los 200.000 millones de euros anuales. Eso significa que esta partida representa aprox. un 0,0019&nbsp;% del gasto: unos 0,08&nbsp;€ por habitante al año.</p>
@@ -715,11 +726,12 @@ function crearGraficoDonut(datos) {
     // sin presupuesto. Son dos repartos casi opuestos: el promedio no es
     // ninguno de los dos.
     // La ÚLTIMA convocatoria resuelta de cada línea, no la suma de todos los
-    // años. Acumulando, el rosco de protectoras salía verde al 74 %, porque
+    // años. Acumulando, el rosco de protectoras salía verde al 71 %, porque
     // hasta 2023 esa convocatoria no tenía corte por presupuesto: cobraban
     // todas las que cumplían. Los tres primeros años compensaban a los dos
-    // últimos y escondían el cambio de régimen. En 2025 el trozo verde es del
-    // 53 % y un tercio del rosco son entidades que se quedaron sin dinero.
+    // últimos y escondían el cambio de régimen. En 2026 el trozo verde es del
+    // 59 % y una cuarta parte del rosco son entidades que se quedaron sin
+    // dinero.
     const ultimaDe = (tipo) => porAnio
         .filter(d => d.tipo === tipo && d.total)
         .reduce((mejor, d) => (!mejor || d.anio > mejor.anio) ? d : mejor, null);
@@ -795,7 +807,7 @@ function crearGraficoDonut(datos) {
     // entera, así que solo puede llamarse UNA vez o salen dos botones iguales.
     configurarModal(instEpa, 'Distribución por estado y tasa de concesión', `
 <p>Cada rosco es la <strong>última convocatoria resuelta</strong> de su línea, no la suma de todos los años. Acumulando se mezclan regímenes distintos: en protectoras, hasta 2023 no había corte por presupuesto —cobraban todas las que cumplían— y el corte no empieza hasta 2024, así que las primeras convocatorias compensan a las últimas y esconden el cambio.</p>
-<p>Los dos repartos son casi opuestos. En las <strong>protectoras</strong> el trozo verde sigue siendo el mayor, pero ya solo algo más de la mitad, y un tercio del rosco son entidades que cumplían y se quedaron sin dinero. En las <strong>entidades locales</strong> el trozo grande es directamente el naranja: ayuntamientos con puntuación válida que quedan fuera porque el crédito se agota antes de llegar a ellos.</p>
+<p>Los dos repartos son casi opuestos. En las <strong>protectoras</strong> el trozo verde sigue siendo el mayor, pero no llega a tres quintos, y una cuarta parte del rosco son entidades que cumplían y se quedaron sin dinero. En las <strong>entidades locales</strong> el trozo grande es directamente el naranja: ayuntamientos con puntuación válida que quedan fuera porque el crédito se agota antes de llegar a ellos.</p>
 <p>El porcentaje que hay junto a cada rosco es ese mismo trozo verde dicho en números. La distancia entre los dos es la razón de que las líneas no se promedien nunca: un único dato conjunto no le pasa a ninguna de las dos, y la evolución año a año está en la gráfica de arriba.</p>
 <p>Esto refleja que la demanda real de recursos para protección animal es estructuralmente muy superior a los fondos disponibles cada año.</p>
 <p>La gráfica también muestra otro problema importante: una parte de las solicitudes queda excluida o desistida por cuestiones burocráticas, documentación o plazos. Muchas protectoras y pequeños ayuntamientos funcionan con voluntariado, escasos recursos administrativos y una carga de trabajo enorme, por lo que afrontar procedimientos complejos y cambiantes resulta especialmente difícil.</p>
@@ -898,7 +910,7 @@ function crearGraficoBarras(porAnio) {
     });
     configurarDescarga(instancia, 'btn-dl-barras', 'porcentaje-concesion.png');
     configurarModal(instancia, 'Qué porcentaje consigue ayuda, año a año', `
-<p>Las dos líneas caen, y no por el mismo motivo ni desde el mismo sitio. En las <strong>protectoras</strong> casi todas las solicitudes recibían ayuda al principio; hoy la reciben alrededor de la mitad. En las <strong>entidades locales</strong> nunca hubo para todas: se empezó concediendo a una de cada diez y hoy es cerca de una de cada treinta.</p>
+<p>Las dos líneas caen a lo largo de la serie, y no por el mismo motivo ni desde el mismo sitio. En las <strong>protectoras</strong> casi todas las solicitudes recibían ayuda al principio; hoy la reciben algo más de la mitad. En las <strong>entidades locales</strong> nunca hubo para todas: se empezó concediendo a una de cada diez y hoy es cerca de una de cada treinta. En 2026 las dos repuntan levemente (del 53&nbsp;% al 59&nbsp;% en protectoras, del 3,0&nbsp;% al 3,2&nbsp;% en entidades locales), y conviene leerlo por lo que es: se presentaron menos, no se repartió más.</p>
 <p>Lo que baja no es la calidad de las solicitudes, es la proporción. El presupuesto lleva años congelado en torno a 2 millones por convocatoria mientras el número de solicitantes crece, así que la nota de corte sube y quedarse fuera depende cada vez menos de hacerlo mal y cada vez más de cuántos lo hagan bien.</p>
 <p>Las protectoras continúan sosteniendo una parte esencial del sistema mediante rescates, acogidas, atención veterinaria y trabajo voluntario. Al mismo tiempo, muchas administraciones pequeñas y medianas se encuentran sobrepasadas por el volumen de trabajo y las exigencias burocráticas asociadas a la normativa estatal.</p>
 <p>No obstante, parte del problema no parece deberse únicamente a falta de medios. En muchos casos también existe escasa implicación institucional y poco interés real en aplicar las obligaciones de bienestar animal vigentes desde hace más de 3 años y medio, lo que provoca grandes diferencias entre territorios: mientras algunos ayuntamientos intentan adaptarse, otros continúan incumpliendo o retrasando medidas básicas sin apenas consecuencias ni mecanismos efectivos de control.</p>
@@ -913,11 +925,11 @@ function mostrarTasaExito(datos) {
     const porAnio = datos.por_anio || [];
 
     // Se muestra la ÚLTIMA convocatoria resuelta de cada línea, no el acumulado
-    // de todos los años. El acumulado daba un 74 % de concesión en protectoras
+    // de todos los años. El acumulado daba un 71 % de concesión en protectoras
     // que ya no describe nada: hasta 2023 esa convocatoria no tenía corte por
     // presupuesto —cobraban todas las que cumplían— y el corte no empieza hasta
     // 2024. Mezclar un régimen sin corte con el actual produce un número que no
-    // le pasa a ninguna convocatoria real. En 2025 se concedió el 53 %.
+    // le pasa a ninguna convocatoria real. En 2026 se concedió el 59 %.
     //
     // La evolución completa está en la gráfica de al lado, que es su sitio.
     const ultimaDe = (tipo) => porAnio
@@ -1065,22 +1077,17 @@ function poblarUmbrales(umbrales) {
  */
 // Solo hace falta una entrada mientras la convocatoria siga sin resolución
 // definitiva: en cuanto tiene fecha de resolución desaparece de GET /avisos/ y
-// su banner no se pinta. La de EELL 2026 se retiró el 26-11-2026, al cargar su
-// definitiva.
+// su banner no se pinta.
 //
-// 22-dic-2026: la definitiva de EPA 2026 SÍ ha salido ya (21 de diciembre),
-// pero su entrada sigue aquí a propósito, porque los datos aún no están
-// cargados y la convocatoria conserva fecha_resolucion NULL. El texto ha
-// pasado de anunciar la propuesta provisional a anunciar la definitiva. Se
-// retira al cargar 2026, junto con el banner de estadisticas-epas.html.
+// VACÍO A PROPÓSITO desde el 22-12-2026. La de EELL 2026 se retiró el
+// 26-11-2026 y la de EPA 2026 hoy, las dos al cargar sus datos definitivos.
+// No se borra la constante: la siguiente convocatoria sin resolver vuelve a
+// necesitarla, y el mecanismo que la pinta sigue montado alrededor.
 //
 // Ojo al redactar aquí: hay un test que busca la clave entre comillas en este
 // fichero para comprobar que la entrada se ha retirado de verdad. Escribir la
 // clave en un comentario, aunque sea para decir que ya no está, lo hace fallar.
-const DOCS_PROVISIONALES = {
-    'epa-2026':  'Ya hay <strong>resolución definitiva</strong> (21 de diciembre de 2026): '
-               + '<a href="estadisticas-epas.html#aviso-provisional-epa-2026">ver las cifras</a>.'
-};
+const DOCS_PROVISIONALES = {};
 
 /**
  * cargarAvisos()
