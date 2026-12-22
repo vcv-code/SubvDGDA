@@ -609,10 +609,10 @@ para nada que sea `no_beneficiaria`, `excluida` o `desistida`.
 
 #### Detección de estos casos (`scripts/revisar_duplicados.py`)
 
-Herramienta de auditoría, no parte del pipeline. Recorre las entidades cargadas
-y avisa de cuatro cosas: posibles duplicados por nombre, entidades sin CIF, CIF
-que no cuadra con la comunidad declarada, y municipios cuyo nombre no cuadra con
-la provincia de su CIF.
+Herramienta de auditoría, no parte del pipeline. Avisa de **cinco** cosas:
+posibles duplicados por nombre, entidades sin CIF, CIF que no cuadra con la
+comunidad declarada, municipios cuyo nombre no cuadra con la provincia de su
+CIF, y **un mismo CIF usado por dos entidades distintas en el mismo documento**.
 
 Para lo último cruza con el diccionario de municipios del INE, que **no se
 versiona** (fichero de terceros); se descarga de `www.ine.es` y se coloca en
@@ -627,6 +627,108 @@ comprobación va al revés: se busca el nombre en el INE y se mira si alguna de
 sus provincias coincide con la del CIF. Así, de 1.750 ayuntamientos salieron 7
 sospechosos, de los que 4 eran nombres abreviados, 1 el cambio de provincia de
 Gátova y 2 los errores reales de la tabla anterior.
+
+#### Un CIF, dos entidades (apartado 5, añadido en diciembre de 2026)
+
+Es el control que faltaba, y el que habría cazado el caso de Carlet año y medio
+antes. Las cuatro comprobaciones anteriores leen de la **base de datos**, y ahí
+este fallo es invisible: las dos solicitudes ya cuelgan de un único beneficiario
+por CIF, así que el segundo nombre se ha perdido antes de llegar. Esta lee los
+**JSON intermedios** de `data/processed/`, que conservan el nombre tal y como lo
+publicó cada resolución.
+
+Tampoco vale con mirar que un CIF se repita: una entidad puede presentar dos
+solicitudes el mismo año —en EPA 2026 eso es la causa de exclusión nº 3— y es
+legítimo. Lo que delata el fallo es que el CIF se repita con **dos nombres que
+no son el mismo**.
+
+Encontró cinco casos: los dos de EELL 2023 (Casavieja con el CIF de Carlet y
+Castilforte con el de Carrión de Calatrava), dos de EPA 2022 (la Federación de
+Las Palmas con el CIF de L'Aldea, y Huellas Malagueñas con el de Gatos
+Pobladores) y una variante de grafía que no es un fallo. Las ya corregidas en
+`CIF_DE_OTRO` salen marcadas, porque estos JSON son el origen y siguen trayendo
+el CIF equivocado para siempre: la corrección vive en el unificador y no se
+escribe sobre la fuente.
+
+Y una advertencia que vale para todo este apartado: **una corrección mal
+razonada no solo mete el error, lo blinda**. Al renombrar Casavieja como Carlet,
+el nombre y el CIF quedaron coherentes y la comprobación de provincia —que
+existía precisamente para esto— dejó de verlo.
+
+### La provincia se deduce del CIF, y eso falla de tres maneras
+
+La provincia de una entidad local sale del prefijo de dos dígitos de su CIF.
+Funciona para 1.937 de los 1.941 ayuntamientos del dataset, pero los casos en
+que no funciona no se parecen entre sí, y conviene saber distinguirlos porque
+**solo uno de los tres avisa**.
+
+**1. El prefijo no es un código de provincia.** Les pasa a las entidades
+supramunicipales —mancomunidades, cuadrillas, consells comarcals, ciudades
+autónomas—, que reciben CIF de series nacionales: 53, 56, 61, 64, 67, 75, 79,
+85. El prefijo no está en `_PROVINCIA_CCAA`, la entidad se queda sin provincia
+y el hueco se ve en cuanto alguien mira. Se resuelve añadiéndola a
+`_CIF_OVERRIDE`.
+
+**2. El prefijo SÍ es un código de provincia, pero no el suyo.** Esta es la
+mala. Los prefijos **51 y 52 son Ceuta y Melilla**, así que una entidad
+supramunicipal que los lleve no se queda en blanco: aterriza en Ceuta o en
+Melilla con toda naturalidad y no salta nada. Así estuvo la Cuadrilla de la
+Llanada Alavesa —alavesa— figurando en Ceuta, hasta que lo vio una lectora.
+
+> Al añadir una entidad nueva con prefijo 51 o 52, comprobar que de verdad es
+> de Ceuta o de Melilla antes de darla por buena. Es el único prefijo raro que
+> no se delata solo.
+
+**3. El CIF está bien pero el mapa ha cambiado.** **Gátova** era de Castellón y
+pasó a Valencia por la Ley Orgánica 15/1995, de 27 de diciembre. El NIF nunca
+se reexpidió y sigue empezando por 12. No hay nada roto en el dato: lo que ha
+caducado es la equivalencia entre prefijo y provincia. Es el único caso del
+dataset, pero si algún municipio vuelve a cambiar de provincia, se comportará
+igual —y, como el 2, tampoco avisará—.
+
+**Cómo se barre esto entero.** Cruzando los nombres de los municipios contra
+`data/raw/ine/diccionario_municipios.xlsx` y comparando la provincia del INE
+con la derivada del CIF. Sobre 1.937 ayuntamientos salieron cuatro desajustes,
+de los cuales tres eran **homónimos** y no fallos: La Mata de Morella, El
+Cuervo de Sevilla y Burguillos de Toledo comparten nombre corto con municipios
+de otra provincia. El cuarto era Gátova.
+
+> **No cruzar por el código del CIF.** Las tres cifras que van detrás del
+> prefijo **no son el código INE del municipio**: Sabadell es 08187 en el INE y
+> su CIF es `P0818600I`. Un cruce por código da más de doscientos falsos
+> positivos. Hay que cruzar por nombre.
+
+### Nombres y CIF que llegan rotos desde el origen
+
+Tres formas distintas, todas corregidas en el unificador y ninguna sobre el
+fichero de origen:
+
+| Qué pasa | Ejemplo | Dónde se arregla |
+|---|---|---|
+| El CIF trae un carácter de más | EPA 2024 publica `G67946921s` | `CIF_CORREGIDO` |
+| El nombre llega truncado | EELL 2023 publica «AYUNTAMIENTO DE LOS» | `NOMBRE_CORREGIDO` |
+| El nombre lleva una nota interna | EPA 2021 publica «… (TIENE UNA CARPETA DENTRO, VINO 2 VECES)» | `NOMBRE_CORREGIDO` |
+
+Las tres se veían en la web **por la misma razón**: `cargar_dataset.py` es
+aditivo y se queda con el nombre y el tipo del primer registro que ve para cada
+CIF. Si el año malo es el primero, los años buenos que vienen después no lo
+reescriben. Por eso estas correcciones, además de tocar el pipeline, necesitan
+migración sobre los datos ya cargados.
+
+El caso del CIF con una `s` de más merece atención aparte, porque es el que
+cambia cifras publicadas: partía la asociación en **dos fichas de beneficiario**
+e inflaba en uno los contadores de entidades únicas de la portada. Era el único
+valor de los 7.538 registros que ni siquiera tenía **forma** de CIF, así que una
+simple comprobación de formato lo caza:
+
+```python
+re.match(r"^[A-Z]\d{7}[0-9A-J]$", cif)
+```
+
+Conviene recordar la jerarquía de pruebas: que un CIF **tenga forma válida** es
+más débil que **pasar el dígito de control**, y las dos son más débiles que
+**aparecer en la BDNS a nombre de esa entidad**. Los 3.360 CIF del dataset pasan
+hoy el dígito de control.
 
 ### El tipo de beneficiario se deduce de la convocatoria (corregido)
 

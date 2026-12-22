@@ -4,19 +4,19 @@ El proyecto tiene dos niveles de pruebas:
 
 | Nivel | Cantidad | Herramienta |
 |-------|----------|-------------|
-| Tests automáticos | 737 funciones / 941 ejecuciones | pytest (sin Docker) |
+| Tests automáticos | 836 funciones / 1.120 ejecuciones | pytest (sin Docker) |
 | Pruebas manuales | 52 | Navegador + DevTools con Docker levantado |
-| **Total** | **815 funciones / 1.099 ejecuciones**, más 52 pruebas manuales | |
+| **Total** | **836 funciones / 1.120 ejecuciones**, más 52 pruebas manuales | |
 
 Las pruebas manuales se distribuyen en seis bloques: 6 de HTTPS/infraestructura, 13 de flujos del frontend, 10 de endpoints de la API vía `/docs`, 2 de caché y rate limiting, 14 de las funcionalidades nuevas de rama 10 (agrupaciones, tramos, URL persistence y bloque convocatorias en Home) y 6 de recuperación de contraseña (rama 11b).
 
-Nota sobre ejecución: **las 941 pasan sin Docker**. `test_https_config.py` y `test_rate_limiting.py` llegaron a necesitarlo, pero se reescribieron para comprobar los ficheros de configuración directamente, que es más rápido y no depende de tener el entorno levantado.
+Nota sobre ejecución: **las 1.120 pasan sin Docker**. `test_https_config.py` y `test_rate_limiting.py` llegaron a necesitarlo, pero se reescribieron para comprobar los ficheros de configuración directamente, que es más rápido y no depende de tener el entorno levantado.
 
 ---
 
 ## Sobre el conteo de tests
 
-A partir del archivo `test_scheduler.py` (verificación del calendario del cron) el proyecto incluye tests parametrizados. Pytest cuenta cada caso parametrizado como una ejecución independiente, por lo que el número de **ejecuciones** (941) es mayor que el número de **funciones de test** escritas (737). Ejemplo:
+A partir del archivo `test_scheduler.py` (verificación del calendario del cron) el proyecto incluye tests parametrizados. Pytest cuenta cada caso parametrizado como una ejecución independiente, por lo que el número de **ejecuciones** (1.120) es mayor que el número de **funciones de test** escritas (836). Ejemplo:
 
 ```python
 @pytest.mark.parametrize("day", [1, 5, 9, 13, 17, 21, 25, 29])
@@ -26,7 +26,7 @@ def test_check_bdns_corre_en_marzo_cada_4_dias(day):
 
 Esa es **una función**, pero pytest la ejecuta 8 veces (una por cada día) y reporta 8 PASSED. `@pytest.mark.parametrize` es una técnica estándar de pytest para evitar duplicar código de test cuando solo cambian los datos de entrada.
 
-`test_scheduler.py`, `test_accesibilidad_modales.py` y `test_aviso_provisional_2026.py` usan `parametrize`: el primero recorre días y meses del calendario del cron (24 funciones → 169 ejecuciones), el segundo repite la misma comprobación sobre los tres modales (3 → 7) y el tercero la suya sobre los dos avisos (8 → 13). Los otros 37 archivos tienen correspondencia 1:1 entre funciones de test y ejecuciones.
+**Once** archivos usan `parametrize`. Los que más separan las dos cifras son `test_scheduler.py`, que recorre días y meses del calendario del cron (24 funciones → 169 ejecuciones), `test_check_bdns.py`, que repite sus comprobaciones sobre las diez convocatorias reales (19 → 65), y `test_parser_epa_2026.py` (28 → 57). Los otros 55 archivos tienen correspondencia 1:1 entre funciones de test y ejecuciones.
 
 ---
 
@@ -63,7 +63,7 @@ Los tests actuales prueban **lógica de la aplicación** (filtros, respuestas HT
 
 ## Tests automáticos (pytest)
 
-El proyecto incluye **737 funciones de test automáticas** (941 ejecuciones con pytest) distribuidas en 63 archivos que cubren la API REST, el sistema de autenticación, el panel de administración, la verificación de email, los refresh tokens, el formulario de contacto, el modo mantenimiento, el estado del plazo de las convocatorias, el pipeline de datos, los parsers, el sistema de logging, la configuración HTTPS, el endpoint de avisos, las cabeceras de caché, la configuración de rate limiting, el scheduler del cron, el helper de reintentos a la API BDNS, **el correo saliente** (STARTTLS, credenciales y enlaces de los correos) y **el despliegue con secretos propios** (credenciales fuera de los ficheros versionados y puertos de administración atados a la interfaz local).
+El proyecto incluye **836 funciones de test automáticas** (1.120 ejecuciones con pytest) distribuidas en 66 archivos que cubren la API REST, el sistema de autenticación, el panel de administración, la verificación de email, los refresh tokens, el formulario de contacto, el modo mantenimiento, el estado del plazo de las convocatorias, el pipeline de datos, los parsers, el sistema de logging, la configuración HTTPS, el endpoint de avisos, las cabeceras de caché, la configuración de rate limiting, el scheduler del cron, el helper de reintentos a la API BDNS, **el correo saliente** (STARTTLS, credenciales y enlaces de los correos) y **el despliegue con secretos propios** (credenciales fuera de los ficheros versionados y puertos de administración atados a la interfaz local).
 
 ### Cómo funcionan
 
@@ -91,11 +91,11 @@ un test), este resumen se **deriva de la propia suite** y se regenera en segundo
 
 ```bash
 pytest tests/ --collect-only -q            # lista todos los tests recogidos
-pytest tests/ --collect-only -q | grep -c "::"   # total de ejecuciones (1.099)
+pytest tests/ --collect-only -q | grep -c "::"   # total de ejecuciones (1.120)
 ```
 
 Recuento por archivo (**funciones** escritas / **ejecuciones** de pytest; solo
-difieren en los que usan `@pytest.mark.parametrize`: `test_accesibilidad_modales.py`, `test_aviso_provisional_2026.py`, `test_conclusiones_exclusiones_eell.py`, `test_deteccion_convocatorias.py`, `test_scheduler.py`, `test_sin_credito_epa.py`):
+difieren en los once que usan `@pytest.mark.parametrize`: `test_accesibilidad_modales.py`, `test_aviso_provisional_2026.py`, `test_check_bdns.py`, `test_conclusiones_exclusiones_eell.py`, `test_deteccion_convocatorias.py`, `test_js_sin_funciones_fantasma.py`, `test_paginas_transparencia_herramientas.py`, `test_parser_epa_2026.py`, `test_scheduler.py`, `test_sin_credito_epa.py`, `test_tipo_beneficiario.py`):
 
 | Archivo | Func. | Ejec. | Qué cubre |
 |---|---:|---:|---|
@@ -104,7 +104,7 @@ difieren en los que usan `@pytest.mark.parametrize`: `test_accesibilidad_modales
 | `test_admin.py` | 46 | 46 | Panel admin: **alta de usuarios**, listado paginado, cambio de rol/activo, logs de la app y del cron |
 | `test_agrupaciones.py` | 7 | 7 | `GET /agrupaciones/{id}`: miembros de agrupaciones EELL |
 | `test_auth.py` | 10 | 10 | Login, JWT y validación de contraseña (el alta vive en `test_admin.py`) |
-| `test_aviso_provisional_2026.py` | 9 | 15 | Los avisos de las propuestas provisionales de 2026, EELL y EPA: que enlacen el documento oficial de cada una, que el plazo se dé como la fuente permita —cerrado en EPA, aproximado en EELL—, que la portada y las anclas cuadren, y que **el propio test avise cuando haya que retirarlos** |
+| `test_aviso_provisional_2026.py` | 10 | 16 | Los avisos de 2026 de EELL y EPA, cada uno en su fase: que enlacen el documento oficial, que la portada y las anclas cuadren, y que **el propio test avise cuando haya que retirarlos**. Desde el 22-12-2026 exige además lo que toca según la fase (`FASE`): mientras es una propuesta hay que advertir de las alegaciones, y cuando ya es definitiva hay que decirlo y no puede quedar rastro del plazo. Dos tests atan las cifras del banner a lo que dice el parser, para que no se escriban a ojo |
 | `test_aviso_visitas.py` | 11 | 11 | Correo mensual de visitas: que no saque IPs del servidor, que un fallo de SMTP no tumbe el cron y que no afirme cuántos informes están sin descargar, cosa que el servidor no puede saber |
 | `test_avisos.py` | 11 | 11 | `/avisos/`: convocatorias del año en curso sin resolución |
 | `test_backup_db.py` | 11 | 11 | Copias de seguridad: credenciales del `.env`, descarte de volcados incompletos y rotación |
@@ -163,9 +163,9 @@ difieren en los que usan `@pytest.mark.parametrize`: `test_accesibilidad_modales
 | `test_tabla_convocatorias_enlaces.py` | 5 | 5 | Enlaces de la tabla de convocatorias de la portada (BOE y ficha BDNS) |
 | `test_traer_copias.py` | 6 | 6 | Traer las copias del servidor: que vayan a su propia carpeta y no se versionen, y que se compruebe la marca de cierre del volcado |
 | `test_tramos_poblacion_eell.py` | 13 | 13 | **Tramos de población** EELL, ranking CCAA unificado y los dos KPIs reetiquetados (importe por municipio, defecto formal) |
-| `test_unificar_datasets.py` | 54 | 54 | Pipeline: unificación, deduplicación cross-year, provincia/CCAA desde CIF, estados, y los nombres que el origen publica con la codificación rota |
+| `test_unificar_datasets.py` | 74 | 74 | Pipeline: unificación, deduplicación cross-year, provincia/CCAA desde CIF, estados, los nombres que el origen publica rotos —truncados, con la codificación mal o con una anotación interna del Ministerio dentro— y las filas que llevan el CIF de otra entidad. Desde el 22-12-2026 cubre también las tres maneras en que falla deducir la provincia del prefijo del CIF, incluida la silenciosa: los prefijos 51 y 52 **sí** son códigos de provincia, así que una entidad supramunicipal que los lleve aterriza en Ceuta o Melilla sin que salte nada |
 | `test_verificacion_email.py` | 7 | 7 | Verificación de email por token |
-| **Total** | **815** | **1.099** | 66 archivos |
+| **Total** | **822** | **1.106** | 66 archivos |
 
 > Para el detalle de qué comprueba cada archivo, ver la sección siguiente
 > ("Descripción por módulo"). Al añadir tests, basta con actualizar el recuento
@@ -286,6 +286,9 @@ Fue el primer archivo del proyecto en usar `@pytest.mark.parametrize`: 24 funcio
 Prueba las funciones puras de transformación de `unificar_datasets.py`. Dos casos relevantes:
 
 - `normalizar_estado_epa` mapea "denegada" a valores distintos según el año (≤2023 → `excluida`; ≥2024 → `no_beneficiaria`), porque el BOE usa la misma palabra para dos realidades distintas.
+- `corregir_identidad` aplica las correcciones de origen, y desde diciembre de 2026 también `CIF_DE_OTRO`: filas en las que la resolución pone el CIF de otra entidad. Los tests de este bloque sustituyen a uno que afirmaba lo contrario —que lo equivocado era el nombre—, y el más importante es el que comprueba que **la fila del dueño legítimo del CIF no se toca**: la corrección va por expediente porque el CIF equivocado es, a la vez, el CIF bueno de otra fila del mismo documento, y aplicarla por CIF se llevaría por delante a Carlet y a Carrión.
+- `provincia_ccaa_de_cif` deduce la provincia del prefijo del CIF, y desde el 22-12-2026 hay tests para **las tres maneras distintas en que eso falla**, porque solo una avisa. (a) El prefijo no es un código de provincia —entidades supramunicipales con series 53, 56, 61, 64, 67, 75, 79, 85—: la entidad se queda sin provincia y el hueco se ve. (b) **El prefijo sí es un código de provincia, pero no el suyo**: los prefijos **51 y 52 son Ceuta y Melilla**, así que una cuadrilla alavesa con prefijo 51 aterriza en Ceuta y no salta nada. Es el caso que lo destapó, y lo vio una lectora, no un test. (c) El CIF está bien pero **el mapa ha cambiado**: Gátova pasó de Castellón a Valencia por la LO 15/1995 y su NIF nunca se reexpidió. Hay además un test que exige que el override se consulte **antes** que el prefijo —si alguien invirtiera ese orden, (b) y (c) volverían a fallar en silencio— y otro que impide que un CIF esté a la vez en `_CIF_OVERRIDE` y en `CIF_CORREGIDO`, porque el override quedaría muerto.
+- Los **nombres y CIF que llegan rotos del origen**: un CIF con un carácter de más (`G67946921s`, que partía una asociación en dos fichas), un nombre truncado en seco («AYUNTAMIENTO DE LOS», que es Los Montesinos) y una **anotación interna del Ministerio** publicada dentro del nombre de una entidad («… VINO 2 VECES»). Las tres se veían en la web por la misma razón: el cargador es aditivo y se queda con el nombre del primer año que ve para cada CIF. Hay una red de seguridad que rechaza cualquier nombre de `NOMBRE_CORREGIDO` que arrastre palabras de nota de trabajo.
 - `resolver_anio_epa` decide si un registro es una **resolución tardía** que hay que atribuir a la convocatoria del año anterior. Los tests cubren los dos casos que sí se reatribuyen (La Sexta Huella y Amibichos) y, sobre todo, los dos falsos positivos que **no** deben reatribuirse: el número de expediente reutilizado por otra entidad (`SUBV2022021`) y la errata de año (`SUBV2032021`). Sin la comprobación del CIF, ambos colapsarían bajo la misma clave de deduplicación.
 
 #### test_parser_epa2025.py
@@ -576,14 +579,37 @@ y el mensaje dice qué editar —el bloque de la página y la entrada `'eell-202
 de `DOCS_PROVISIONALES` en `home.js`—. El recordatorio no es un comentario en el
 HTML que se pueda pasar por alto, es un test rojo.
 
+**En qué fase está cada línea** (22-12-2026). Las dos convocatorias ya no van a
+la vez, y el fichero lo dice explícitamente en `FASE`. Mientras un aviso es una
+propuesta hay que advertir de que las cifras pueden cambiar por alegaciones;
+cuando la resolución ya es definitiva hay que decirlo —si no, quien lo lea
+seguirá creyendo que son números en el aire— y **no puede quedar rastro del
+plazo de alegaciones**, que es un trámite cerrado. Dos tests más atan las cifras
+del banner de EPA a lo que sale del parser de la resolución, para que no se
+escriban de memoria.
+
+Esto se añadió porque el banner de EPA se quedó obsoleto en producción **por
+segunda vez**. La definitiva salió el 21-12-2026 y durante un día entero el
+aviso siguió diciendo que la convocatoria «sigue en trámite», con las cifras de
+la propuesta (444/196/119) cuando las buenas eran 448/189/122. Ningún test lo
+cazó, ni esa vez ni la anterior, y por el mismo motivo las dos: todos
+comprobaban **si el aviso debía existir** —y debía, porque 2026 no está
+cargado—, no **qué decía**.
+
+De paso salió un fallo en el propio fichero de tests: buscaban las palabras en
+el **fichero crudo**, así que se daban por satisfechos con lo que pusiera un
+comentario de mantenimiento y daban verde contra un banner que decía otra cosa.
+Ahora hay un `_texto_visible()` que quita comentarios y etiquetas antes de
+buscar. La lección es general: **un test que lee el fichero entero no está
+leyendo lo que lee la gente.**
+
 Los otros comprueban decisiones que parecen de estilo y no lo son. **Que cada
 plazo se dé como su fuente permita**, que es donde las dos líneas se separan: el
 de EELL corre desde una notificación individual que no se publica, así que la
 web dice «en torno al 23 de octubre» y un test impide que alguien lo "limpie" a
-una fecha cerrada; el de EPA corre desde la publicación en la BDNS, que sí es
-pública —la propia API la expone en el campo `datPublicacion`—, así que ahí la
-fecha va cerrada y otro test impide lo contrario, que se vuelva aproximada por
-exceso de cautela. **Que las anclas existan** en la página a la que enlaza la
+una fecha cerrada; el de EPA corría desde la publicación en la BDNS, que sí es
+pública —la propia API la expone en el campo `datPublicacion`—, así que su plazo
+se dio cerrado mientras existió. **Que las anclas existan** en la página a la que enlaza la
 portada, porque una mal escrita lleva al principio sin avisar. Y que las URL de
 los documentos **no se dupliquen** en `home.js`: la de EELL caduca, y tenerla en
 dos ficheros es garantía de corregir solo uno.
