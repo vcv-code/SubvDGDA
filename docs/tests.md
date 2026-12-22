@@ -6,7 +6,7 @@ El proyecto tiene dos niveles de pruebas:
 |-------|----------|-------------|
 | Tests automáticos | 737 funciones / 941 ejecuciones | pytest (sin Docker) |
 | Pruebas manuales | 52 | Navegador + DevTools con Docker levantado |
-| **Total** | **737 funciones / 941 ejecuciones**, más 52 pruebas manuales | |
+| **Total** | **815 funciones / 1.099 ejecuciones**, más 52 pruebas manuales | |
 
 Las pruebas manuales se distribuyen en seis bloques: 6 de HTTPS/infraestructura, 13 de flujos del frontend, 10 de endpoints de la API vía `/docs`, 2 de caché y rate limiting, 14 de las funcionalidades nuevas de rama 10 (agrupaciones, tramos, URL persistence y bloque convocatorias en Home) y 6 de recuperación de contraseña (rama 11b).
 
@@ -41,7 +41,9 @@ No tiene tests por dos razones:
 
 ### Parsers de años anteriores y EELL
 
-Los parsers EPA 2021–2024 y EELL (PDF y BOE) no tienen tests unitarios. Sus funciones de extracción son más simples o dependen de `pdfplumber` (difícil de mockear). La validación de sus datos se hace comparando los totales con los publicados en el BOE.
+Los parsers EPA 2021–2024 y EELL (PDF base y BOE) no tienen tests unitarios. Sus funciones de extracción son más simples o dependen de `pdfplumber` (difícil de mockear). La validación de sus datos se hace comparando los totales con los publicados en el BOE.
+
+Los dos parsers de PDF de 2026 —`parser_eell_PDF_2026.py` y `parser_EPAs_PDF_2026.py`— sí los tienen, y por una razón distinta: **no se prueba la extracción, se prueba el resultado**. Los dos validan sus propios recuentos contra lo que declara la resolución y revientan si no cuadran, así que si la extracción fallara no habría JSON que leer. Lo que sus tests vigilan es lo que esa validación no puede ver: un nombre cortado no cambia ningún total.
 
 ---
 
@@ -89,7 +91,7 @@ un test), este resumen se **deriva de la propia suite** y se regenera en segundo
 
 ```bash
 pytest tests/ --collect-only -q            # lista todos los tests recogidos
-pytest tests/ --collect-only -q | grep -c "::"   # total de ejecuciones (941)
+pytest tests/ --collect-only -q | grep -c "::"   # total de ejecuciones (1.099)
 ```
 
 Recuento por archivo (**funciones** escritas / **ejecuciones** de pytest; solo
@@ -102,23 +104,23 @@ difieren en los que usan `@pytest.mark.parametrize`: `test_accesibilidad_modales
 | `test_admin.py` | 46 | 46 | Panel admin: **alta de usuarios**, listado paginado, cambio de rol/activo, logs de la app y del cron |
 | `test_agrupaciones.py` | 7 | 7 | `GET /agrupaciones/{id}`: miembros de agrupaciones EELL |
 | `test_auth.py` | 10 | 10 | Login, JWT y validación de contraseña (el alta vive en `test_admin.py`) |
-| `test_aviso_provisional_2026.py` | 8 | 13 | Los avisos de las propuestas provisionales de 2026, EELL y EPA: que enlacen el documento oficial de cada una, que el plazo se dé como la fuente permita —cerrado en EPA, aproximado en EELL—, que la portada y las anclas cuadren, y que **el propio test avise cuando haya que retirarlos** |
+| `test_aviso_provisional_2026.py` | 9 | 15 | Los avisos de las propuestas provisionales de 2026, EELL y EPA: que enlacen el documento oficial de cada una, que el plazo se dé como la fuente permita —cerrado en EPA, aproximado en EELL—, que la portada y las anclas cuadren, y que **el propio test avise cuando haya que retirarlos** |
 | `test_aviso_visitas.py` | 11 | 11 | Correo mensual de visitas: que no saque IPs del servidor, que un fallo de SMTP no tumbe el cron y que no afirme cuántos informes están sin descargar, cosa que el servidor no puede saber |
 | `test_avisos.py` | 11 | 11 | `/avisos/`: convocatorias del año en curso sin resolución |
 | `test_backup_db.py` | 11 | 11 | Copias de seguridad: credenciales del `.env`, descarte de volcados incompletos y rotación |
 | `test_bloque_bdns_transparencia.py` | 6 | 6 | Que el bloque de la BDNS en la portada no falle en silencio: nace `hidden` y la cifra la calcula el JS, así que un id o un campo renombrado lo dejarían invisible sin dar error |
 | `test_cache_headers.py` | 4 | 4 | Cabeceras `Cache-Control` en los endpoints públicos |
-| `test_js_sin_funciones_fantasma.py` | 1 | 22 | **Que no se llame a funciones de JavaScript que no existen**: un test parametrizado por cada fichero de `frontend/js/` |
+| `test_js_sin_funciones_fantasma.py` | 1 | 25 | **Que no se llame a funciones de JavaScript que no existen**: un test parametrizado por cada fichero de `frontend/js/` |
 | `test_paginas_transparencia_herramientas.py` | 11 | 15 | **El reparto en tres páginas**: que el menú sea el mismo y en el mismo orden en las 21 páginas, que cada bloque viva en una sola, que la portada termine en el umbral, que ningún enlace mande a Recursos a por algo que se mudó y que cada página tenga un único `<h1>` |
 | `test_descarga_png_ficha.py` | 16 | 16 | **La ficha descargable en PNG**: que los botones no salgan dentro de la imagen, que no se recorten las tablas con scroll, que el botón no aparezca antes de haber datos y que la imagen lleve fuente y fecha |
 | `test_causa_visible_en_buscador.py` | 17 | 17 | Que la causa de exclusión se vea en la ficha rápida y en la ficha completa, con el escapado en un solo sitio, y que las columnas de importe y motivo solo salgan si tienen algo que contar |
-| `test_check_bdns.py` | 5 | 5 | Comprobación BDNS del cron y reintentos con backoff |
+| `test_check_bdns.py` | 19 | 65 | Reintentos con backoff y detección de la resolución en la ficha de la BDNS |
 | `test_conclusiones_exclusiones_eell.py` | 11 | 15 | Que los textos de los modales de exclusiones de EELL cuadren con el dataset: años, cifras y el rango que pinta la gráfica |
 | `test_conexion_bd.py` | 3 | 3 | Salud del pool de conexiones: que el motor no pueda volver a crearse sin `pool_pre_ping`, y que `pool_recycle` quede por debajo del `wait_timeout` de MariaDB. Es la causa raíz de la caída del 7-8 de septiembre de 2026 |
 | `test_contacto.py` | 9 | 9 | Formulario de contacto: honeypot, rate limiting, validación, error SMTP |
 | `test_convocatorias.py` | 4 | 4 | `GET /convocatorias/` (lista, BD vacía, `Cache-Control`) |
 | `test_css_indice.py` | 4 | 4 | Que el índice de secciones de `styles.css` refleje el cuerpo del archivo |
-| `test_datos_sin_escribir_a_mano.py` | 22 | 22 | **Cifras que no deben estar en el HTML**: el rango de años de las cabeceras, la nota de recurrencia de EELL, el año del modal de causas de EPA, el top acumulado frente al de un año suelto, la referencia por habitante de la portada, el desglose de entidades únicas por tipo y que el desplegable de CCAA cubra toda España |
+| `test_datos_sin_escribir_a_mano.py` | 24 | 24 | **Cifras que no deben estar en el HTML**: el rango de años de las cabeceras, la nota de recurrencia de EELL, el año del modal de causas de EPA, el top acumulado frente al de un año suelto, la referencia por habitante de la portada, el desglose de entidades únicas por tipo y que el desplegable de CCAA cubra toda España |
 | `test_despliegue_secretos.py` | 10 | 10 | Despliegue con secretos propios: credenciales fuera de los ficheros versionados y puertos de administración solo en local |
 | `test_deteccion_convocatorias.py` | 5 | 20 | Qué convocatorias de la BDNS son las de este proyecto: premios, certámenes y otras líneas quedan fuera, y las dos copias del detector (pipeline y cron) clasifican igual |
 | `test_estadisticas.py` | 37 | 37 | `/estadisticas/`, `/epas`, `/eell`: cálculos, umbrales, tramos, recurrencia, **exclusiones** y **resumen por convocatoria** (público + privado protegido) |
@@ -139,6 +141,7 @@ difieren en los que usan `@pytest.mark.parametrize`: `test_accesibilidad_modales
 | `test_nginx_tls.py` | 12 | 12 | Configuración TLS de Nginx: ruta del reto ACME antes de la redirección y rutas del certificado fuera del fichero versionado |
 | `test_parser_eell_2026.py` | 12 | 12 | Parser de la resolución definitiva EELL 2026 (agrupaciones, causas en prosa, estados) |
 | `test_parser_epa2025.py` | 22 | 22 | Parser EPA 2025 (extracción heurística) y captura de causas |
+| `test_parser_epa_2026.py` | 28 | 57 | Parser de la resolución definitiva EPA 2026. Vigila sobre todo los **nombres**: dieciséis se partían al leer por celdas —uno de ellos entre dos páginas— y un nombre cortado no rompe ningún recuento. Cubre además el catálogo de los 40 motivos de exclusión, sin el cual la carga del año no arranca |
 | `test_parser_epa_admitidas_2024.py` | 10 | 10 | Parser de la línea EPA 2024 (anclaje por CIF, nombres con "COLONIAS") |
 | `test_portada_anios_dinamicos.py` | 26 | 26 | Que las gráficas de la portada deriven sus años de los datos, que no vuelva el badge de tendencia y que cada tarjeta diga lo que de verdad cuenta |
 | `test_privado.py` | 6 | 6 | Zona privada: perfil, cambiar nombre/contraseña, `resumen-tabla` protegido |
@@ -148,7 +151,7 @@ difieren en los que usan `@pytest.mark.parametrize`: `test_accesibilidad_modales
 | `test_recuperar_password.py` | 9 | 9 | Flujo de recuperación/reset de contraseña |
 | `test_coherencia_dataset.py` | 5 | 5 | **Coherencia del dataset publicado**: que solo las concedidas lleven importe y todas lo lleven, que el total del fichero sea el de la web, que no haya expedientes repetidos, y que las beneficiarias de EELL 2025 cuadren con el anexo del BOE |
 | `test_tipo_beneficiario.py` | 5 | 10 | **Protectora o entidad local**: que ningún CIF de administración pública cuente como protectora, que toda entidad presentada a los dos tipos de convocatoria esté revisada a mano, y que el cargador y la migración digan lo mismo |
-| `test_recursos_documentos.py` | 24 | 24 | Lista de Herramientas: las diecinueve entradas repartidas en cinco grupos sin perder ni duplicar ninguna, el contraste de los enlaces sobre cada pastel **calculado**, las portadas de los PDF apuntando al documento que dicen, y que los PDF propios existen de verdad en `assets/docs/` y no solo enlazados |
+| `test_recursos_documentos.py` | 28 | 28 | Lista de Herramientas: las diecinueve entradas repartidas en cinco grupos sin perder ni duplicar ninguna, el contraste de los enlaces sobre cada pastel **calculado**, las portadas de los PDF apuntando al documento que dicen, y que los PDF propios existen de verdad en `assets/docs/` y no solo enlazados |
 | `test_refresh_token.py` | 7 | 7 | Rotación y revocación del refresh token |
 | `test_robots_sitemap.py` | 11 | 11 | `robots.txt`, `sitemap.xml` y canónicas, y que los tres textos que permiten el rastreo de IA sigan diciendo lo mismo |
 | `test_scheduler.py` | 24 | 169 | Calendario del cron (parametrizado por días del mes y por meses) |
@@ -160,9 +163,9 @@ difieren en los que usan `@pytest.mark.parametrize`: `test_accesibilidad_modales
 | `test_tabla_convocatorias_enlaces.py` | 5 | 5 | Enlaces de la tabla de convocatorias de la portada (BOE y ficha BDNS) |
 | `test_traer_copias.py` | 6 | 6 | Traer las copias del servidor: que vayan a su propia carpeta y no se versionen, y que se compruebe la marca de cierre del volcado |
 | `test_tramos_poblacion_eell.py` | 13 | 13 | **Tramos de población** EELL, ranking CCAA unificado y los dos KPIs reetiquetados (importe por municipio, defecto formal) |
-| `test_unificar_datasets.py` | 51 | 51 | Pipeline: unificación, deduplicación cross-year, provincia/CCAA desde CIF, estados |
+| `test_unificar_datasets.py` | 54 | 54 | Pipeline: unificación, deduplicación cross-year, provincia/CCAA desde CIF, estados, y los nombres que el origen publica con la codificación rota |
 | `test_verificacion_email.py` | 7 | 7 | Verificación de email por token |
-| **Total** | **737** | **941** | 63 archivos |
+| **Total** | **815** | **1.099** | 66 archivos |
 
 > Para el detalle de qué comprueba cada archivo, ver la sección siguiente
 > ("Descripción por módulo"). Al añadir tests, basta con actualizar el recuento
@@ -254,7 +257,15 @@ Cubre el panel de administración completo: control de acceso (401 sin token, 40
 
 #### test_check_bdns.py
 
-Verifica el helper `_get_bdns_con_retry` del script `docker/cron/scripts/check_bdns.py`, que centraliza los reintentos con backoff exponencial (2s → 4s → 8s) en las llamadas a la API BDNS. Cubre cinco casos: primer intento OK (sin sleeps), recuperación tras un fallo puntual, abandono tras 3 errores de red, abandono tras 3 respuestas 500 y verificación de que el patrón de espera es exponencial.
+Cubre dos cosas del script `docker/cron/scripts/check_bdns.py`.
+
+**Los reintentos.** El helper `_get_bdns_con_retry` centraliza el backoff exponencial (2s → 4s → 8s) de las llamadas a la API BDNS. Cinco casos: primer intento OK (sin sleeps), recuperación tras un fallo puntual, abandono tras 3 errores de red, abandono tras 3 respuestas 500 y verificación de que el patrón de espera es exponencial.
+
+**La detección de la resolución**, que es lo que cierra solo el aviso de la portada. La API no expone ninguna fecha de resolución, así que hay que reconocer la resolución de concesión entre los documentos de la ficha de la convocatoria, y ahí conviven la resolución provisional de admitidos y excluidos, la definitiva, las correcciones de errores de ambas y la propuesta de resolución. Equivocarse hacia el lado fácil es peor que no detectar nada: el aviso desaparecería en agosto diciendo que ya hay resolución cuando el procedimiento va por la mitad, y pondría esa fecha en la tabla pública de convocatorias.
+
+Los tests llevan dentro **las diez fichas reales** (EPA 2021–2026 y EELL 2023–2026) con los títulos y las fechas literales de la API, descargados el 22 de diciembre de 2026, así que corren sin red. Comprueban que de cada ficha sale la fecha que le toca, que ninguna tiene dos documentos que parezcan la resolución, y que se descartan los más de veinte señuelos. Tres casos concretos van aparte por ser los que habrían roto la web: «Propuesta provisional de Resolución de concesión» (la EPA 2026, que habría cerrado el aviso mes y medio antes), «Resolución definitiva de admitidos y excluidos» (que sale en agosto) y la consulta al endpoint `GET /convocatorias/{num}`, que devuelve 404 siempre y era justo lo que se consultaba antes.
+
+De las diez fichas acierta en nueve. La que se le escapa es EPA 2021, cuyo documento se titula solo «Resolución de 21/12/2021»: es historia, ya tiene su fecha en la base y el cron solo pregunta por las del año en curso sin `fecha_resolucion`.
 
 Los tests mockean `requests.get` y `time.sleep` para no esperar tiempo real ni golpear la API. El módulo se carga con `importlib.util` porque `docker/cron/scripts/` no es un paquete Python y porque tiene side effects al importarse (creación de logs en `/app/logs/cron` y llamada a `logging.basicConfig`) que se neutralizan con `unittest.mock.patch`. Además, `pymysql` se sustituye en `sys.modules` por un mock porque solo se instala en el contenedor cron, no en el venv local.
 
