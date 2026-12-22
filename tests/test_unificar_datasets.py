@@ -245,6 +245,46 @@ def test_municipios_con_el_nombre_mal_en_el_boe():
     assert corregir_identidad("P1303100J", "AYUNTAMIENTO DE CASTILFORTE", 2023)[1] == \
         "AYUNTAMIENTO DE CARRIÓN DE CALATRAVA"
 
+def test_los_nombres_con_la_codificacion_rota_en_el_origen():
+    """
+    El origen publica algunos nombres con el apóstrofo convertido en «¿».
+
+    No es un fallo de lectura nuestro: el XML del BOE de 2024 trae ese
+    carácter y la resolución de 2026 lo repite. Pero tampoco es el nombre de
+    la entidad, y así salía publicado en la web. Se corrige porque otra
+    publicación de la misma Dirección General lo escribe bien, que es la
+    fuente: 2025 para la primera y 2026 para la segunda.
+    """
+    assert corregir_identidad(
+        "G25477191", "PROTECTORA D¿ANIMALS LYDIA ARGILÉS", 2024)[1] == \
+        "PROTECTORA D'ANIMALS LYDIA ARGILÉS"
+    assert corregir_identidad(
+        "G54952270",
+        "ASOCIACIÓN ABAIFA (ASOCIACION BENEFICA PARA LA ADOPCION E INSERCION "
+        "DE LOS FELINOS EN ALICANTE¿ DE ALICANTE)", 2024)[1] == \
+        ("ASOCIACIÓN ABAIFA (ASOCIACION BENEFICA PARA LA ADOPCION E INSERCION "
+         "DE LOS FELINOS EN ALICANTE)")
+
+
+def test_la_correccion_vale_para_todos_los_anios_de_esa_entidad():
+    """
+    `NOMBRE_CORREGIDO` va por CIF, no por (CIF, año): el año en que el nombre
+    salía bien tiene que seguir saliendo igual, para que la ficha no cambie
+    de nombre según el año que se mire.
+    """
+    for anio in (2024, 2025, 2026):
+        assert corregir_identidad(
+            "G25477191", "PROTECTORA D'ANIMALS LYDIA ARGILÉS", anio)[1] == \
+            "PROTECTORA D'ANIMALS LYDIA ARGILÉS"
+
+
+def test_ningun_nombre_corregido_lleva_rastro_de_codificacion_rota():
+    """Lo que se escribe en la tabla no puede traer el defecto que arregla."""
+    for cif, nombre in NOMBRE_CORREGIDO.items():
+        for rastro in ("¿", "Ã", "\ufffd"):
+            assert rastro not in nombre, f"{cif} sigue con «{rastro}»: {nombre!r}"
+
+
 def test_los_municipios_reales_no_se_tocan():
     """Casavieja (Ávila) y Castilforte (Guadalajara) existen y tienen su propio CIF."""
     assert corregir_identidad("P0505400B", "AYUNTAMIENTO DE CASAVIEJA", 2025) == \

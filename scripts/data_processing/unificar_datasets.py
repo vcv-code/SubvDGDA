@@ -266,11 +266,25 @@ CIF_CORREGIDO = {
 #     las webs municipales y contra el diccionario de municipios del INE.
 #   - Entidades unificadas arriba, que traían dos grafías: se fija la mayoritaria
 #     para que la ficha no cambie de nombre según el año.
+#   - Nombres que el propio origen publica con la codificación rota: el
+#     apóstrofo o una letra acentuada salen como «¿». No es un fallo de
+#     lectura nuestro —el XML del BOE trae ese carácter—, pero tampoco es el
+#     nombre de la entidad. Se corrige solo cuando otra publicación de la
+#     MISMA autoridad escribe el nombre bien, que es la fuente.
 NOMBRE_CORREGIDO = {
     "P4608700C": "AYUNTAMIENTO DE CARLET",                 # el BOE dice «Casavieja»
     "P1303100J": "AYUNTAMIENTO DE CARRIÓN DE CALATRAVA",   # el BOE dice «Castilforte»
     "G16737041": "ASSOCIACIÓ GAT I CUA",                   # grafía valenciana correcta
     "G72296254": 'ASOCIACIÓN "GATOS DE EL PUERTO"',        # 3 años frente a 1
+    # 2024 publica «PROTECTORA D¿ANIMALS LYDIA ARGILÉS» y 2025, la misma
+    # Dirección General, «D'ANIMALS». El «¿» está en el origen: la resolución
+    # de 2026 lo repite. Es el apóstrofo catalán del nombre de la entidad.
+    "G25477191": "PROTECTORA D'ANIMALS LYDIA ARGILÉS",
+    # 2024 cierra el paréntesis con «...EN ALICANTE¿ DE ALICANTE)», con el «¿»
+    # y con «DE ALICANTE» repetido. La resolución de 2026 publica el nombre
+    # limpio, y es la más reciente de la misma autoridad.
+    "G54952270": ("ASOCIACIÓN ABAIFA (ASOCIACION BENEFICA PARA LA ADOPCION E "
+                  "INSERCION DE LOS FELINOS EN ALICANTE)"),
 }
 
 # (nombre, año) -> CIF. Para registros que salieron en el BOE SIN CIF y cuya
