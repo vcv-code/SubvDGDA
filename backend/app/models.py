@@ -33,6 +33,10 @@ class Beneficiario(Base):
     id_benef   = Column(Integer, primary_key=True, autoincrement=True)
     cif        = Column(String(20), nullable=True, unique=True)
     nombre     = Column(String(255), nullable=False)
+    # Otra forma oficial del municipio cuando el INE lo publica en dos lenguas.
+    # SOLO para buscar: no se expone en ningún esquema de salida, así que no
+    # aparece ni en la API ni en el CSV. Ver scripts/data_processing/alias_busqueda.py.
+    alias_busqueda = Column(String(255), nullable=True)
     tipo_benef = Column(Enum("asociacion", "entidad_local"), nullable=False)
 
     solicitudes          = relationship("Solicitud", back_populates="beneficiario")

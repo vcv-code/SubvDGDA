@@ -5,7 +5,9 @@ Carga data/final/dataset_unificado.json en la base de datos bdns_dgda.
 Orden de inserción (respeta FKs):
   1. convocatorias       → una fila por (anio, tipo)
   2. beneficiarios       → una fila por CIF único (registros principales +
-                           municipios miembro de agrupaciones EELL 2025)
+                           municipios miembro de agrupaciones EELL 2025), con
+                           su alias de búsqueda si el municipio tiene dos
+                           nombres oficiales (ver alias_busqueda.py)
   3. solicitudes         → una fila por registro
   4. concesiones         → solo registros con estado='concedida'
   5. agrupaciones        → una fila por concesión que sea agrupación EELL
@@ -23,12 +25,15 @@ Uso:
 
 import json
 import os
+import re
 import sys
+import unicodedata
+from collections import defaultdict
 
 import pymysql
 import pymysql.cursors
 
-from scripts.data_processing import bdns_lookup
+from scripts.data_processing import alias_busqueda, bdns_lookup
 
 
 # ──────────────────────────────────────────────
@@ -360,6 +365,134 @@ TIPO_BENEF_REVISADO_SIN_CAMBIO = {
 }
 
 
+# ──────────────────────────────────────────────
+# QUÉ NOMBRE SE GUARDA CUANDO HAY VARIOS
+# ──────────────────────────────────────────────
+# 850 de los 3.501 CIF del dataset aparecen con MÁS DE UNA grafía: la fuente
+# los publica un año en una lengua, otro con acentos, otro abreviados. Solo se
+# guarda uno, así que hay que elegir, y durante mucho tiempo se elegía sin
+# querer: el del primer registro que pasara por aquí.
+#
+# Eso no es una decisión, es el orden del fichero. Y el orden cambia cada vez
+# que entra una convocatoria nueva: al cargar EPA 2026 se movieron seis nombres
+# que llevaban años publicados, sin que nadie lo pidiera ni nada fallara.
+#
+# La regla, por orden:
+#
+#   1. Se quita la coletilla «(AGRUPACIÓN CON LOS AYUNTAMIENTOS DE …)». No es
+#      el nombre de la entidad: es con quién se presentó. El Ayuntamiento de
+#      Polán se llama así tanto si va solo como si va agrupado. Esa composición
+#      sigue estando en `municipios_agrupacion` para las concedidas y, para
+#      todas, en el `entidad` literal de `dataset_unificado.json`, que no se
+#      toca. En la base ya había uno guardado así —Celanova— y se veía en la
+#      web con el paréntesis dentro del nombre.
+#
+#   2. Se normaliza el espacio duro (U+00A0) a espacio normal. Es invisible y
+#      en el dataset hay quince nombres que lo llevan, cortesía del copiar y
+#      pegar del PDF. No cambia cómo se lee ni cómo se busca —el filtro parte
+#      por palabras—, pero sí rompe cualquier comparación exacta.
+#
+#   3. Gana el nombre del año MÁS ANTIGUO. No el más reciente: lo que importa
+#      aquí es que sea ESTABLE. Con el más antiguo, una convocatoria nueva no
+#      puede cambiar un nombre que ya lleva años publicado; con el más
+#      reciente, 733 nombres se moverían solo al cargar 2026.
+#
+#   4. Excepción, y solo una: si dos grafías son la MISMA CADENA salvo acentos,
+#      gana la acentuada. Es el criterio que este repo ya usaba con «Potes i
+#      Arrels» —la fuente perdió las tildes un año y las respeta en los otros—,
+#      y recupera 114 nombres. NO se aplica a las abreviaturas: «ASOC FELINA
+#      PURÍSIMA CONCEPCIÓN» y «ASOCIACIÓN FELINA…» no son la misma cadena, y
+#      elegir entre ellas sería decidir por la fuente, igual que no se corrige
+#      «Vejer» por «Vejer de la Frontera».
+#
+# Lo que NO se arregla aquí son las erratas: eso vive en `NOMBRE_CORREGIDO`,
+# en unificar_datasets.py, revisado uno a uno contra fuentes oficiales. Esto
+# solo elige entre grafías que la fuente ha publicado de verdad.
+
+#: Empates que la regla no puede deshacer: la fuente publica DOS grafías
+#: distintas del mismo CIF y el MISMO año, así que no hay «la de otro año» a
+#: la que acudir. Elegir por criterio propio sería decidir por la fuente, así
+#: que se conserva la que ya estaba publicada y se anota el porqué. No van en
+#: NOMBRE_CORREGIDO —que vive en unificar_datasets.py— porque aquello reescribe
+#: el nombre en TODOS los registros del CIF, y aquí lo que se quiere es
+#: justamente lo contrario: que el dataset conserve las dos grafías tal cual.
+NOMBRE_ELEGIDO = {
+    # Dos entidades DISTINTAS compartiendo CIF en EPA 2022, las dos excluidas:
+    # «Asociación de Gatos Pobladores» y «Asoc Huellas Malagueñas». Esto no es
+    # una grafía que elegir, es un CIF que está mal en una de las dos, y hace
+    # falta una fuente externa para saber en cuál. Mientras tanto se conserva
+    # la publicada. Caso abierto.
+    "G88249727": "ASOCIACION DE GATOS POBLADORES",
+    # «ASSOCIACION» y «ASSOCIACIO», las dos en EPA 2022 y las dos excluidas.
+    # Ninguna de las dos es la forma normal en castellano ni en catalán, así
+    # que no hay una «buena» que defender.
+    "G67453621": "ASSOCIACION RED SOLIDARIA PRO ANIMAL",
+    # 2024 en las dos convocatorias: concedida en EPA como «Perritos del
+    # Higuerón» y desistida en EELL como «Asociación Perritos del Higuerón».
+    # Se conserva la de la convocatoria en la que cobró.
+    "G93724136": "PERRITOS DEL HIGUERON",
+}
+
+_COLETILLA_AGRUPACION = re.compile(r"\s*\(AGRUPACI[OÓ]N\b.*$", re.S)
+
+
+def normalizar_nombre(nombre):
+    """Quita la coletilla de agrupación y los espacios que no se ven."""
+    if not nombre:
+        return nombre
+    limpio = _COLETILLA_AGRUPACION.sub("", nombre)
+    limpio = limpio.replace("\u00a0", " ")
+    limpio = re.sub(r"\s{2,}", " ", limpio).strip()
+    # Si la coletilla se comiera el nombre entero, mejor dejarlo como estaba:
+    # un nombre vacío rompe la ficha y no hay nada que ganar.
+    return limpio or nombre
+
+
+def _sin_acentos(texto):
+    return "".join(c for c in unicodedata.normalize("NFD", texto)
+                   if not unicodedata.combining(c)).upper()
+
+
+def _cuantos_acentos(texto):
+    return sum(1 for c in unicodedata.normalize("NFD", texto)
+               if unicodedata.combining(c))
+
+
+def elegir_nombre(candidatos, de_miembro=()):
+    """`candidatos` es [(anio, nombre), …] del mismo CIF. Devuelve uno.
+
+    Determinista: la misma entrada da siempre la misma salida, sin depender
+    del orden en que lleguen.
+
+    `de_miembro` son las grafías que vienen de `municipios_agrupacion`, es
+    decir, de cómo nombra a esta entidad el ayuntamiento que encabezaba la
+    agrupación. Solo se usan si la entidad no tiene ningún registro propio:
+    cómo te llama otro no gana a cómo te llamas tú. Sin esto, el Ayuntamiento
+    de Oropesa y Corchuela pasaba a llamarse «de Toledo» porque así lo nombró
+    la agrupación de 2025, el mismo año de su propio registro.
+
+    Cuando dos grafías distintas son del mismo año —y pasa: la fuente publica
+    dos veces la misma entidad con nombres diferentes— manda la que la fuente
+    repite más veces, y solo si tampoco así se decide, el orden alfabético.
+    Esos empates sin criterio son pocos y están anotados uno a uno en
+    NOMBRE_CORREGIDO, porque elegir ahí es decidir por la fuente.
+    """
+    propios = [(anio or 0, normalizar_nombre(n)) for anio, n in candidatos]
+    if not propios:
+        propios = [(anio or 0, normalizar_nombre(n)) for anio, n in de_miembro]
+    if not propios:
+        return None
+    frecuencia = {}
+    for _, n in propios:
+        frecuencia[n] = frecuencia.get(n, 0) + 1
+    # Año más antiguo; a igualdad, la grafía más repetida; y si tampoco,
+    # alfabético, para que nunca decida el orden del fichero.
+    _, base = min(propios, key=lambda x: (x[0], -frecuencia[x[1]], x[1]))
+    # Entre las que son la misma cadena salvo acentos, la más acentuada.
+    mismas = [n for _, n in propios if _sin_acentos(n) == _sin_acentos(base)]
+    return max(mismas, key=lambda n: (_cuantos_acentos(n), n))
+
+
 def cargar_beneficiarios(cursor, registros):
     """Inserta una fila por CIF único. Devuelve dict {cif_o_nombre: id_benef}.
 
@@ -370,7 +503,12 @@ def cargar_beneficiarios(cursor, registros):
          tienen registro propio en el dataset, por lo que hay que insertarlos
          aquí para poder referenciarlos con FK desde agrupacion_miembros.
     """
-    vistos = {}  # cif_o_nombre → (cif, nombre, tipo_benef)
+    # Se recogen TODAS las grafías de cada entidad y se elige después, con
+    # `elegir_nombre`. Antes se guardaba la primera que pasara, que es tanto
+    # como dejarlo al orden del fichero: ver el bloque de arriba.
+    vistos = {}                      # cif_o_nombre → (cif, tipo_benef)
+    grafias = defaultdict(list)          # cif_o_nombre → [(anio, nombre), …]
+    grafias_miembro = defaultdict(list)  # las que vienen de una agrupación
 
     # Fuente 1: registros principales
     for r in registros:
@@ -380,23 +518,37 @@ def cargar_beneficiarios(cursor, registros):
         # que se presentaron a la que no les tocaba, manda la revisión.
         tipo   = "asociacion" if r["tipo"] == "epa" else "entidad_local"
         tipo   = TIPO_BENEF_REVISADO.get(cif, tipo)
-        clave  = cif if cif else f"__nombre__{nombre}"
+        # La clave sin CIF usa el nombre YA normalizado: si no, el mismo
+        # nombre con un espacio duro abriría una segunda ficha.
+        clave  = cif if cif else f"__nombre__{normalizar_nombre(nombre)}"
         if clave not in vistos:
-            vistos[clave] = (cif, nombre, tipo)
+            vistos[clave] = (cif, tipo)
+        grafias[clave].append((r.get("anio"), nombre))
 
-    # Fuente 2: municipios miembro de agrupaciones (EELL 2025)
+    # Fuente 2: municipios miembro de agrupaciones (EELL 2025 y 2026)
     for r in registros:
         for mun in (r.get("municipios_agrupacion") or []):
             cif_mun    = mun.get("cif") or None
             nombre_mun = mun.get("nombre")
             if not nombre_mun:
                 continue
-            clave_mun = cif_mun if cif_mun else f"__nombre__{nombre_mun}"
+            clave_mun = cif_mun if cif_mun else f"__nombre__{normalizar_nombre(nombre_mun)}"
             if clave_mun not in vistos:
-                vistos[clave_mun] = (cif_mun, nombre_mun, "entidad_local")
+                vistos[clave_mun] = (cif_mun, "entidad_local")
+            grafias_miembro[clave_mun].append((r.get("anio"), nombre_mun))
+
+    # Alias de búsqueda: se calcula aquí y no en el dataset, para que cualquier
+    # ayuntamiento que aparezca por primera vez en una convocatoria futura lo
+    # reciba solo, sin tocar ninguna lista escrita a mano. Solo afecta a cómo
+    # se ENCUENTRA la entidad; el nombre que se publica no cambia.
+    formas_ine = alias_busqueda.cargar_formas_bilingues()
 
     mapa = {}  # cif_o_nombre → id_benef
-    for clave, (cif, nombre, tipo) in vistos.items():
+    con_alias = 0
+    for clave, (cif, tipo) in vistos.items():
+        nombre = NOMBRE_ELEGIDO.get(cif) or elegir_nombre(
+            grafias[clave], grafias_miembro[clave])
+        alias = alias_busqueda.alias_de(cif, nombre, formas_ine)
         if cif:
             cursor.execute("SELECT id_benef FROM beneficiarios WHERE cif = %s", (cif,))
             fila = cursor.fetchone()
@@ -404,10 +556,12 @@ def cargar_beneficiarios(cursor, registros):
                 mapa[clave] = fila["id_benef"]
             else:
                 cursor.execute(
-                    "INSERT INTO beneficiarios (cif, nombre, tipo_benef) VALUES (%s, %s, %s)",
-                    (cif, nombre, tipo),
+                    "INSERT INTO beneficiarios (cif, nombre, alias_busqueda, tipo_benef) "
+                    "VALUES (%s, %s, %s, %s)",
+                    (cif, nombre, alias, tipo),
                 )
                 mapa[clave] = cursor.lastrowid
+                con_alias += 1 if alias else 0
         else:
             # Sin CIF: busca por nombre exacto
             cursor.execute("SELECT id_benef FROM beneficiarios WHERE nombre = %s AND cif IS NULL", (nombre,))
@@ -416,12 +570,13 @@ def cargar_beneficiarios(cursor, registros):
                 mapa[clave] = fila["id_benef"]
             else:
                 cursor.execute(
-                    "INSERT INTO beneficiarios (cif, nombre, tipo_benef) VALUES (%s, %s, %s)",
-                    (None, nombre, tipo),
+                    "INSERT INTO beneficiarios (cif, nombre, alias_busqueda, tipo_benef) "
+                    "VALUES (%s, %s, %s, %s)",
+                    (None, nombre, alias, tipo),
                 )
                 mapa[clave] = cursor.lastrowid
 
-    print(f"  Beneficiarios: {len(mapa)} filas")
+    print(f"  Beneficiarios: {len(mapa)} filas ({con_alias} con alias de búsqueda)")
     return mapa
 
 

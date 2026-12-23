@@ -49,7 +49,7 @@
 
     <link rel="icon" href="assets/img/logo.png" type="image/png">
     <meta property="og:title" content="Buscador de solicitudes — Subvenciones Bienestar Animal">
-    <meta property="og:description" content="Filtra y consulta más de 6.000 registros de subvenciones de bienestar animal. Busca por entidad, año, tipo y estado.">
+    <meta property="og:description" content="Filtra y consulta más de 8.000 registros de subvenciones de bienestar animal. Busca por entidad, año, tipo y estado.">
     <meta property="og:type" content="website">
     <meta property="og:image" content="assets/img/logo.png">
 
@@ -138,8 +138,12 @@
                         <!--
                             type="search": tipo semántico para campos de búsqueda.
                             El navegador puede mostrar una "x" para limpiar el campo.
-                            NOTA: este filtro se aplica en el cliente (JS), no en la API,
-                            porque el endpoint /solicitudes/ no tiene parámetro de nombre.
+                            El filtro va a la API, en el parámetro `buscar` (el comentario
+                            anterior decía que se aplicaba en el cliente: dejó de ser cierto).
+                            Busca en el nombre de la entidad, en su alias —la otra forma
+                            oficial del municipio, para que «Alacant» encuentre al
+                            Ayuntamiento de Alicante— y en el nº de expediente. Ignora
+                            acentos y apóstrofos; exige TODAS las palabras.
                         -->
                         <div class="form-grupo form-grupo--entidad">
                             <label for="filtro-nombre">Entidad</label>
@@ -197,6 +201,22 @@
                         </div>
 
                     </div><!-- /filtros__fila 1 -->
+
+                    <!-- Nota de ayuda. Va FUERA de .filtros__fila y no dentro del
+                         grupo del campo: la fila es flex con align-items:flex-end,
+                         así que un párrafo dentro de una celda haría crecer esa
+                         columna y descuadraría la altura de los demás filtros.
+                         Lo que de verdad importa es la última frase: sin ella,
+                         quien busque una protectora catalana escribiendo su
+                         nombre en castellano puede concluir que su entidad no
+                         está, cuando lo que pasa es que la ha buscado en otra
+                         lengua. Eso el buscador no lo resuelve, así que se avisa. -->
+                    <p class="filtros__nota">
+                        No hacen falta acentos ni apóstrofos, y los municipios se
+                        encuentran por sus <strong>dos nombres oficiales</strong>
+                        («Alicante» o «Alacant»). Las asociaciones aparecen con el
+                        nombre exacto con que las publica el BOE.
+                    </p>
 
 
                     <!-- ── Fila 2: filtros condicionales ── -->

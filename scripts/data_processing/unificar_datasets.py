@@ -440,6 +440,152 @@ NOMBRE_CORREGIDO = {
     # se toma de ahí: la grafía buena es la de los tres años que la respetan.
     "G54922125": ("POTES I ARRELS, ASSOCIACIÓ PROTECTORA D'ANIMALS I MEDI "
                   "AMBIENT DE MURO D'ALCOI"),
+
+    # ── El apóstrofo comido (22 nombres, 23-12-2026) ────────────────────────
+    #
+    # El origen publica una veintena de nombres catalanes y valencianos con el
+    # apóstrofo fuera y las letras pegadas: «AJUNTAMENT DANGLÉS» por d'Anglès,
+    # «LA VALL DUIXO» por la Vall d'Uixó, «MORA DEBRE» por Móra d'Ebre. No es
+    # un fallo de lectura nuestro: está así en el PDF, comprobado abriéndolos.
+    #
+    # Lo que lo hace corregible sin inventar nada es que la MISMA autoridad lo
+    # publica bien en otro año, que es exactamente la regla de este diccionario:
+    #   · En EELL, las resoluciones de 2023, 2024 y 2025 lo pegan y la de 2026
+    #     ya lo separa.
+    #   · En EPA el año malo es 2022 —el mismo que ya estaba anotado arriba por
+    #     publicar «sin acentos ni apóstrofos» en Potes i Arrels—, y 2023, 2024,
+    #     2025 y 2026 lo escriben bien. Ahí son tres o cuatro años frente a uno.
+    #
+    # Se copia la grafía de la fuente TAL CUAL, sin mejorarla: por eso quedan
+    # «D'ARTA» y no «d'Artà», «D'AGER» y no «d'Àger», «MORA D'EBRE» y no «Móra
+    # d'Ebre», y «VALL D'UIXO» sin tilde. Poner los acentos sería corregir por
+    # nuestra cuenta un nombre que la fuente no acentúa, y eso ya no es copiar.
+    #
+    # Importa porque el cargador es aditivo y toma el nombre del PRIMER año que
+    # ve de cada CIF: 22 de estos 37 casos estaban sirviéndose en la web con la
+    # forma rota, y los otros 9 con la buena, según qué año entró antes. Es
+    # azar, no criterio.
+    #
+    # NO están aquí seis casos que parecen lo mismo y no lo son: Esporles,
+    # Inca, Artesa de Lleida, Atzeneta, Ontinyent y la Lliga de Barcelona. Ahí
+    # la diferencia entre años no es un apóstrofo perdido sino la lengua en que
+    # se publica («AYUNTAMIENTO DE INCA» / «AJUNTAMENT D'INCA»), y elegir lengua
+    # no es corregir una errata.
+    #
+    # Entidades locales — forma buena de EELL 2026:
+    "P0700400E": "AJUNTAMENT D'ALGAIDA",
+    "P0700600J": "AJUNTAMENT D'ARTA",
+    "P0810600G": "AJUNTAMENT DE LLIÇA D'AMUNT",
+    "P1212600I": "AYUNTAMIENTO DE LA VALL D'UIXO",
+    "P1700800D": "AJUNTAMENT D'ANGLÉS",
+    "P1706800H": "AJUNTAMENT DE L'ESCALA",
+    "P1708900D": "AJUNTAMENT D'HOSTALRIC",
+    "P2500200G": "AJUNTAMENT D'AGER",
+    "P2504100E": "AJUNTAMENT D'ARTESA DE SEGRE",
+    "P2506900F": "AJUNTAMENT D'ES BÒRDES",
+    "P4309400B": "AYUNTAMIENTO DE MORA D'EBRE",
+    "P4318600F": "AJUNTAMENT DE L'AMPOLLA",
+    "P4611800F": "AYUNTAMIENTO DE L'ELIANA",
+    "P4615300C": "AJUNTAMENT DE LLOCNOU D'EN FENOLLET",
+    "P4618500E": "AYUNTAMIENTO DE L'OLLERIA",
+    # Vilobí ya venía bien en 2025 y 2026; la rota es la de 2024, que es la que
+    # entró primero y por tanto la que se veía.
+    "P1724800F": "AJUNTAMENT DE VILOBÍ D'ONYAR",
+    # El Pla de l'Estany es el único que la fuente escribe con el apóstrofo
+    # TIPOGRÁFICO (’, U+2019) en vez del normal ('). Se normaliza al normal, y
+    # no es un capricho: la búsqueda del buscador es literal sobre ese carácter
+    # —`ilike` sin normalizar—, así que un nombre guardado con ’ no lo encuentra
+    # quien lo teclee con el apóstrofo de su teclado. Comprobado: «WHITINA'S»
+    # devuelve 0 resultados y «WHITINA’S», 5.
+    "P6700010I": "CONSELL COMARCAL DEL PLA DE L'ESTANY",
+    #
+    # Protectoras — el año malo es EPA 2022:
+    "G02639227": "ASSOCIACIÓ ANIMALISTA D'ALÒS DE BALAGUER",
+    "G05447842": "CAT'S CLUB BENIDORM",
+    "G55647994": ("ASSOCIACIO CONTRA L'ABANDONAMENT I MALTRACTAMENT ANIMAL "
+                  "(ACOLAMA)"),
+    "G55772057": "ASSOCIACIO PETJADES DE L'EBRE",
+    "G63685853": "ASSOCIACIÓ PROTECTORA D'ANIMALS DE GRANOLLERS",
+    #
+    # ── Segunda tanda (19 nombres, 23-12-2026) ───────────────────────────────
+    #
+    # Salió de un aviso de una lectora: en Badajoz figuraba «DORTE DE PELEAS»
+    # y el municipio es «Corte de Peleas». Tirando de ese hilo se cruzaron los
+    # 2.067 nombres de entidad local contra la relación de municipios del INE
+    # (`data/raw/ine/diccionario_municipios.xlsx`, 8.132 municipios), que hasta
+    # ahora solo se usaba para comprobar provincias.
+    #
+    # POR QUÉ ESTO NO SE VIO EN LA PRIMERA TANDA, que es lo que importa para no
+    # repetirlo: aquel método comparaba las grafías de un mismo CIF ENTRE AÑOS
+    # de nuestros propios datos, y por construcción no puede detectar un nombre
+    # que está mal en TODOS los años. Trece de los de abajo no aparecen bien
+    # en ninguna de nuestras fuentes, así que eran invisibles. Hace falta una
+    # autoridad externa, y hay dos: el INE da el municipio y la provincia, y la
+    # BDNS da el nombre con el que la propia Administración registra ese NIF.
+    # Cada una de las 19 entradas está confirmada por las dos.
+    #
+    # La forma que se escribe aquí es LITERALMENTE la que devuelve la BDNS, así
+    # que se sigue sin inventar nada y se mantiene el criterio de la tanda
+    # anterior: no se añaden acentos que la fuente no pone («D'ODENA» y no
+    # «d'Òdena», «ALMODOVAR» y no «Almodóvar»).
+    #
+    # NO están aquí unos treinta nombres que tampoco casan con el INE y que no
+    # son erratas: el nombre castellanizado o en la otra lengua oficial
+    # (Bunyol/Buñol, Puigverd de Lérida/de Lleida, Massanet/Maçanet, San
+    # Acisclo/Sant Iscle), grafías antiguas legítimas (Estellenchs, Benisanet,
+    # Pedret y Marzà) y nombres abreviados (Vejer, Olías, Malgrat, Añón, VVA de
+    # los Infantes). Mismo criterio que dejó fuera a Ontinyent y Esporles.
+    #
+    # Erratas de letra de la fuente. El BOE las publica así; el municipio no
+    # existe con esa grafía y las dos autoridades dan la buena:
+    "P0604000J": "AYUNTAMIENTO DE CORTE DE PELEAS",
+    "P2206100F": "AYUNTAMIENTO DE BARBASTRO",
+    "P1400500C": "AYUNTAMIENTO DE ALMODOVAR DEL RIO",
+    "P4101600G": "AYUNTAMIENTO DE BOLLULLOS DE LA MITACION",
+    # Este sale TRUNCADO en el BOE de 2023: el nombre es literalmente
+    # «AYUNTAMIENTO DE», sin municipio, seguido del NIF. Es además el único de
+    # los 19 que ha cobrado (19.153,00 € en EELL 2023), así que era el nombre
+    # roto más visible de toda la base.
+    "P3801000E": "AYUNTAMIENTO DE BUENAVISTA DEL NORTE",
+    # El ÚNICO de los 19 que no es culpa de la fuente, y conviene que conste:
+    # el PDF de EELL 2025 escribe «AYUNTAMIENTO DE MAZARAMBROZ» bien en la
+    # tabla de miembros con NIF, y mal en el paréntesis que describe la
+    # agrupación («agrup. Pulgar, Mazambroz» — donde el BOE además escribe
+    # «AYUTAMIENTOS»). Al hacer el volcado de apoyo se copió el del paréntesis.
+    # Aparece SOLO como miembro de la agrupación de Sonseca, sin solicitud
+    # propia, que es la razón de que el diccionario se aplique también a
+    # `municipios_agrupacion` (ver `corregir_miembros_agrupacion`).
+    "P4509700C": "AYUNTAMIENTO DE MAZARAMBROZ",
+    #
+    # DOS que sí tienen forma buena en la fuente, y por eso NO se les repara el
+    # apóstrofo: se usa directamente la grafía que publica EELL 2026. Es el
+    # criterio de la primera tanda —«la forma buena la da la misma autoridad en
+    # otro año»— y manda sobre la BDNS, que aquí daría la forma catalana.
+    # De paso el nombre resultante es más encontrable: quien busque «Ibiza» no
+    # daba con «AJUNTAMENT D'EIVISSA», y ese es el nombre por el que la mayoría
+    # lo buscará. Encaja además con la forma mayoritaria de estos datos: 1.682
+    # entidades llevan «AYUNTAMIENTO» frente a 264 «AJUNTAMENT», y lo habitual
+    # es la palabra institucional en castellano y el topónimo en su lengua
+    # («AYUNTAMIENTO DE AIGUAFREDA», «DE ALFARRÀS», «DE ARGENÇOLA»).
+    "P0702600H": "AYUNTAMIENTO DE IBIZA (EIVISSA)",   # 2024: «AJUNTAMENT DEIVISSA»
+    "P1700700F": "AYUNTAMIENTO DE AMER",              # 2025: «AJUNTAMENT DAMER»
+    #
+    # Apóstrofos comidos que la primera tanda no podía ver, porque estos nombres
+    # están rotos en TODOS los años en que aparecen. Aquí no hay forma buena de
+    # la fuente con la que contrastar, así que se repara el defecto mínimo —se
+    # devuelve el apóstrofo— sobre la grafía que ya hay, y la referencia es la
+    # BDNS. Cambiarles además la lengua sí sería una decisión editorial:
+    "P0700100A": "AJUNTAMENT D'ALARO",
+    "P0814200B": "AJUNTAMENT D'ODENA",
+    "P0815200A": "AJUNTAMENT D'ORRIUS",
+    "P2500300E": "AJUNTAMENT D'AGRAMUNT",
+    "P2500600H": "AJUNTAMENT DE L'ALBAGES",
+    "P2502500H": "AJUNTAMENT D'ANGLESOLA",
+    "P2519800C": "AJUNTAMENT DEL PALAU D'ANGLESOLA",
+    "P4300700D": "AJUNTAMENT DE L'ALEIXAR",
+    "P4301200D": "AJUNTAMENT D'ALTAFULLA",
+    "P4301400J": "AJUNTAMENT D'AMPOSTA",
+    "P4600400H": "AJUNTAMENT D'AGULLENT",
 }
 
 # (nombre, año) -> CIF. Para registros que salieron en el BOE SIN CIF y cuya
@@ -485,6 +631,32 @@ def corregir_identidad(cif, nombre, anio, tipo=None, expediente=None):
         nombre = NOMBRE_CORREGIDO.get(cif, nombre)
 
     return cif, nombre, (cif, nombre) != original
+
+
+def corregir_miembros_agrupacion(miembros):
+    """Aplica `NOMBRE_CORREGIDO` también a los municipios de una agrupación.
+
+    Los miembros se copiaban tal cual del fichero de origen, sin pasar por
+    `corregir_identidad`, y eso dejaba un hueco: un ayuntamiento con el nombre
+    corregido seguía apareciendo con la forma rota en la tabla de miembros de
+    su agrupación. Pasaba desapercibido porque hasta ahora ninguno de los CIF
+    del diccionario era miembro de ninguna agrupación.
+
+    Mazarambroz es justo ese caso y por eso aparece el hueco: no tiene
+    solicitud propia —solo existe como miembro de la agrupación de Sonseca—,
+    así que corregirlo en `entidad` no habría servido de nada.
+
+    Solo toca el nombre. El CIF y el importe asignado se dejan intactos: si
+    alguna vez hiciera falta corregir un CIF aquí, es otra decisión y tiene que
+    verse, no colarse.
+    """
+    if not miembros:
+        return miembros
+    corregidos = []
+    for m in miembros:
+        bueno = NOMBRE_CORREGIDO.get(m.get("cif"))
+        corregidos.append({**m, "nombre": bueno} if bueno else m)
+    return corregidos
 
 
 # =========================
@@ -764,7 +936,8 @@ def cargar_eell(archivos):
                 # año 2024», seis meses. El resto sí son anuales.
                 "periodo_meses": 6 if anio == 2023 else 12,
                 "es_agrupacion": bool(item.get("es_agrupacion", False)),
-                "municipios_agrupacion": item.get("municipios_agrupacion"),
+                "municipios_agrupacion": corregir_miembros_agrupacion(
+                    item.get("municipios_agrupacion")),
                 # _meta se descarta intencionalmente
             })
 
