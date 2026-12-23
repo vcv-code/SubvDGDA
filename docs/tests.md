@@ -4,19 +4,19 @@ El proyecto tiene dos niveles de pruebas:
 
 | Nivel | Cantidad | Herramienta |
 |-------|----------|-------------|
-| Tests automáticos | 844 funciones / 1.131 ejecuciones | pytest (sin Docker) |
+| Tests automáticos | 913 funciones / 1.322 ejecuciones | pytest (sin Docker) |
 | Pruebas manuales | 52 | Navegador + DevTools con Docker levantado |
-| **Total** | **844 funciones / 1.131 ejecuciones**, más 52 pruebas manuales | |
+| **Total** | **913 funciones / 1.322 ejecuciones**, más 52 pruebas manuales | |
 
 Las pruebas manuales se distribuyen en seis bloques: 6 de HTTPS/infraestructura, 13 de flujos del frontend, 10 de endpoints de la API vía `/docs`, 2 de caché y rate limiting, 14 de las funcionalidades nuevas de rama 10 (agrupaciones, tramos, URL persistence y bloque convocatorias en Home) y 6 de recuperación de contraseña (rama 11b).
 
-Nota sobre ejecución: **las 1.131 pasan sin Docker**. `test_https_config.py` y `test_rate_limiting.py` llegaron a necesitarlo, pero se reescribieron para comprobar los ficheros de configuración directamente, que es más rápido y no depende de tener el entorno levantado.
+Nota sobre ejecución: **las 1.322 se recogen y corren sin Docker** — 1.309 pasan y 13 se saltan solas, las que piden un entorno que no está levantado. `test_https_config.py` y `test_rate_limiting.py` llegaron a necesitarlo, pero se reescribieron para comprobar los ficheros de configuración directamente, que es más rápido y no depende de tener el entorno levantado.
 
 ---
 
 ## Sobre el conteo de tests
 
-A partir del archivo `test_scheduler.py` (verificación del calendario del cron) el proyecto incluye tests parametrizados. Pytest cuenta cada caso parametrizado como una ejecución independiente, por lo que el número de **ejecuciones** (1.131) es mayor que el número de **funciones de test** escritas (844). Ejemplo:
+A partir del archivo `test_scheduler.py` (verificación del calendario del cron) el proyecto incluye tests parametrizados. Pytest cuenta cada caso parametrizado como una ejecución independiente, por lo que el número de **ejecuciones** (1.322) es mayor que el número de **funciones de test** escritas (913). Ejemplo:
 
 ```python
 @pytest.mark.parametrize("day", [1, 5, 9, 13, 17, 21, 25, 29])
@@ -63,7 +63,7 @@ Los tests actuales prueban **lógica de la aplicación** (filtros, respuestas HT
 
 ## Tests automáticos (pytest)
 
-El proyecto incluye **844 funciones de test automáticas** (1.131 ejecuciones con pytest) distribuidas en 67 archivos que cubren la API REST, el sistema de autenticación, el panel de administración, la verificación de email, los refresh tokens, el formulario de contacto, el modo mantenimiento, el estado del plazo de las convocatorias, el pipeline de datos, los parsers, el sistema de logging, la configuración HTTPS, el endpoint de avisos, las cabeceras de caché, la configuración de rate limiting, el scheduler del cron, el helper de reintentos a la API BDNS, **el correo saliente** (STARTTLS, credenciales y enlaces de los correos) y **el despliegue con secretos propios** (credenciales fuera de los ficheros versionados y puertos de administración atados a la interfaz local).
+El proyecto incluye **913 funciones de test automáticas** (1.322 ejecuciones con pytest) distribuidas en 70 archivos que cubren la API REST, el sistema de autenticación, el panel de administración, la verificación de email, los refresh tokens, el formulario de contacto, el modo mantenimiento, el estado del plazo de las convocatorias, el pipeline de datos, los parsers, el sistema de logging, la configuración HTTPS, el endpoint de avisos, las cabeceras de caché, la configuración de rate limiting, el scheduler del cron, el helper de reintentos a la API BDNS, **el correo saliente** (STARTTLS, credenciales y enlaces de los correos) y **el despliegue con secretos propios** (credenciales fuera de los ficheros versionados y puertos de administración atados a la interfaz local).
 
 ### Cómo funcionan
 
@@ -91,7 +91,7 @@ un test), este resumen se **deriva de la propia suite** y se regenera en segundo
 
 ```bash
 pytest tests/ --collect-only -q            # lista todos los tests recogidos
-pytest tests/ --collect-only -q | grep -c "::"   # total de ejecuciones (1.131)
+pytest tests/ --collect-only -q | grep -c "::"   # total de ejecuciones (1.322)
 ```
 
 Recuento por archivo (**funciones** escritas / **ejecuciones** de pytest; solo
@@ -111,8 +111,11 @@ difieren en los once que usan `@pytest.mark.parametrize`: `test_accesibilidad_mo
 | `test_bloque_bdns_transparencia.py` | 6 | 6 | Que el bloque de la BDNS en la portada no falle en silencio: nace `hidden` y la cifra la calcula el JS, así que un id o un campo renombrado lo dejarían invisible sin dar error |
 | `test_cache_headers.py` | 4 | 4 | Cabeceras `Cache-Control` en los endpoints públicos |
 | `test_js_sin_funciones_fantasma.py` | 1 | 25 | **Que no se llame a funciones de JavaScript que no existen**: un test parametrizado por cada fichero de `frontend/js/` |
-| `test_paginas_transparencia_herramientas.py` | 11 | 15 | **El reparto en tres páginas**: que el menú sea el mismo y en el mismo orden en las 21 páginas, que cada bloque viva en una sola, que la portada termine en el umbral, que ningún enlace mande a Recursos a por algo que se mudó y que cada página tenga un único `<h1>` |
+| `test_paginas_transparencia_herramientas.py` | 14 | 23 | **El reparto en tres páginas**: que el menú sea el mismo y en el mismo orden en las 21 páginas, que cada bloque viva en una sola, que la portada termine en el umbral, que ningún enlace mande a Recursos a por algo que se mudó y que cada página tenga un único `<h1>`. Y, desde el 23-12-2026, **el directorio de organizaciones**: que ningún enlace apunte a un dominio provisional de alojamiento (el de GARRA llevaba meses muerto), que los documentos de una entidad se enlacen en su web y no acaben en `.pdf`, y que el enlace a esos documentos conserve el `a` en su selector CSS, sin el cual pierde por especificidad y se coloca donde va el logo |
 | `test_descarga_png_ficha.py` | 16 | 16 | **La ficha descargable en PNG**: que los botones no salgan dentro de la imagen, que no se recorten las tablas con scroll, que el botón no aparezca antes de haber datos y que la imagen lleve fuente y fecha |
+| `test_busqueda_apostrofo.py` | 6 | 24 | Que el buscador **ignore cómo está escrito el apóstrofo**: las cuatro grafías del origen (`'`, `´`, `’` y comido) encuentran lo mismo, el AND entre palabras no se afloja y el umbral del expediente mide el patrón ya pelado |
+| `test_alias_busqueda.py` | 19 | 31 | Que un municipio se encuentre por sus **dos nombres oficiales**. Vigila las dos mitades: que el cruce con el INE siga dando los mismos 25 ayuntamientos —y ninguno de los falsos que daba el cruce por subcadena, cada uno de otra provincia—, y que el alias **encuentre sin mostrarse**, ni en la API ni en el CSV. Incluye el caso que cazó un bug real: recortar el artículo como prefijo de texto dejaba `AJUNTAMENT DE LLEIDA` en «EIDA» |
+| `test_nombre_unico_por_entidad.py` | 19 | 19 | Que una entidad tenga **un solo nombre y siempre el mismo**. Son 850 los CIF que el origen publica con más de una grafía, y el cargador se quedaba con la del primer registro que pasara: el test clave añade un año de mentira a un historial y exige que el nombre **no se mueva**. Vigila también que la coletilla «(AGRUPACIÓN CON…)» no entre en el nombre pero siga en el dataset, que la excepción de los acentos **no** llegue a las abreviaturas, que el nombre que te da una agrupación no gane al propio, y que los tres empates de `NOMBRE_ELEGIDO` sean grafías que la fuente publica de verdad |
 | `test_causa_visible_en_buscador.py` | 17 | 17 | Que la causa de exclusión se vea en la ficha rápida y en la ficha completa, con el escapado en un solo sitio, y que las columnas de importe y motivo solo salgan si tienen algo que contar |
 | `test_check_bdns.py` | 19 | 65 | Reintentos con backoff y detección de la resolución en la ficha de la BDNS |
 | `test_conclusiones_exclusiones_eell.py` | 11 | 15 | Que los textos de los modales de exclusiones de EELL cuadren con el dataset: años, cifras y el rango que pinta la gráfica |
@@ -120,7 +123,7 @@ difieren en los once que usan `@pytest.mark.parametrize`: `test_accesibilidad_mo
 | `test_contacto.py` | 9 | 9 | Formulario de contacto: honeypot, rate limiting, validación, error SMTP |
 | `test_convocatorias.py` | 4 | 4 | `GET /convocatorias/` (lista, BD vacía, `Cache-Control`) |
 | `test_css_indice.py` | 4 | 4 | Que el índice de secciones de `styles.css` refleje el cuerpo del archivo |
-| `test_datos_sin_escribir_a_mano.py` | 25 | 25 | **Cifras que no deben estar en el HTML**: el rango de años de las cabeceras, la nota de recurrencia de EELL, el año del modal de causas de EPA, el top acumulado frente al de un año suelto, la referencia por habitante de la portada, el desglose de entidades únicas por tipo que el desplegable de CCAA cubra toda España y que los dos filtros de comunidad del buscador no solo cubran lo mismo sino que además se lean igual (mismas etiquetas y mismo orden) |
+| `test_datos_sin_escribir_a_mano.py` | 38 | 38 | **Cifras que no deben estar en el HTML**: el rango de años de las cabeceras, la nota de recurrencia de EELL, el año del modal de causas de EPA, el top acumulado frente al de un año suelto, la referencia por habitante de la portada, el desglose de entidades únicas por tipo que el desplegable de CCAA cubra toda España y que los dos filtros de comunidad del buscador no solo cubran lo mismo sino que además se lean igual (mismas etiquetas y mismo orden) , y que la cifra redonda de la `og:description` del buscador —la única que no puede salir de la API, porque la leen los rastreadores antes de que corra el JavaScript— no se quede más de un millar por detrás del total real. Desde el 23-12-2026 vigila también **la gráfica del punto de corte**: que lea el mismo `umbrales` que la tabla de al lado, que no tenga ni un número escrito a mano, que los `id` del HTML y del JS coincidan —uno mal escrito no da error, la gráfica simplemente no sale—, que el subtítulo avise de que los baremos de EPA y EELL no son comparables, que la tabla vaya antes que la gráfica en el HTML —que es lo que decide cuál queda arriba al apilarse— y que la rejilla sea asimétrica y colapse a 900 px. Y las tres reglas de dibujo que podían volver a romperse: que los años sin corte se filtren **comparando `hubo_corte`** y no recortando una lista, que las dos líneas de protectoras compartan color y lleven rótulo, y que **solo una de las dos** oculte el punto repetido, porque si lo ocultan las dos el año en que coinciden se queda sin ningún punto , y que **el tramo que toca ese punto no se trace** en ninguna de las dos, que es lo que deja suelto el año de corte único |
 | `test_despliegue_secretos.py` | 10 | 10 | Despliegue con secretos propios: credenciales fuera de los ficheros versionados y puertos de administración solo en local |
 | `test_deteccion_convocatorias.py` | 5 | 20 | Qué convocatorias de la BDNS son las de este proyecto: premios, certámenes y otras líneas quedan fuera, y las dos copias del detector (pipeline y cron) clasifican igual |
 | `test_estadisticas.py` | 37 | 37 | `/estadisticas/`, `/epas`, `/eell`: cálculos, umbrales, tramos, recurrencia, **exclusiones** y **resumen por convocatoria** (público + privado protegido) |
@@ -164,7 +167,7 @@ difieren en los once que usan `@pytest.mark.parametrize`: `test_accesibilidad_mo
 | `test_tabla_convocatorias_enlaces.py` | 5 | 5 | Enlaces de la tabla de convocatorias de la portada (BOE y ficha BDNS) |
 | `test_traer_copias.py` | 6 | 6 | Traer las copias del servidor: que vayan a su propia carpeta y no se versionen, y que se compruebe la marca de cierre del volcado |
 | `test_tramos_poblacion_eell.py` | 13 | 13 | **Tramos de población** EELL, ranking CCAA unificado y los dos KPIs reetiquetados (importe por municipio, defecto formal) |
-| `test_unificar_datasets.py` | 77 | 77 | Pipeline: unificación, deduplicación cross-year, provincia/CCAA desde CIF, estados, los nombres que el origen publica rotos —truncados, con la codificación mal o con una anotación interna del Ministerio dentro— y las filas que llevan el CIF de otra entidad. Desde el 22-12-2026 cubre también las tres maneras en que falla deducir la provincia del prefijo del CIF, incluida la silenciosa: los prefijos 51 y 52 **sí** son códigos de provincia, así que una entidad supramunicipal que los lleve aterriza en Ceuta o Melilla sin que salte nada |
+| `test_unificar_datasets.py` | 86 | 173 | Pipeline: unificación, deduplicación cross-year, provincia/CCAA desde CIF, estados, los nombres que el origen publica rotos —truncados, con la codificación mal o con una anotación interna del Ministerio dentro— y las filas que llevan el CIF de otra entidad. Desde el 22-12-2026 cubre también las tres maneras en que falla deducir la provincia del prefijo del CIF, incluida la silenciosa: los prefijos 51 y 52 **sí** son códigos de provincia, así que una entidad supramunicipal que los lleve aterriza en Ceuta o Melilla sin que salte nada. Desde el 23-12-2026 cubre también **el apóstrofo que el origen se come** —«AJUNTAMENT DANGLÉS» por d'Anglès— en los 22 nombres afectados, que el apóstrofo guardado sea el normal y no el tipográfico (si no, el buscador no encuentra la entidad) y que los seis casos que solo cambian de lengua NO se traten como erratas, y **los 19 municipios que la fuente escribe mal** (erratas de letra, un nombre truncado y trece apóstrofos comidos en todos los años): que cada uno quede con el nombre que dan INE y BDNS, que el nombre nuevo **contenga un municipio real del listado del INE** —para que nadie pueda añadir uno inventado—, que la corrección alcance a los miembros de una agrupación y que un nombre castellanizado o abreviado (Buñol, Vejer, Añón) **no** se corrija |
 | `test_verificacion_email.py` | 7 | 7 | Verificación de email por token |
 | **Total** | **822** | **1.106** | 66 archivos |
 
@@ -656,6 +659,17 @@ con tres convocatorias monta a propósito dos entidades que solo se distinguen
 si el cálculo es acumulado —una cobra 1.000 € tres veces, la otra 2.000 € una
 sola vez y es la primera del último año—, de forma que leer el año suelto en
 vez del acumulado invierte el resultado y el test lo ve.
+
+Los de la gráfica del punto de corte leen el cuerpo de `crearGraficoUmbral`
+**sin los comentarios**, con el helper `_codigo_de_la_grafica_del_corte()`. Hace
+falta porque esos comentarios citan 2021 y 2022 para explicar por qué se filtran
+esos años, y los tests que vigilan que no haya años escritos a mano pasaban por
+culpa del propio comentario que explicaba el filtro. La regla que queda: **el
+comentario puede nombrar el dato; el código, no**. Al revés también cuenta —una
+comprobación llegó a afirmar sobre el texto de un comentario, y eso es vigilar la
+prosa, no el código—, así que lo que se mira es la estructura: que el
+`pointRadius` numérico vaya pegado al `rotulo: 'Colonias'` y el calculado al de
+abandonados.
 
 **La referencia de escala de la portada** (siete tests) entra aquí por lo
 mismo. Bajo los «16,8 M€» del importe total se dice ahora a cuánto sale por

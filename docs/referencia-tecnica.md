@@ -385,6 +385,50 @@ La documentación interactiva completa (Swagger UI) está en `/docs` — accesib
 | `GET` | `/agrupaciones/{id_solic}` | Municipios miembro de una agrupación EELL |
 | `GET` | `/avisos/` | Convocatorias del año en curso sin resolución |
 
+**Cómo funciona `buscar`.** El texto se parte en palabras y **cada una tiene que
+aparecer** (AND, no OR): se descartan las stopwords y los tokens de menos de 3
+caracteres que no sean dígitos. Cada palabra se busca en el nombre de la entidad
+y, si el patrón llega a 4 caracteres, también en el `num_expediente` — el umbral
+evita que un «4» o un «20» casen con casi cualquier expediente.
+
+La comparación **ignora el apóstrofo**: se quita de los dos lados, porque el
+origen lo publica de cuatro maneras (`L'ESCALA`, `D´ANIMALS`, `WHITINA’S` y
+pegado, `DANGLES`) y un `LIKE` a secas las trata como textos distintos. Está
+hecho con `REPLACE` anidado, que funciona igual en MariaDB y en el SQLite de los
+tests. El mismo filtro sirve a `/solicitudes/` y a `/solicitudes/export`.
+
+Y busca en **dos campos de la entidad**: el nombre publicado y el
+`alias_busqueda`, que es la otra forma oficial del municipio cuando el INE lo
+publica en dos lenguas (`Alacant` para el Ayuntamiento de Alicante, `Sagunto`
+para l'Ajuntament de Sagunt). El BOE publica solo una de las dos y no siempre
+la misma, así que sin eso 18 de 25 ayuntamientos no aparecían al teclear la
+otra forma, y otros 5 devolvían **otra entidad distinta** —«Alacant» traía Sant
+Joan d'Alacant; «Montcada», Montcada i Reixac—. El alias **no se expone**: no
+está en ningún esquema de salida, así que no sale ni en la API ni en el CSV,
+solo entra en el `WHERE`. Lo calcula `cargar_dataset.py` al insertar cruzando
+con la relación de municipios del INE, de modo que un ayuntamiento nuevo lo
+recibe sin tocar ninguna lista (ver `scripts/data_processing/alias_busqueda.py`).
+
+**Lo que `buscar` NO resuelve**, medido y anotado para que no se descubra dos
+veces: las palabras equivalentes entre lenguas que no son topónimos. `asociacion`
+(1.646 registros) y `associacio` (465) son conjuntos **disjuntos**, igual que
+`animales`/`animals`/`animais` o `perros`/`gossos`. Como el filtro es un AND,
+basta una palabra en la lengua equivocada para no encontrar nada: buscar
+«asociacion protectora de animales girona» devuelve **0** aunque «girona» solas
+devuelva dos federaciones. Afecta sobre todo a las 193 protectoras con nombre en
+catalán o valenciano, y ahí no hay autoridad que valga: el nombre de una
+asociación es su razón social, no un topónimo con dos formas oficiales.
+
+**Lo que sí se arregló de eso**: las palabras de enlace catalanas. La lista de
+stopwords era solo castellana, así que `dels`, `els`, `als`, `pels`, `amb` y
+`per` se exigían como si fueran parte del nombre y estrechaban la búsqueda sin
+que quien escribía lo supiera —`protectora dels animals` daba **4** y
+`protectora animals`, **80**—. Ya están ignoradas, y las dos consultas dan 80.
+**`das` y `dos` se dejaron fuera a propósito**: en catalán y gallego son
+contracciones, pero en castellano son topónimos (Das, en Girona; Dos Hermanas,
+Dos Aguas, Dos Torres), y estropearían esas búsquedas a cambio de un solo
+nombre gallego.
+
 ### Autenticación (sin token)
 
 | Método | Ruta | Descripción |
