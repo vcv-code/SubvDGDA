@@ -494,7 +494,7 @@ Botón flotante (`js/scroll-arriba.js` + clase `.btn-subir`) que permite regresa
 | Portada partida | Título "Sobre el proyecto" + descripción + foto de animales + botón "Ir al buscador" | Estático |
 | Datos y métricas | 3 tarjetas: total solicitudes, importe concedido, entidades únicas | API `/estadisticas/` |
 | Convocatorias | Dos bloques (EELL / EPA) con año, fecha de convocatoria (BOE) y acceso rápido al buscador filtrado; pendientes sin `fecha_resolucion` muestran estado | API `/convocatorias/` |
-| Umbral de puntuación | Bajo Convocatorias: texto explicativo (EPA/EELL) + tabla del corte de concesión por año (puntuación mínima concedida; "Sin corte" donde todas las admitidas obtuvieron ayuda; por línea en EPA 2024+) | API `/estadisticas/` → `umbrales[]` |
+| Umbral de puntuación | Bajo Convocatorias: texto explicativo (EPA/EELL) + **tabla y gráfica lado a lado** (`.umbral-duo`, rejilla asimétrica `1.55fr / 1fr`: la tabla necesita ~800 px de sus siete columnas y el contenedor de la portada solo da 1.140). Por debajo de **1.100 px** —el ancho en el que la tabla deja de caber en su columna, no un número redondo— pasa a una columna, con la tabla arriba y la gráfica debajo **limitada a los mismos 640 px que la tabla**, no al ancho del contenedor (el tope está en la regla base de `.umbral-grafico`, no en el `@media`: lado a lado no hace nada porque la columna ya es más estrecha) —va primera en el HTML, así que el orden en móvil no necesita `order`—. La tabla da el número exacto; la gráfica, la evolución. Puntuación mínima concedida; "Sin corte" donde todas las admitidas obtuvieron ayuda; por línea en EPA 2024+ | API `/estadisticas/` → `umbrales[]` |
 | Los datos que la ley exige y aún no están | Cierre de la portada: la Ley 7/2023 (arts. 13-15) obliga al ministerio a elaborar y publicar la Estadística de Protección Animal; la operación existe en el Inventario del INE (54113) «En proyecto» y no está en el PEN 2025-2028; el avance de junio de 2026 es solo de hogares; y el estudio municipal de Consejos para Mascotas cubre lo que falta | Estático |
 | Gráficos | Fila 1: Evolución importe por año (línea) + EPA vs EELL por año (barras agrupadas). Fila 2: Distribución estados (donut) + KPI tasa de éxito | API `/estadisticas/` |
 
@@ -509,6 +509,7 @@ Las secciones "Convocatorias recientes" y "Transparencia" se eliminaron para sim
 | `crearGraficoBarras(porAnio)` | `bar` agrupado | `home-grafico-barras` | `por_anio` separado por tipo |
 | `mostrarTasaExito(datos)` | KPI HTML | `home-tasa-exito` | `total_concedidas / total_registros` |
 | `poblarUmbrales(umbrales)` | Tabla HTML | `umbral-tbody` | `datos.umbrales[]` (una fila por año, columnas EPA/EELL) |
+| `crearGraficoUmbral(umbrales)` | Chart.js líneas | `home-grafico-umbral` | `datos.umbrales[]` — **la misma fuente que la tabla**. Tres series: EELL (verde medio) y las dos de EPA, que comparten el verde oscuro y se distinguen por un **rótulo sobre la línea** («Colonias» / «Abandonados»), dibujado por el plugin local `etiquetasDeLinea`. La leyenda tiene dos entradas, no tres. **Solo pinta los años en que hubo corte**, filtrando por `hubo_corte` (hoy cuatro; 2021 y 2022 quedan fuera y la tabla sí los conserva). Tres cosas se calculan y no se escriben: el rótulo se coloca donde las dos líneas más se separan; donde las dos valen lo mismo se pinta **un solo punto** (`radiosOcultandoRepetido`, aplicado a una sola de las dos series: si lo aplicaran las dos, ese año se quedaría sin ningún punto); y el **tramo que toca ese punto no se traza** (`segment.borderColor` → `'transparent'`, en las dos series), porque un año de corte único no es el arranque de dos trayectorias. Las tres comparan valores, no años. **Es la única gráfica de la portada sin botón de conclusiones**: lo que había que advertir está en el subtítulo y encima de la tabla |
 
 **Archivo JS:** `js/home.js` — tres funciones asíncronas independientes: `cargarDatos()` (métricas + gráficos desde `/estadisticas/`), `cargarAvisos()` (banner desde `/avisos/`) y `cargarConvocatorias()` (bloque convocatorias desde `/convocatorias/`).
 
@@ -1033,13 +1034,29 @@ una clase muerta.
     <p class="card-entidad__nombre">Nombre Entidad</p>
     <p class="card-entidad__categoria">Categoría</p>
     <p class="card-entidad__descripcion">Descripción breve.</p>
+    <!-- Opcional: enlace a documentos que publica la propia entidad -->
+    <a class="card-entidad__documento"
+       href="https://url-oficial.org/transparencia"
+       target="_blank" rel="noopener noreferrer">Memoria anual y estatutos →</a>
 </article>
 ```
 
 **Reglas aplicadas:**
 
 - `<img>` siempre como primer hijo del `<article>`, dentro de `<a>`.
-- Solo el logo es enlace; el resto de la tarjeta no es interactivo.
+- Solo el logo es enlace, salvo el enlace opcional a documentos de la entidad.
+- **Documentos de terceros: se enlazan donde los publica su autor, no se
+  copian.** Una copia nuestra envejece sin avisar el día que suban una versión
+  nueva. Y se enlaza la *página* que los reúne, no el fichero: la URL directa
+  de un PDF suele llevar un identificador que cambia. Lo vigila
+  `tests/test_paginas_transparencia_herramientas.py`.
+- **Nada de dominios provisionales de alojamiento** (`*.hostingersite.com`,
+  `*.wixsite.com`, `*.netlify.app`…). Una entidad que estrena dominio propio
+  deja de renovar el provisional y el enlace muere sin avisar; pasó con GARRA.
+  Hay un test parametrizado sobre seis de esos dominios.
+- El enlace a documentos necesita el `a` en su selector CSS
+  (`.card-entidad a.card-entidad__documento`): `.card-entidad a` ya fija
+  `order: 2` —el hueco del logo— y gana a una clase sola por especificidad.
 - Atributo `width="200"` únicamente — sin `height` para evitar deformación.
 - `loading="lazy"` en todos los logos (rendimiento en página larga).
 - `alt` con patrón `"Logo Nombre"` (accesibilidad).
@@ -1050,16 +1067,24 @@ una clase muerta.
 
 #### Bloque 1 — Protección animal
 
+> **La URL de cada entidad NO se documenta aquí.** Vive en `recursos.html`, que es lo que se
+> sirve, y es el único sitio donde puede estar al día. Esta tabla llegó a listar una columna
+> «URL oficial» escrita a ojo: el 23-12-2026 se comprobó contra el HTML y **18 de 23 no
+> coincidían** —inventaba un `.es` para casi todas, y a GARRA le daba un dominio que no es el
+> suyo—. Un dato duplicado es un sitio más donde mentir. Lo que sí vive aquí, porque no está
+> en ningún otro sitio legible, es qué fichero de logo le toca a cada entidad.
+> Para comprobar que los enlaces siguen vivos: `python scripts/comprobar_enlaces.py`.
+
 Entidades de referencia en bienestar animal, activismo, apoyo a protectoras y operadores jurídicos:
 
-| Entidad | Archivo logo | URL oficial |
-|---|---|---|
-| BASMA | `basma.webp` | https://piensosolidariobasma.org/ |
-| FAADA | `logo-faada.webp` | https://faada.org/ |
-| Animanaturalis | `logo-animaNaturalis.webp` | https://www.animanaturalis.org/ |
-| Intercids | `Logo-Intercids-c.webp` | https://intercids.com/ |
-| APDDA | `logo-apdda.webp` | https://apdda.es/ |
-| AVATMA | `avatma-negativo-solo-logo.webp` | https://avatma.es/ |
+| Entidad | Archivo logo |
+|---|---|
+| BASMA | `basma.webp` |
+| FAADA | `logo-faada.webp` |
+| Animanaturalis | `logo-animaNaturalis.webp` |
+| Intercids | `Logo-Intercids-c.webp` |
+| APDDA | `logo-apdda.webp` |
+| AVATMA | `avatma-negativo-solo-logo.webp` |
 
 ---
 
@@ -1067,14 +1092,14 @@ Entidades de referencia en bienestar animal, activismo, apoyo a protectoras y op
 
 Organizaciones y plataformas centradas en CER, gestión ética y divulgación:
 
-| Entidad | Archivo logo | URL oficial |
-|---|---|---|
-| GEMFE | `logo-gemfe.webp` | https://gemfe.es/ |
-| Plataforma GARRA | `logo-plataformaGarra.webp` | https://plataformagarra.es/ |
-| Los gatos tienen ley | `Logo-losGatosTienenLey.webp` | https://losgatostienenley.es/ |
-| FDCats | `logo-fdcats.webp` | https://fdcats.es/ |
-| Los 4 de la Empandilla | `logo-losCuatroDeLaEmpandilla.webp` | https://los4delaempandilla.org/ |
-| MeowMetrics | `logo-meowMetrics.webp` | https://meowmetrics.app/ |
+| Entidad | Archivo logo |
+|---|---|
+| GEMFE | `logo-gemfe.webp` |
+| Plataforma GARRA | `logo-plataformaGarra.webp` |
+| Los gatos tienen ley | `Logo-losGatosTienenLey.webp` |
+| FDCats | `logo-fdcats.webp` |
+| Los 4 de la Empandilla | `logo-losCuatroDeLaEmpanadilla.webp` |
+| MeowMetrics | `logo-meowMetrics.webp` |
 
 ---
 
@@ -1082,14 +1107,14 @@ Organizaciones y plataformas centradas en CER, gestión ética y divulgación:
 
 Organizaciones centradas en fauna urbana, silvestre o especies concretas:
 
-| Entidad | Archivo logo | URL oficial |
-|---|---|---|
-| Plataforma Cotorras | `logo-pCotorras.webp` | https://plataformacotorras.es/ |
-| Free Fox | `logo-freeFox.webp` | https://freefox.es/ |
-| GREFA | `logo-grefa.webp` | https://grefa.org/ |
-| Asociación EriSOS | `logo-erisos.webp` | https://erisos.org/ |
-| SOS Vencejos | `logo-sosvencejos.webp` | https://sosvencejos.es/ |
-| MALP | `logoMALP.webp` | https://misamigaslas palomas.es/ |
+| Entidad | Archivo logo |
+|---|---|
+| Plataforma Cotorras | `logo-pCotorras.webp` |
+| Free Fox | `logo-freeFox.webp` |
+| GREFA | `logo-grefa.webp` |
+| Asociación EriSOS | `logo-erisos.webp` |
+| SOS Vencejos | `logo-sosvencejos.webp` |
+| MALP | `logoMALP.webp` |
 
 ---
 
@@ -1097,14 +1122,14 @@ Organizaciones centradas en fauna urbana, silvestre o especies concretas:
 
 Movimientos, iniciativas legales y casos recientes de relevancia pública:
 
-| Entidad | Archivo logo | URL oficial |
-|---|---|---|
-| Vets Unidos | `Logo-vetsUnidos.webp` | https://vetsunidos.es/ |
-| Mismos perros, misma ley | `logo-mismosPerros.webp` | https://mismosperros.es/ |
-| Santuarios no son granjas | `logo-santuariosNoGranjas.webp` | https://santuariosnosongranigas.es/ |
-| La tortura no es cultura | `logo-torturaNoCultura.webp` | https://latorturanoecultura.es/ |
-| Vivotecnia | `logo-vivotecnia.webp` | https://vivotecnia.es/ |
-| Plataforma NAC | `logo-nac.webp` | https://noalacaza.es/ |
+| Entidad | Archivo logo |
+|---|---|
+| Vets Unidos | `Logo-vetsUnidos.webp` |
+| Mismos perros, misma ley | `logo-mismosPerros.webp` |
+| Santuarios no son granjas | `logo-santuariosNoGranjas.webp` |
+| La tortura no es cultura | `logo-torturaNoCultura.webp` |
+| Vivotecnia | `logo-vivotecnia.webp` |
+| Plataforma NAC | `logo-nac.webp` |
 
 ---
 
@@ -1160,6 +1185,8 @@ Movimientos, iniciativas legales y casos recientes de relevancia pública:
 | `poblarGraficoFueraAnio(anios)` | `bar` agrupado, 3 datasets | `grafico-exclusiones-anio` | filas de `por_anio` de `GET /estadisticas/` |
 | `poblarGraficoCausasFrecuentes(exclusiones)` | `bar` horizontal | `grafico-causas-frecuentes` | `exclusiones.causas_frecuentes[]` |
 | `cargarTotalesPorAnio()` | — | `#sin-credito-lista` | `GET /estadisticas/` (una petición para la gráfica y el bloque) |
+
+> **Los baremos de EPA y EELL NO son comparables, aunque la gráfica del punto de corte les dé el mismo eje.** En protectoras la puntuación llega a 100 y se alcanza todos los años; en entidades locales la más alta observada es 80 en 2023 y 90 en 2026. Compartir eje sugiere que un 45 de una vale lo mismo que un 45 de la otra, así que el aviso va en el **párrafo de EELL de `.umbral-intro`** —el subtítulo de la tarjeta se quedó en una línea y esta gráfica no tiene modal de conclusiones—, con las puntuaciones máximas que lo sostienen, y lo vigila `tests/test_datos_sin_escribir_a_mano.py`. Los años sin corte van a `null` y no a 0: un 0 diría que hacía falta cero puntos, cuando lo que pasó es que no hubo corte.
 
 > **La nota de corte de EPA va POR LÍNEA DE ACTUACIÓN.** Animales abandonados y colonias felinas se puntúan y se cortan por separado, con notas distintas (en 2025, 55 y 35). El umbral llega en `umbrales[].por_linea` y el campo `umbral` viene **siempre vacío** para EPA. Quien copie el bloque de EELL tal cual se queda sin ninguna nota de corte en toda la página, y sin error: simplemente no sale la frase. Lo vigila `tests/test_sin_credito_epa.py`.
 
@@ -2146,7 +2173,7 @@ Detalles que importan:
 
 **KPI sin badge:** "Entidades únicas" — el campo `datos.entidades_unicas` es un escalar global del schema `EstadisticasOut`; no tiene desglose por año en la respuesta del endpoint, por lo que no es posible calcular la variación. El span no se añade al HTML de esa tarjeta para evitar confusión.
 
-**Desglose por tipo de entidad:** debajo del número va `<span id="entidades-desglose">`, que `home.js` rellena con `entidades_unicas_epa` y `entidades_unicas_eell` — *«1.341 protectoras · 2.020 entidades locales»*. Las dos cifras suman el total de la tarjeta. Ojo con el reparto: el tipo de cada entidad no sale de la convocatoria sino de una revisión, porque doce se presentaron a las dos. Ver `docs/pipeline-datos.md`.
+**Desglose por tipo de entidad:** debajo del número va `<span id="entidades-desglose">`, que `home.js` rellena con `entidades_unicas_epa` y `entidades_unicas_eell` — *«1.483 protectoras y 2.019 entidades locales»*. Las dos cifras suman el total de la tarjeta. Ojo con el reparto: el tipo de cada entidad no sale de la convocatoria sino de una revisión, porque **17 se presentaron a las dos**. Y ojo con el nombre de los dos campos: dicen «epa» y «eell» pero miden el **tipo de entidad**, no la convocatoria. Quien se presentó a EPA son 1.486 y a EELL 2.033, y esas dos sí se solapan, así que no sumarían el total. Ver `docs/pipeline-datos.md`.
 
 - **No se puede deducir de `por_anio`**: ahí una entidad que haya pedido tres años seguidos aparece tres veces, y la suma daría un número mayor que el propio total. El backend lo cuenta aparte, agrupando por `Beneficiario.tipo_benef`.
 - Se agrupa por el tipo de la **entidad** (`asociacion` / `entidad_local`), no por el tipo de convocatoria: lo que se cuenta son entidades.

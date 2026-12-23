@@ -23,6 +23,17 @@ RAIZ = Path(__file__).resolve().parent.parent
 HOME_JS = (RAIZ / "frontend/js/home.js").read_text(encoding="utf-8")
 INDEX = (RAIZ / "frontend/index.html").read_text(encoding="utf-8")
 
+#: Las convocatorias que hay de verdad, sacadas del dataset y no escritas aquí:
+#: así, cuando entre una nueva, los tests que dependen de ellas la ven sola.
+import json as _json
+
+CONVOCATORIAS_CARGADAS = {
+    f"{r['tipo']}-{r['anio']}"
+    for r in _json.loads(
+        (RAIZ / "data/final/dataset_unificado.json").read_text(encoding="utf-8")
+    )
+}
+
 
 def test_la_ruta_de_la_bdns_va_en_plural():
     """Un enlace mal formado a la BDNS no da error: abre una página vacía."""
@@ -69,6 +80,44 @@ def test_la_tabla_no_promete_que_todo_esta_en_el_boe():
 
 
 def test_se_explica_por_que_una_fecha_no_lleva_al_boe():
-    """Sin la nota, el enlace a la BDNS parece una incoherencia de la tabla."""
+    """Sin la nota, el enlace a la BDNS parece una incoherencia de la tabla.
+
+    La nota nació nombrando solo a EELL 2026, que entonces era la única fuera
+    del BOE, y al cargar EPA 2026 se quedó corta sin que nada avisara: la tabla
+    seguía enlazando bien —si no hay entrada en `RESOL_BOE` va a la BDNS— pero
+    el texto solo explicaba una de las dos filas.
+
+    Por eso aquí ya no se busca una frase concreta sino la condición: toda
+    convocatoria que NO esté en `RESOL_BOE` tiene que estar nombrada en la
+    nota. Así, cuando entre la siguiente, el test salta solo.
+    """
     assert "no al BOE" in INDEX
-    assert "EELL de 2026" in INDEX
+
+    # Sobre el texto VISIBLE, no sobre el fichero crudo: la nota lleva encima un
+    # comentario de mantenimiento que dice lo mismo, y buscando en el crudo el
+    # test se daba por satisfecho con el comentario aunque el párrafo que lee la
+    # gente dijera otra cosa. Es el mismo fallo que ya se corrigió en
+    # `test_aviso_provisional_2026.py`.
+    visible = re.sub(r"<!--.*?-->", " ", INDEX, flags=re.S)
+    k = visible.index("no al BOE")
+    nota = visible[max(0, k - 400):k + 400]
+
+    # Las convocatorias que el mapa de home.js NO lleva al BOE.
+    cuerpo = (RAIZ / "frontend" / "js" / "home.js").read_text(encoding="utf-8")
+    j = cuerpo.index("RESOL_BOE")
+    mapa = cuerpo[j:j + 1200]
+    sin_boe = [
+        f"{tipo}-{anio}"
+        for tipo in ("epa", "eell")
+        for anio in range(2021, 2031)
+        if f"{tipo}-{anio}" in CONVOCATORIAS_CARGADAS and f"'{tipo}-{anio}'" not in mapa
+    ]
+    assert sin_boe, "si todas vuelven a estar en el BOE, la nota sobra y este test también"
+
+    for clave in sin_boe:
+        tipo, anio = clave.split("-")
+        assert anio in nota, (
+            f"{clave} no está en el BOE y la nota no nombra su año ({anio}): "
+            "la tabla enlaza a la BDNS sin explicar por qué")
+        assert tipo.upper() in nota.upper(), (
+            f"{clave} no está en el BOE y la nota no nombra su tipo ({tipo.upper()})")

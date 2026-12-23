@@ -126,3 +126,39 @@ def test_las_beneficiarias_de_eell_2025_cuadran_con_el_boe():
         "el anexo del BOE ya no trae el NIF duplicado: si lo han corregido, "
         "este test sobra; mientras esté, cruzar por NIF perdería una entidad"
     )
+
+
+def test_ningun_cif_aparece_con_dos_digitos_de_control_distintos():
+    """Dos escrituras del MISMO dígito de control parten una entidad en dos.
+
+    El control de un CIF puede escribirse como cifra o como letra: para
+    `P4614900` el control es 1, que vale tanto «1» como «A» (posición 1 de
+    «JABCDEFGHI»). Las dos formas son CIF válidos y las dos pasan el dígito de
+    control, así que ni la comprobación de forma ni la del control pueden
+    detectar el problema — las dos defensas del pipeline dan el caso por bueno.
+
+    Pasó con el Ayuntamiento de Llíria: `P4614900A` en EELL 2023 y `P46149001`
+    en EELL 2026. Constaba como dos beneficiarios, el recuento de entidades
+    únicas de la portada salía inflado en uno, y no se veía que se había
+    presentado dos veces. Lo cazó `revisar_duplicados.py` comparando NOMBRES,
+    que es un camino que depende de que el nombre se parezca; esta invariante
+    no depende de eso.
+
+    La corrección vive en `CIF_CORREGIDO`. Si un año nuevo vuelve a traer la
+    otra escritura, este test salta antes de que llegue a la web.
+    """
+    por_raiz = {}
+    for r in DATASET:
+        cif = r.get("cif")
+        if not cif or len(cif) != 9:
+            continue
+        por_raiz.setdefault(cif[:8], set()).add(cif)
+
+    partidos = {raiz: sorted(v) for raiz, v in por_raiz.items() if len(v) > 1}
+    assert not partidos, (
+        "Hay CIF que solo se diferencian en el carácter de control, así que son "
+        "la misma entidad contada dos veces:\n"
+        + "\n".join(f"  {raiz}? -> {v}" for raiz, v in sorted(partidos.items()))
+        + "\nComprobar cuál publica la BDNS (concesiones/busqueda?nifCif=...) y "
+          "añadir el otro a CIF_CORREGIDO en unificar_datasets.py."
+    )

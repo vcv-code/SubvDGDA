@@ -10,6 +10,7 @@ from scripts.data_extractor.parser_eell_PDF_2026 import parsear_eell_2026
 # EPAs
 from scripts.data_extractor.parser_EPAs_BOE_base import parsear_boe_epa_base
 from scripts.data_extractor.parser_EPAs_BOE_2025 import parsear_boe_epa_2025
+from scripts.data_extractor.parser_EPAs_PDF_2026 import parsear_epa_2026
 
 
 BASE_DIR = os.path.dirname(__file__)
@@ -20,6 +21,13 @@ ANIOS_PARSER_BASE = ("2021", "2022", "2023", "2024")
 
 PDF_DIR = os.path.join(BASE_DIR, "../../data/raw/eell")
 OUTPUT_DIR = os.path.join(BASE_DIR, "../../data/processed")
+
+# La resolución definitiva EPA de 2026 todavía no está en el BOE —salió en la
+# BDNS el 21 de diciembre de 2026— así que este año se extrae del PDF. Cuando
+# el BOE la publique, su URL se añade a `urls_epa` y el PDF se queda como
+# segunda lectura con la que comparar: ver parser_EPAs_PDF_2026.
+PDF_EPA_2026 = os.path.join(BASE_DIR,
+                            "../../data/raw/epas/2026/resolucion-def-EPA2026.pdf")
 
 
 # =========================
@@ -138,6 +146,28 @@ def main():
             json.dump(resultados, f, ensure_ascii=False, indent=2)
 
         print(f"Guardado EPAs: {ruta_salida} ({len(resultados)} filas)")
+
+
+    # =========================
+    # EPA 2026 (PDF, no hay XML del BOE todavía)
+    # =========================
+
+    if os.path.exists(PDF_EPA_2026):
+        print("Procesando EPA 2026 (PDF de la BDNS)...")
+
+        resultados = parsear_epa_2026(PDF_EPA_2026)
+
+        mostrar_estadisticas(resultados)
+
+        ruta_salida = os.path.join(OUTPUT_DIR, "epas", "2026", "epas_2026.json")
+        os.makedirs(os.path.dirname(ruta_salida), exist_ok=True)
+
+        with open(ruta_salida, "w", encoding="utf-8") as f:
+            json.dump(resultados, f, ensure_ascii=False, indent=2)
+
+        print(f"Guardado EPAs: {ruta_salida} ({len(resultados)} filas)")
+    else:
+        print(f"No encontrado, se salta: {PDF_EPA_2026}")
 
 
     # =========================

@@ -17,6 +17,7 @@ las protectoras). Corregir un CIF sin autoridad para hacerlo sería inventar.
 Uso:
     python3 scripts/revisar_duplicados.py
 """
+import json
 import os
 import re
 import sys
@@ -263,6 +264,127 @@ def municipios_por_provincia():
     return idx
 
 
+def un_cif_dos_entidades():
+    """Un mismo CIF usado por DOS entidades distintas en el mismo documento.
+
+    Es el control que faltaba, y el que habría cazado el caso de Carlet.
+
+    No se puede mirar en la base de datos: ahí las solicitudes ya cuelgan de
+    un único beneficiario por CIF, así que el segundo nombre se ha perdido
+    antes de llegar. Hay que mirar los JSON intermedios, que conservan el
+    nombre tal y como lo publicó cada resolución.
+
+    Tampoco vale fijarse solo en que el CIF se repita: una entidad puede
+    presentar dos solicitudes el mismo año —en EPA 2026 eso es la causa de
+    exclusión nº 3— y eso es legítimo. Lo que delata el fallo es que el CIF
+    se repita con DOS NOMBRES que no son el mismo.
+    """
+    procesados = RAIZ / 'data' / 'processed'
+    if not procesados.exists():
+        return None
+
+    hallazgos = []
+    for ruta in sorted(procesados.rglob('*.json')):
+        try:
+            datos = json.loads(ruta.read_text(encoding='utf-8'))
+        except (ValueError, OSError):
+            continue
+        if not isinstance(datos, list):
+            continue
+
+        por_cif = defaultdict(list)
+        for r in datos:
+            if isinstance(r, dict) and r.get('cif') and r.get('entidad'):
+                por_cif[r['cif']].append(
+                    (r.get('num_expediente'), r['entidad'])
+                )
+
+        for cif, filas in por_cif.items():
+            claves = {normalizar(nombre) for _, nombre in filas}
+            if len(claves) > 1:
+                hallazgos.append((ruta.relative_to(RAIZ), cif, sorted(filas)))
+    return hallazgos
+
+
+def cif_con_forma_rara():
+    """Apartado 6: CIF que no tienen forma de CIF, o que no pasan el dígito de control.
+
+    El control que faltaba, y el que habría cazado a la asociación de Daimiel
+    sin que avisara nadie. Los apartados anteriores buscan **un CIF con dos
+    entidades**; este busca lo contrario, **una entidad con dos CIF**, que es
+    como se ve desde fuera un carácter de más: `G67946921s` frente a
+    `G67946921` son dos valores distintos y nada los relacionaba, así que la
+    asociación salía partida en dos fichas y nadie lo notaba.
+
+    Va por orden de solidez, de lo más barato a lo más caro:
+
+      a) ¿tiene FORMA de CIF?        letra + 7 dígitos + control
+      b) ¿pasa el DÍGITO de control? aritmética, sin consultar nada
+
+    Lo que este control NO puede decir es si un CIF bien formado pertenece a
+    quien dice pertenecer. Para eso hay que ir a la BDNS, y eso no se
+    automatiza aquí a propósito.
+    """
+    FORMA = re.compile(r"^[A-Z]\d{7}[0-9A-J]$")
+
+    def digito_ok(cif):
+        suma = 0
+        for i, d in enumerate(cif[1:8]):
+            n = int(d)
+            if i % 2 == 0:            # posiciones impares: 1.ª, 3.ª, 5.ª, 7.ª
+                n *= 2
+                n = n // 10 + n % 10
+            suma += n
+        esperado = (10 - suma % 10) % 10
+        return cif[8] in (str(esperado), "JABCDEFGHI"[esperado])
+
+    # Los parsers de EPA 2024 y 2025 dejan en el JSON intermedio la fila de
+    # TOTALES del pie de la tabla, con el importe metido donde va el nombre o
+    # el expediente. El unificador ya las descarta y NO llegan al dataset, pero
+    # aquí aparecían como «CIF mal formado» y parecían un fallo. Se separan
+    # para que se vean sin dar la alarma.
+    sin_forma, sin_digito, restos = [], [], []
+    for ruta in sorted(Path("data/processed").rglob("*.json")):
+        try:
+            datos = json.loads(ruta.read_text(encoding="utf-8"))
+        except (ValueError, OSError):
+            continue
+        registros = datos if isinstance(datos, list) else datos.get("datos", [])
+        if not isinstance(registros, list):
+            continue
+        for r in registros:
+            if not isinstance(r, dict):
+                continue
+            cif = (r.get("cif") or "").strip()
+            if not cif:
+                continue
+            # `or ""` y no `r.get("entidad", "")`: hay registros con la clave
+            # presente y su valor a None, que no es lo mismo que ausente.
+            quien = (cif, r.get("entidad") or "", ruta.name)
+            if cif.strip(". ").upper() in ("TOTAL", "TOTALES"):
+                restos.append(quien)
+            elif not FORMA.match(cif):
+                sin_forma.append(quien)
+            elif not digito_ok(cif):
+                sin_digito.append(quien)
+    return sin_forma, sin_digito, restos
+
+
+def _ya_reasignadas():
+    """Expedientes a los que el pipeline ya les cambia el CIF.
+
+    Sirve para no volver a avisar de lo que está resuelto: estos JSON son el
+    origen y siguen trayendo el CIF equivocado para siempre, porque la
+    corrección vive en el unificador y no se escribe sobre la fuente.
+    """
+    try:
+        sys.path.insert(0, str(RAIZ))
+        from scripts.data_processing.unificar_datasets import CIF_DE_OTRO
+    except ImportError:
+        return set()
+    return {expediente for _, _, expediente in CIF_DE_OTRO}
+
+
 def main():
     entidades = cargar()
     print(f"Entidades analizadas: {len(entidades)}\n")
@@ -345,6 +467,77 @@ def main():
         print("  Ojo: un nombre abreviado da falso positivo (p. ej. «Burguillos»")
         print("  por «Burguillos de Toledo»), y hay municipios que cambiaron de")
         print("  provincia conservando su CIF antiguo, como Gátova.")
+
+    dos = un_cif_dos_entidades()
+    print()
+    print("═" * 78)
+    if dos is None:
+        print("5. UN CIF, DOS ENTIDADES — no comprobado")
+        print("═" * 78)
+        print("  Falta data/processed/. Esta comprobación lee los JSON")
+        print("  intermedios, no la base de datos: en la base, las dos")
+        print("  solicitudes ya cuelgan del mismo beneficiario y el segundo")
+        print("  nombre se ha perdido antes de llegar.")
+    else:
+        print(f"5. UN CIF, DOS ENTIDADES EN EL MISMO AÑO  ({len(dos)})")
+        print("═" * 78)
+        print("  Dos nombres distintos compartiendo CIF dentro de una misma")
+        print("  resolución. Que una entidad presente dos solicitudes es")
+        print("  legítimo; que las presenten dos entidades DISTINTAS con el")
+        print("  mismo CIF significa que una de las dos lo lleva mal.\n")
+        resueltas = _ya_reasignadas()
+        for ruta, cif, filas in dos:
+            marca = "  ← ya corregido en el pipeline" if any(
+                e in resueltas for e, _ in filas) else ""
+            print(f"  {cif}  ({ruta}){marca}")
+            for expediente, nombre in filas:
+                senal = " ←" if expediente in resueltas else ""
+                print(f"  {'':12}  {str(expediente):<18} {nombre[:48]}{senal}")
+        print()
+        print("  Ojo: salen también las variantes de grafía de una misma")
+        print("  entidad (tildes, espacios duros). Las que importan son las")
+        print("  que nombran a dos entidades de verdad distintas.")
+        print()
+        print("  Los JSON de data/processed/ son el origen y conservan el CIF")
+        print("  equivocado siempre: la corrección vive en CIF_DE_OTRO, dentro")
+        print("  de unificar_datasets.py. Por eso se marcan las ya resueltas.")
+
+    # ── 6. CIF que no tienen forma de CIF ────────────────────────────────
+    sin_forma, sin_digito, restos = cif_con_forma_rara()
+    print()
+    print("=" * 78)
+    print("6. CIF MAL FORMADOS")
+    print("=" * 78)
+    if not sin_forma and not sin_digito:
+        print("  Ninguno: todos los CIF tienen forma válida y pasan el dígito")
+        print("  de control.")
+    else:
+        for titulo, lista in (("Sin forma de CIF", sin_forma),
+                              ("Dígito de control incorrecto", sin_digito)):
+            if not lista:
+                continue
+            print(f"\n  {titulo}: {len(lista)}")
+            for cif, entidad, fichero in sorted(set(lista)):
+                print(f"    {cif:14} {entidad[:46]:48} {fichero}")
+        print()
+        print("  Un carácter de más parte a la entidad en dos fichas y nadie lo")
+        print("  nota: los dos valores son distintos y nada los relaciona. Antes")
+        print("  de corregir, comprobar el CIF bueno en la BDNS:")
+        print("    concesiones/busqueda?nifCif=<CIF>")
+        print("  La corrección va en CIF_CORREGIDO, en unificar_datasets.py.")
+        print()
+        print("  Excepción conocida: los DNI de personas físicas salen del BOE")
+        print("  censurados (7525****L). No tienen forma de CIF y está bien que")
+        print("  no la tengan: eso no se corrige.")
+
+    if restos:
+        print()
+        print(f"  Restos del pie de tabla del origen: {len(restos)} (NO son un fallo)")
+        for cif, entidad, fichero in sorted(set(restos)):
+            print(f"    {cif:14} {entidad[:46]:48} {fichero}")
+        print("  Son las filas de TOTALES de la resolución, que el parser deja en")
+        print("  el JSON intermedio. El unificador ya las descarta: no llegan al")
+        print("  dataset. Se listan solo para que no se confundan con un fallo.")
 
     print()
     print("─" * 78)

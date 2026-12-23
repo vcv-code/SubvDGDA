@@ -111,58 +111,6 @@
                 </div>
 
 
-                <!-- Aviso de la convocatoria 2026, todavía en trámite.
-                     MANTENIMIENTO — HAY QUE RETIRARLO A MANO al cargar la
-                     resolución definitiva. Detalle del documento, de las cifras
-                     y de lo que se espera que cambie en data/raw/epas/2026/README.md.
-
-                     OJO, ESTE TEXTO CADUCA DOS VECES, no una. Anunciaba el plazo
-                     de alegaciones en presente («vence el 18 de noviembre») y
-                     siguió diciéndolo nueve días después de vencer, en
-                     producción. Ahora está en pasado y solo caduca cuando salga
-                     la definitiva. Si se vuelve a escribir un plazo abierto,
-                     anotar aquí la fecha en la que hay que volver.
-
-                     El enlace va a la ficha de la convocatoria en la BDNS y no a
-                     un PDF suelto, y esto NO es igual que en EELL: la propuesta
-                     provisional de EPA se publica en la BDNS (disposición
-                     octava.5 de la convocatoria), mientras que la de EELL va al
-                     portal del Ministerio. La ficha acumula documentos, así que
-                     el enlace seguirá sirviendo cuando salga la definitiva. Y la ruta
-                     canónica es la PLURAL: `convocatoria/:id` existe, pero es un
-                     redirect heredado hacia `convocatorias/:id`.
-
-                     La fecha de publicación (4-nov-2026) no se deduce de la firma: la
-                     da la propia BDNS en
-                     GET /bdnstrans/api/convocatorias?vpd=GE&numConv=904714, que lista
-                     los documentos con su `datPublicacion`. Por eso aquí el plazo se
-                     puede dar cerrado y en el aviso de EELL no.
-                     ───────────────────────────────────────────────── -->
-                <div class="aviso-banner aviso-banner--verde" id="aviso-provisional-epa-2026">
-                    <span class="aviso-banner__icono" aria-hidden="true">📄</span>
-                    <div class="aviso-banner__texto">
-                        <strong>Convocatoria 2026: pendiente de resolución definitiva</strong>
-                        <p>
-                            Las cifras de esta página llegan hasta 2025. La convocatoria de
-                            2026 sigue en trámite: el 4 de noviembre de 2026 se firmó la
-                            propuesta de resolución provisional, que propone
-                            <strong>444 entidades beneficiarias</strong> de 759 solicitudes.
-                            Otras <strong>196 se quedaron sin fondos pese a ser evaluadas</strong>
-                            y 119 fueron excluidas. La puntuación mínima para entrar es de
-                            41 puntos en la línea de colonias felinas y 45,55 en la de
-                            animales abandonados.
-                            <a href="https://www.infosubvenciones.es/bdnstrans/GE/es/convocatorias/904714"
-                               target="_blank" rel="noopener noreferrer">Consultar la
-                                convocatoria en la Base de Datos Nacional de Subvenciones</a>.
-                            El plazo de diez días hábiles para presentar alegaciones
-                            terminó el <strong>18 de noviembre de 2026</strong>, así que
-                            ahora solo queda esperar la resolución definitiva. Hasta que se
-                            publique, estas cifras pueden cambiar: son una propuesta, no el
-                            reparto final. Se incorporarán al análisis en cuanto salga.
-                        </p>
-                    </div>
-                </div>
-
                 <!-- ─────────────────────────────────────────────────
                      FILA 1: KPIs
                      Datos de GET /estadisticas/epas
@@ -296,7 +244,7 @@
                             por_anio[].top_beneficiarios, que es el top de un año
                             suelto. Ver el porqué en estadisticas-epas.js.
                         -->
-                        <div class="chart-container" id="grafico-top-container">
+                        <div class="chart-container chart-container--barras" id="grafico-top-container">
                             <p class="estado-carga" id="top-pendiente">Cargando...</p>
                             <canvas id="grafico-top-beneficiarios" role="img" style="display:none;"
                                 aria-label="Gráfico de top beneficiarios EPA"></canvas>
@@ -332,7 +280,7 @@
                             cambia sola en cuanto se cargue, y un año escrito a
                             mano mentiría sin que nadie lo notara.
                         -->
-                        <div class="chart-container" id="grafico-top-ultima-container">
+                        <div class="chart-container chart-container--barras" id="grafico-top-ultima-container">
                             <p class="estado-carga" id="top-ultima-pendiente">Cargando...</p>
                             <canvas id="grafico-top-ultima" role="img" style="display:none;"
                                 aria-label="Gráfico del top de beneficiarias de la última convocatoria EPA"></canvas>

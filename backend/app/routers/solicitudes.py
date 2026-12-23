@@ -2,7 +2,7 @@ import csv
 import io
 from fastapi import APIRouter, Depends, HTTPException, Query, Response
 from fastapi.responses import StreamingResponse
-from sqlalchemy import or_
+from sqlalchemy import func, or_
 from sqlalchemy.orm import Session, joinedload
 from typing import Optional
 from ..db import get_db
@@ -16,6 +16,17 @@ _STOPWORDS = {
     "y", "o", "en", "con", "por", "para", "del", "al", "se", "es",
     "son", "que", "a", "e", "su", "sus", "le", "les", "lo", "no",
     "si", "pero", "más", "ya", "hay", "ser", "fue", "ha", "han",
+    # Preposiciones y artículos CATALANES y VALENCIANOS. Sin esto se exigían
+    # como si fueran parte del nombre, y quien escribía el nombre tal como
+    # suena estrechaba la búsqueda sin saberlo: "protectora dels animals"
+    # devolvía 4 resultados y "protectora animals", 80. En castellano no
+    # pasaba, porque "de" y "los" ya estaban aquí.
+    # Se dejan FUERA a propósito "das" y "dos", que en catalán y gallego son
+    # contracciones pero en castellano son topónimos —Das (Girona), Dos
+    # Hermanas, Dos Aguas—: ignorarlas estropearía esas búsquedas a cambio de
+    # un solo nombre. "les" ya estaba, por coincidencia con el pronombre
+    # castellano.
+    "dels", "els", "als", "pels", "amb", "per",
 }
 
 def _palabras_clave(texto: str) -> list[str]:
@@ -28,12 +39,80 @@ def _palabras_clave(texto: str) -> list[str]:
     ]
 
 
+# El origen escribe el apóstrofo de tres maneras ("L'ESCALA", "D´ANIMALS",
+# "WHITINA’S") y en algunos años se lo come entero ("AJUNTAMENT DANGLES").
+# Un LIKE normal las distingue: buscar "WHITINA'S" devolvía cero resultados y
+# "D'ANIMALS" dejaba fuera a las dos protectoras escritas con "D´ANIMALS".
+# Se quita el apóstrofo de los dos lados de la comparación: así las cuatro
+# grafías buscan lo mismo y "LESCALA" también encuentra a "L'ESCALA".
+# Los acentos no hacen falta: la collation de la columna es _ai_ci y ya los
+# ignora. No cubre el apóstrofo porque es puntuación, no una letra acentuada.
+# REPLACE es estándar en MariaDB y en el SQLite de los tests (ver cabecera).
+_APOSTROFOS = ("'", "\u2019", "\u00b4", "\u02bc", "\u2018")
+
+
+def _sin_apostrofos(texto: str) -> str:
+    for signo in _APOSTROFOS:
+        texto = texto.replace(signo, "")
+    return texto
+
+
+def _columna_sin_apostrofos(columna):
+    # REPLACE anidado sobre la columna: la misma operación que _sin_apostrofos
+    # aplica en Python, para que los dos lados se comparen ya normalizados.
+    expresion = columna
+    for signo in _APOSTROFOS:
+        expresion = func.replace(expresion, signo, "")
+    return expresion
+
+
+def _coincide_el_texto(patron: str):
+    """El patrón casa con el nombre publicado O con el alias de búsqueda.
+
+    El alias es la otra forma oficial del municipio cuando el INE lo publica en
+    dos lenguas: «Alacant» para el Ayuntamiento de Alicante, «Sagunto» para
+    l'Ajuntament de Sagunt. La fuente publica solo una de las dos y no siempre
+    la misma, así que sin esto quien buscara por la otra no encontraba nada
+    —o, peor, encontraba otra entidad: «Alacant» devolvía Sant Joan d'Alacant,
+    y «Montcada», Montcada i Reixac en lugar del Moncada valenciano—.
+    El alias NO se muestra en ninguna parte; solo sirve para llegar a la ficha.
+    COALESCE porque es nulo en la inmensa mayoría de las entidades.
+    """
+    return or_(
+        _columna_sin_apostrofos(Beneficiario.nombre).ilike(patron),
+        _columna_sin_apostrofos(
+            func.coalesce(Beneficiario.alias_busqueda, "")
+        ).ilike(patron),
+    )
+
+
+def _filtrar_por_texto(consulta, buscar: str):
+    # Cada token debe aparecer en el nombre O (si el patrón tiene >=4 chars)
+    # en el num_expediente. El umbral evita que tokens cortos como "4" o "20"
+    # exploten los resultados al hacer match con casi cualquier expediente
+    # ("2024B...", "EXP/100040"...). Tokens largos como "100024", "B651"
+    # o "EXP/100024" sí buscan tambien en num_expediente. Se mide el patrón ya
+    # pelado: "D'ES" son 4 caracteres pero busca "%DES%", que son 3.
+    for palabra in _palabras_clave(buscar):
+        pelada = _sin_apostrofos(palabra)
+        patron = f"%{pelada}%"
+        por_nombre = _coincide_el_texto(patron)
+        if len(pelada) >= 4:
+            consulta = consulta.filter(or_(
+                por_nombre,
+                Solicitud.num_expediente.ilike(patron),
+            ))
+        else:
+            consulta = consulta.filter(por_nombre)
+    return consulta
+
+
 @router.get("/", response_model=SolicitudesPageOut)
 def listar_solicitudes(
-    anio:   Optional[int] = Query(None, description="Año de la convocatoria (2021–2025)"),
+    anio:   Optional[int] = Query(None, description="Año de la convocatoria (2021–2026)"),
     tipo:   Optional[str] = Query(None, description="Tipo: epa o eell"),
     estado: Optional[str] = Query(None, description="Estado: concedida, no_beneficiaria, excluida, desistida"),
-    linea:    Optional[str] = Query(None, description="Línea de actuación: animales_abandonados o colonias_felinas (EPA 2024 y 2025)"),
+    linea:    Optional[str] = Query(None, description="Línea de actuación: animales_abandonados o colonias_felinas (EPA 2024 en adelante)"),
     provincia: Optional[str] = Query(None, description="Provincia (solo EELL)"),
     ccaa:     Optional[str] = Query(None, description="Comunidad autónoma (solo EELL)"),
     causa:    Optional[str] = Query(None, max_length=10, description="Código de causa de exclusión (leyenda por tipo+año en GET /solicitudes/causas)"),
@@ -85,22 +164,7 @@ def listar_solicitudes(
     if cif:
         consulta = consulta.filter(Beneficiario.cif == cif)
     if buscar:
-        # Cada token debe aparecer en el nombre O (si tiene >=4 chars) en el
-        # num_expediente. El umbral evita que tokens cortos como "4" o "20"
-        # exploten los resultados al hacer match con casi cualquier expediente
-        # ("2024B...", "EXP/100040"...). Tokens largos como "100024", "B651"
-        # o "EXP/100024" sí buscan tambien en num_expediente.
-        for palabra in _palabras_clave(buscar):
-            patron = f"%{palabra}%"
-            if len(palabra) >= 4:
-                consulta = consulta.filter(
-                    or_(
-                        Beneficiario.nombre.ilike(patron),
-                        Solicitud.num_expediente.ilike(patron),
-                    )
-                )
-            else:
-                consulta = consulta.filter(Beneficiario.nombre.ilike(patron))
+        consulta = _filtrar_por_texto(consulta, buscar)
 
     total = consulta.count()
     offset = (pagina - 1) * limite
@@ -216,22 +280,7 @@ def exportar_csv(
     if cif:
         consulta = consulta.filter(Beneficiario.cif == cif)
     if buscar:
-        # Cada token debe aparecer en el nombre O (si tiene >=4 chars) en el
-        # num_expediente. El umbral evita que tokens cortos como "4" o "20"
-        # exploten los resultados al hacer match con casi cualquier expediente
-        # ("2024B...", "EXP/100040"...). Tokens largos como "100024", "B651"
-        # o "EXP/100024" sí buscan tambien en num_expediente.
-        for palabra in _palabras_clave(buscar):
-            patron = f"%{palabra}%"
-            if len(palabra) >= 4:
-                consulta = consulta.filter(
-                    or_(
-                        Beneficiario.nombre.ilike(patron),
-                        Solicitud.num_expediente.ilike(patron),
-                    )
-                )
-            else:
-                consulta = consulta.filter(Beneficiario.nombre.ilike(patron))
+        consulta = _filtrar_por_texto(consulta, buscar)
 
     total_export = consulta.count()
     if total_export > 5000:

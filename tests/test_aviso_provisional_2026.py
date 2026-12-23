@@ -52,8 +52,29 @@ AVISOS = {
 }
 
 
+# En qué fase está cada aviso. No es lo mismo anunciar una propuesta que puede
+# cambiar que anunciar el reparto firme, y lo que hay que exigir al texto es
+# distinto en cada caso. EPA pasó de «provisional» a «definitiva» el 21-12-2026.
+FASE = {"eell": "provisional", "epa": "definitiva"}
+
+
 def _pagina(tipo):
     return (RAIZ / "frontend" / AVISOS[tipo][0]).read_text(encoding="utf-8")
+
+
+def _texto_visible(tipo):
+    """El texto que lee una persona: sin comentarios HTML y sin etiquetas.
+
+    Hace falta mirar esto y no el fichero crudo. Un test que busca palabras en
+    el fichero entero se da por satisfecho con lo que ponga un comentario de
+    mantenimiento, y entonces da verde aunque el banner diga otra cosa. Pasó:
+    al reescribir el aviso de EPA, `test_el_aviso_deja_claro_que_es_provisional`
+    seguía encontrando «alegaciones» en un comentario recién escrito.
+    """
+    bruto = _pagina(tipo)
+    sin_comentarios = re.sub(r"<!--.*?-->", " ", bruto, flags=re.S)
+    sin_etiquetas = re.sub(r"<[^>]*>", " ", sin_comentarios)
+    return " ".join(sin_etiquetas.split())
 
 
 def _home_js():
@@ -99,16 +120,34 @@ def test_el_aviso_enlaza_el_documento_oficial(tipo):
 
 
 @pytest.mark.parametrize("tipo", sorted(AVISOS))
-def test_el_aviso_deja_claro_que_es_provisional(tipo):
-    """Sin esto, las cifras se leen como un dato cerrado. No lo son."""
+def test_el_aviso_dice_en_que_fase_esta_la_convocatoria(tipo):
+    """Una propuesta provisional y una resolución definitiva no se leen igual, y
+    el aviso tiene que dejar claro cuál de las dos está dando.
+
+    Mientras es provisional hay que advertir de que las cifras pueden cambiar
+    por alegaciones. Cuando ya es definitiva hay que decirlo —si no, quien la
+    lea seguirá creyendo que son números en el aire— y NO puede quedar ningún
+    resto del plazo de alegaciones, que ya no existe.
+    """
     _solo_mientras_el_aviso_siga_puesto(tipo)
-    texto = _pagina(tipo).lower()
-    assert "provisional" in texto
-    # «alegar» o «alegaciones»: lo que importa es que se advierta, no el verbo.
-    assert "alegar" in texto or "alegacion" in texto or "alegación" in texto, (
-        f"El aviso de {tipo.upper()} no advierte de que las cifras pueden cambiar "
-        "por alegaciones; tal como queda, se lee como una resolución firme."
-    )
+    texto = _texto_visible(tipo).lower()
+    alegaciones = any(p in texto for p in ("alegar", "alegacion", "alegación"))
+
+    if FASE[tipo] == "provisional":
+        assert "provisional" in texto
+        assert alegaciones, (
+            f"El aviso de {tipo.upper()} no advierte de que las cifras pueden "
+            "cambiar por alegaciones; tal como queda, se lee como firme."
+        )
+    else:
+        assert "definitiva" in texto, (
+            f"El aviso de {tipo.upper()} ya no es una propuesta: tiene que decir "
+            "que la resolución es definitiva."
+        )
+        assert not alegaciones, (
+            f"El aviso de {tipo.upper()} sigue hablando de alegaciones, y ese "
+            "trámite se cerró al publicarse la definitiva."
+        )
 
 
 @pytest.mark.parametrize("tipo", sorted(AVISOS))
@@ -228,25 +267,59 @@ def test_el_plazo_de_eell_no_se_da_como_fecha_cerrada():
     )
 
 
-def test_el_plazo_de_epa_se_da_cerrado_porque_se_puede():
-    """Aquí sería un exceso de cautela no dar la fecha.
+def test_el_aviso_de_epa_da_las_cifras_de_la_definitiva_y_no_las_de_la_propuesta():
+    """El banner de EPA se quedó obsoleto en producción, otra vez.
 
-    El plazo de EPA corre desde la publicación en la BDNS, y esa fecha es
-    pública: la propia BDNS la expone en
-    `GET /bdnstrans/api/convocatorias?vpd=GE&numConv=904714`, donde el documento
-    «Propuesta provisional de Resolución de concesión» lleva
-    `datPublicacion: 2026-11-04`. Diez días hábiles desde el día siguiente, sin
-    festivos nacionales por medio, dan el miércoles 18 de noviembre.
+    La definitiva salió el 21-12-2026 y durante un día entero el aviso siguió
+    diciendo que la convocatoria «sigue en trámite», con las cifras de la
+    propuesta: 444 beneficiarias, 196 sin fondos, 119 excluidas. Las buenas son
+    448, 189 y 122. Ningún test lo cazó porque todos miraban si el aviso debía
+    existir, y debía: lo que había cambiado era su contenido.
+
+    Las cifras salen del parser de la resolución definitiva, así que si algún
+    día se reparsea y cambian, este test lo dice.
     """
-    plano = " ".join(_pagina("epa").split())
-    assert "diez días" in plano and "hábiles" in plano
-    assert "18 de noviembre de 2026" in plano, (
-        "El aviso de EPA ha perdido el vencimiento del plazo de alegaciones."
+    _solo_mientras_el_aviso_siga_puesto("epa")
+    plano = _texto_visible("epa")
+
+    for cifra in ("448", "189", "122", "759"):
+        assert cifra in plano, (
+            f"El aviso de EPA ha perdido la cifra {cifra} de la resolución definitiva."
+        )
+    for vieja in ("444", "196", "119"):
+        assert vieja not in plano, (
+            f"El aviso de EPA sigue dando {vieja}, que es de la propuesta "
+            "provisional y ya no vale."
+        )
+    assert "21 de diciembre de 2026" in plano, (
+        "El aviso de EPA ha perdido la fecha de publicación de la definitiva."
     )
-    assert "en torno al" not in plano, (
-        "El plazo de EPA se ha vuelto aproximado. No hace falta: su fecha de "
-        "publicación es pública, al contrario que la notificación de EELL."
+    assert "sigue en trámite" not in plano, (
+        "El aviso de EPA sigue diciendo que la convocatoria está en trámite."
     )
+
+
+def test_las_cifras_del_aviso_de_epa_son_las_que_dice_el_parser():
+    """Que el banner no se escriba a ojo: tiene que cuadrar con los datos
+    extraídos de la resolución, no con lo que recordemos al redactarlo."""
+    _solo_mientras_el_aviso_siga_puesto("epa")
+    procesado = RAIZ / "data" / "processed" / "epas" / "2026" / "epas_2026.json"
+    if not procesado.exists():
+        pytest.skip("EPA 2026 aún no está parseado en este entorno")
+
+    datos = json.loads(procesado.read_text(encoding="utf-8"))
+    registros = datos if isinstance(datos, list) else datos.get("datos", datos)
+    recuento = {}
+    for r in registros:
+        recuento[r["estado"]] = recuento.get(r["estado"], 0) + 1
+
+    plano = _texto_visible("epa")
+    assert str(len(registros)) in plano, "el total de solicitudes no cuadra con el parser"
+    for estado in ("concedida", "excluida", "no_beneficiaria"):
+        assert str(recuento[estado]) in plano, (
+            f"el aviso no da la cifra de {estado} que sale del parser "
+            f"({recuento[estado]})"
+        )
 
 
 def test_la_portada_no_duplica_las_urls_de_los_documentos():

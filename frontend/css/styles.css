@@ -2103,6 +2103,28 @@ canvas {
     height: 360px;
 }
 
+/* Barras HORIZONTALES con el nombre de la entidad al lado: los dos «top 10»
+   de protectoras. Necesitan más alto que una gráfica normal porque cada barra
+   lleva hasta tres líneas de etiqueta —dos de nombre y una de «N
+   convocatorias»—, y diez barras de tres líneas no caben en 280 px.
+   Antes el nombre iba en una sola línea y simplemente se cortaba por la
+   derecha; ahora se parte, que se lee, pero ocupa. */
+.chart-container--barras {
+    /* La cuenta, para que no se toque a ojo: 10 barras, hasta 3 líneas por
+       etiqueta, 10 px de letra con interlineado 1.25 = 12,5 px por línea, o
+       sea 37,5 px de texto por barra. Con el eje X y los márgenes, 440 px
+       dejan ~41 px por barra. Con 400 salían 37,5 justos y volvían a rozarse. */
+    height: 440px;
+}
+
+/* Barras horizontales con MUCHAS filas pero etiqueta de una sola línea: el top
+   de provincias, que son quince. No necesita el alto de las de nombre largo,
+   pero sí más que una gráfica normal: en los 220 px de móvil le tocaban 12,3 px
+   por barra para etiquetas de 12,5, así que se pisaban por dos décimas. */
+.chart-container--barras-simples {
+    height: 360px;
+}
+
 /* Los dos roscos, uno al lado del otro dentro de la misma tarjeta. En móvil
    se apilan, que de lado quedarían demasiado pequeños para distinguir los
    trozos finos (excluidas y desistidas son porciones muy estrechas). */
@@ -2289,13 +2311,35 @@ canvas {
 }
 
 
-/* En móvil estrecho los gráficos reducen altura para no dominar el viewport */
+/* En móvil estrecho los gráficos reducen altura para no dominar el viewport.
+   OJO: esto vale para las gráficas de barras VERTICALES y los roscos, donde
+   el alto solo decide el tamaño del dibujo. En las horizontales el alto es lo
+   que reparte el sitio entre las etiquetas, así que encogerlas era justo lo
+   contrario de lo que hacía falta: las de «top 10» y las de causas acababan
+   con las etiquetas pisándose y las barras sin sitio.
+
+   Además, como esta regla va DESPUÉS de `.chart-container--alto` y tiene la
+   misma especificidad, les pisaba sus 360 px y las dejaba también en 220. Por
+   eso las dos variantes se repiten aquí con su propio valor: no es
+   redundancia, es lo que impide que la regla genérica se las lleve por
+   delante. */
 @media (max-width: 480px) {
     .chart-container {
         height: 220px;
     }
     .chart-container--donut {
         height: 180px;
+    }
+    /* En móvil el eje se estrecha, así que las frases parten en más líneas y
+       hace falta MÁS alto, no menos: 10 barras × 3 líneas necesitan ~410 px. */
+    .chart-container--alto {
+        height: 420px;
+    }
+    .chart-container--barras {
+        height: 470px;
+    }
+    .chart-container--barras-simples {
+        height: 380px;
     }
 }
 
@@ -2344,6 +2388,15 @@ canvas {
     border-radius: 50%;
     flex-shrink: 0;
 }
+
+/* Los cuatro estados, cada uno leyendo su variable. Antes iban escritos a mano
+   en el HTML de la portada y el ámbar se había quedado atrás: la leyenda decía
+   #D97706 (que es el color de acento) mientras las páginas de estadísticas
+   pintaban el mismo estado de #B45309. Aquí no puede volver a pasar. */
+.leyenda-item__color--concedida       { background-color: var(--estado-concedida); }
+.leyenda-item__color--no-beneficiaria { background-color: var(--estado-no-beneficiaria); }
+.leyenda-item__color--excluida        { background-color: var(--estado-excluida); }
+.leyenda-item__color--desistida       { background-color: var(--estado-desistida); }
 
 /* Aviso de pendiente cuando el endpoint no está listo */
 .ranking-pendiente {
@@ -4419,6 +4472,91 @@ details[open] .admin-resueltas__summary::before { content: '▼ '; }
     min-width: 200px;
 }
 
+/* Tabla del punto de corte y su gráfica, al lado.
+
+   Columnas ASIMÉTRICAS, y no mitad y mitad como en el primer intento. El
+   contenedor de la portada está en `max-width: 1200px`, así que quedan unos
+   1.140 útiles: a partes iguales tocaban ~550 por lado y la tabla —siete
+   columnas, con celdas como «Colonias 41 · Abandonados 45,55», cuya palabra
+   más larga ya pide unos 95 px— se iba a scroll y aparecía cortada justo donde
+   empezaba la tarjeta. Con 1,55fr contra 1fr la tabla se queda cerca de 680 y
+   la gráfica con unos 435, que le bastan porque solo pinta los años en que
+   hubo corte: cuatro, no seis.
+
+   Y el corte va en 900px, no en 1200. El fallo de la primera versión fue poner
+   `max-width: 1200px`, que mide el VIEWPORT: en una ventana de 1280 no se
+   activaba aunque el contenedor siguiera limitado a 1200.
+
+   minmax(0, …) en las dos: sin él, una tabla ancha se niega a encogerse por
+   debajo de su contenido y desborda la rejilla. */
+.umbral-duo {
+    display: grid;
+    grid-template-columns: minmax(0, 1.55fr) minmax(0, 1fr);
+    gap: var(--espacio-md);
+    align-items: start;
+}
+
+/* Cinturón además del tirante: `minmax(0, …)` deja que la columna encoja, pero
+   el que tiene que recortar la tabla es su propio envoltorio. Sin `min-width:
+   0` un elemento con `overflow-x: auto` dentro de una rejilla sigue pudiendo
+   tomar el ancho de su contenido —el mínimo automático de un grid item es su
+   contenido, no cero— y entonces la tabla se sale de su columna y la tarjeta
+   de al lado, que se pinta después, le queda encima. */
+.umbral-duo .umbral-wrapper {
+    min-width: 0;
+}
+
+/* En la rejilla el hueco lo pone el gap.
+
+   Y el mismo ancho máximo que la tabla, con el mismo centrado. Lado a lado no
+   hace nada —la columna derecha ya es más estrecha que 640—, así que no hace
+   falta meterlo en el @media: cuenta solo cuando se apila, que es donde la
+   gráfica se estiraba al contenedor entero y quedaba más ancha que la tabla.
+   Fuera del @media, además, no depende de que el @media entre. */
+.umbral-grafico {
+    margin-bottom: 0;
+    max-width: 640px;
+    margin-inline: auto;
+}
+
+/* Más baja que las gráficas de ancho completo (280px): aquí va en media
+   columna y al lado de una tabla, así que lo que manda es no pasarse de alto
+   respecto a ella. Con cuatro años y tres series sigue leyéndose. */
+.umbral-grafico .chart-container {
+    height: 220px;
+}
+
+/* El corte va en 1100px y no en 900. Con 900 quedaba una franja —entre 900 y
+   ~1100— en la que seguían lado a lado pero la tabla ya no cabía en su columna:
+   se metía por debajo de la tarjeta antes de llegar a apilarse. La cuenta: la
+   tabla pide sus 640px (`.umbral-wrapper`), la columna izquierda se lleva
+   1,55/2,55 del hueco menos el gap, así que hacen falta ~1.080px de contenedor,
+   y el contenedor es el ancho de ventana menos el padding de página. */
+@media (max-width: 1100px) {
+    .umbral-duo {
+        grid-template-columns: minmax(0, 1fr);
+    }
+}
+
+/* Botón de descarga que empieza oculto. configurarDescarga() lo muestra
+   poniendo display:inline-flex en el style del elemento, que gana a esta clase
+   por especificidad. Existe para no escribir style="display:none" en el HTML:
+   las demás gráficas lo llevan inline y son anteriores a esa regla. */
+.btn-descargar-png--oculto {
+    display: none;
+}
+
+/* Nota de ayuda bajo la primera fila de filtros.
+   No reutiliza .campo-nota (0.78rem) a propósito: ese tamaño queda por debajo
+   del suelo de legibilidad de 0.875rem que sigue el sitio, y cambiar .campo-nota
+   movería también los formularios de acceso y registro, que son otra revisión. */
+.filtros__nota {
+    margin: var(--espacio-sm) 0 0;
+    font-size: 0.875rem;
+    line-height: 1.5;
+    color: var(--color-gris-texto);
+}
+
 /* Fila de botones de acción del formulario de filtros */
 .filtros__botones {
     display: flex;
@@ -5443,6 +5581,12 @@ details[open] .admin-resueltas__summary::before { content: '▼ '; }
         grid-template-columns: 1fr;
         gap: 1.25rem;
     }
+    /* En móvil es donde los nombres parten en dos líneas —el ancho es la mitad—,
+       así que la fila necesita más aire todavía para que se siga viendo dónde
+       acaba cada ayuntamiento. */
+    .modal-ccaa__lista li {
+        padding: 0.65rem 0;
+    }
 }
 .modal-ccaa__col-titulo {
     font-size: 0.875rem;
@@ -5461,7 +5605,13 @@ details[open] .admin-resueltas__summary::before { content: '▼ '; }
     display:       flex;
     align-items:   baseline;
     gap:           0.5rem;
-    padding:       0.35rem 0;
+    /* 0.35rem dejaba 11 px entre municipios mientras que las dos líneas de un
+       nombre largo quedaban a 22 px por el line-height 1.6 del body: la
+       separación DENTRO de un nombre era mayor que la que había ENTRE nombres,
+       así que en pantallas estrechas las filas se fundían y no se veía dónde
+       acababa un ayuntamiento. Se sube el hueco de la fila y se baja el de las
+       líneas (ver .modal-ccaa__nombre) para que la jerarquía quede del derecho. */
+    padding:       0.5rem 0;
     border-bottom: 1px solid #f0f0f0;
     font-size: 0.875rem;
 }
@@ -5476,6 +5626,9 @@ details[open] .admin-resueltas__summary::before { content: '▼ '; }
     flex:        1;
     color:       var(--color-negro);
     font-size: 0.875rem;
+    /* Los nombres largos parten en dos líneas: con 1.6 se separaban más que las
+       propias filas. 1.35 las mantiene legibles y agrupadas. */
+    line-height: 1.35;
 }
 .modal-ccaa__importe {
     font-weight: 600;
@@ -6113,6 +6266,23 @@ details[open] > .lista-documentos__mas-summary::before { content: '▼ '; }
 
 .card-entidad__categoria {
     display: none;
+}
+
+/* Enlace a un documento concreto de la entidad, debajo de la descripción.
+
+   El selector lleva el `a` a propósito: `.card-entidad a` ya fija `order: 2`
+   —el del logo— y tiene MÁS especificidad que una clase sola, así que
+   `.card-entidad__documento` por sí misma no habría podido moverlo y el
+   enlace habría salido en mitad de la tarjeta sin que nada fallara.
+
+   Hoy solo lo usa GARRA, para su memoria y sus estatutos. No alojamos el
+   documento: enlazamos a la página de la entidad que lo publica, para que una
+   versión nueva no nos deje con una copia vieja sin enterarnos. */
+.card-entidad a.card-entidad__documento {
+    order: 4;
+    font-size: 0.875rem;
+    font-weight: 600;
+    color: var(--color-verde-enlace-pastel);
 }
 
 .card-entidad__descripcion {

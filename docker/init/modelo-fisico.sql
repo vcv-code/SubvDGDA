@@ -53,6 +53,11 @@ CREATE TABLE IF NOT EXISTS beneficiarios (
     id_benef    INT          NOT NULL AUTO_INCREMENT,
     cif         VARCHAR(20)  NULL                          COMMENT 'CIF o NIF de la entidad',
     nombre      VARCHAR(255) NOT NULL                      COMMENT 'Nombre completo de la entidad',
+    -- Otra forma oficial del municipio cuando el INE lo publica en dos lenguas
+    -- («Alacant» para el Ayuntamiento de Alicante). SOLO se usa para buscar:
+    -- no se muestra nunca, no sale en la API ni en el CSV. Lo calcula
+    -- scripts/data_processing/alias_busqueda.py al cargar.
+    alias_busqueda VARCHAR(255) NULL                       COMMENT 'Otra forma oficial del municipio (INE). Solo para buscar, no se muestra',
     tipo_benef  ENUM('asociacion','entidad_local') NOT NULL COMMENT 'Tipo de entidad beneficiaria',
     PRIMARY KEY (id_benef),
     UNIQUE KEY uq_cif (cif)

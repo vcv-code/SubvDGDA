@@ -1,7 +1,7 @@
 {
   "_meta": {
     "descripcion": "Catálogo de causas de exclusión por (tipo, año). Datos de referencia históricos e inmutables, revisados manualmente a partir de las resoluciones oficiales (BOE/DGDA). Se usan como fuente canónica porque las fuentes originales tienen huecos y erratas. La causa por entidad se guarda como código; este catálogo resuelve código -> motivo.",
-    "notas": "EELL 2025 sigue la numeración del ANEXO III oficial (1-41), no la tabla resumen 1-25. Corregidas dos erratas de la fuente oficial: 'Ley 38/2033' -> '38/2003' (EELL 2023 cód. 16 y 2024 cód. J) y 'cuplimentada' -> 'cumplimentada' (EPA 2025 cód. 13). EELL 2026 NO trae lista numerada: su resolución escribe la causa en prosa dentro de la fila de cada entidad, así que la numeración 1-6 es propia de este proyecto, ordenada por la disposición citada. Los 157 textos del documento se reducen a esas 6 causas; la variación restante es la disposición concreta y erratas de la fuente (4.1ª por 4.1º, 'quinta.5,a)', 'Cumplimiento' por 'Incumplimiento' en la causa 1). El campo texto_resolucion guarda la frase que identifica cada causa y es lo que usa normalizar_causa_exclusion.py. FAMILIAS: cada código lleva además una `familia`, que agrupa los de las cuatro convocatorias por el requisito que falla, no por su numeración. Hace falta porque los códigos no son comparables entre años: 2024 usa letras (A-M) y los demás números, y el «5» de 2023 no es el «5» de 2025. Sin familias, la gráfica de causas solo puede mostrar un año. El nombre legible de cada familia está en `_meta.familias`; aquí va solo el identificador, para no repetir el texto en 78 sitios.",
+    "notas": "EELL 2025 sigue la numeración del ANEXO III oficial (1-41), no la tabla resumen 1-25. Corregidas dos erratas de la fuente oficial: 'Ley 38/2033' -> '38/2003' (EELL 2023 cód. 16 y 2024 cód. J) y 'cuplimentada' -> 'cumplimentada' (EPA 2025 cód. 13). EELL 2026 NO trae lista numerada: su resolución escribe la causa en prosa dentro de la fila de cada entidad, así que la numeración 1-6 es propia de este proyecto, ordenada por la disposición citada. Los 157 textos del documento se reducen a esas 6 causas; la variación restante es la disposición concreta y erratas de la fuente (4.1ª por 4.1º, 'quinta.5,a)', 'Cumplimiento' por 'Incumplimiento' en la causa 1). El campo texto_resolucion guarda la frase que identifica cada causa y es lo que usa normalizar_causa_exclusion.py. FAMILIAS: cada código lleva además una `familia`, que agrupa los de las cuatro convocatorias por el requisito que falla, no por su numeración. Hace falta porque los códigos no son comparables entre años: 2024 usa letras (A-M) y los demás números, y el «5» de 2023 no es el «5» de 2025. Sin familias, la gráfica de causas solo puede mostrar un año. El nombre legible de cada familia está en `_meta.familias`; aquí va solo el identificador, para no repetir el texto en 78 sitios. EPA 2026 trae la lista en las páginas 36-37 de la resolución, bajo el rótulo «MOTIVOS DE EXCLUSIÓN», y **salta del 29 al 32**: los códigos 30 y 31 no existen, así que son 40 motivos numerados hasta el 42. La numeración NO es la de 2025 (allí el 1 es «no es una entidad de protección animal» y aquí es «no reúne la condición de beneficiaria»), por lo que los códigos de los dos años no son comparables. La lista va agrupada por epígrafes que no se guardan como campo pero cambian el sentido de dos bloques: los códigos 32 a 34 cuelgan de «CERTIFICADO AEAT (Solo cuando no se autoriza la consulta)» y los 35 a 39 de «CERTIFICADO DE SEGURIDAD SOCIAL (Solo cuando no se autoriza la consulta)», es decir, que no aportar el certificado solo excluye a quien además no autorizó a la Administración a consultarlo. El 42, «desistimiento voluntario durante el trámite de audiencia», es el que recoge a las tres entidades que renunciaron entre la propuesta provisional y la definitiva: la resolución las relaciona en el Anexo II de excluidas, y así se guardan, aunque su fundamento QUINTO las llame desistidas.",
     "familias": {
       "programa_colonias": "Programa municipal de colonias felinas",
       "cronograma": "Cronograma de actuaciones (Anexo II)",
@@ -250,6 +250,128 @@
       },
       "20": {
         "motivo": "Acreditación de la representación de la persona física que presenta la solicitud: No presentada."
+      }
+    },
+    "2026": {
+      "1": {
+        "motivo": "La entidad no reúne la condición de beneficiaria."
+      },
+      "2": {
+        "motivo": "Solicitud presentada fuera de plazo."
+      },
+      "3": {
+        "motivo": "Presentación de varias solicitudes por una misma entidad."
+      },
+      "4": {
+        "motivo": "Presentación mediante Registro Electrónico Común sin acreditación de incidencia técnica."
+      },
+      "5": {
+        "motivo": "Existencia de datos no ajustados a la realidad en los anexos o documentación aportada."
+      },
+      "6": {
+        "motivo": "Manipulación de documentos, acreditaciones o firmas."
+      },
+      "7": {
+        "motivo": "Concurrencia de alguna de las prohibiciones previstas en el artículo 13 de la Ley 38/2003, de 17 de noviembre, General de Subvenciones."
+      },
+      "8": {
+        "motivo": "Anexo I no presentado."
+      },
+      "9": {
+        "motivo": "Anexo I no presentado en modelo oficial."
+      },
+      "10": {
+        "motivo": "Anexo I incompleto o incorrectamente cumplimentado."
+      },
+      "11": {
+        "motivo": "Anexo I no firmado por representante legal o persona con poder bastante."
+      },
+      "12": {
+        "motivo": "Anexo II no presentado."
+      },
+      "13": {
+        "motivo": "Anexo II no presentado en modelo oficial."
+      },
+      "14": {
+        "motivo": "Anexo II incompleto."
+      },
+      "15": {
+        "motivo": "Anexo II no firmado por representante legal o persona con poder bastante."
+      },
+      "16": {
+        "motivo": "Anexo III no presentado."
+      },
+      "17": {
+        "motivo": "Anexo III no presentado en modelo oficial."
+      },
+      "18": {
+        "motivo": "Anexo III incompleto."
+      },
+      "19": {
+        "motivo": "Anexo III no firmado por representante legal o persona con poder bastante."
+      },
+      "20": {
+        "motivo": "Anexo IV no presentado."
+      },
+      "21": {
+        "motivo": "Anexo IV no presentado en modelo oficial."
+      },
+      "22": {
+        "motivo": "Anexo IV incompleto."
+      },
+      "23": {
+        "motivo": "Anexo IV no firmado por representante legal o persona con poder bastante."
+      },
+      "24": {
+        "motivo": "No aporta NIF definitivo."
+      },
+      "25": {
+        "motivo": "Aporta NIF provisional y no definitivo."
+      },
+      "26": {
+        "motivo": "No aporta documentación acreditativa de la representación."
+      },
+      "27": {
+        "motivo": "La documentación aportada no acredita suficientemente la representación o el poder bastante de la persona firmante."
+      },
+      "28": {
+        "motivo": "No aporta estatutos."
+      },
+      "29": {
+        "motivo": "No se acredita la inscripción registral de la entidad."
+      },
+      "32": {
+        "motivo": "No aporta certificado de la Agencia Estatal de Administración Tributaria."
+      },
+      "33": {
+        "motivo": "Certificado de la Agencia Estatal de Administración Tributaria no vigente."
+      },
+      "34": {
+        "motivo": "Certificado de la Agencia Estatal de Administración Tributaria no válido para subvenciones públicas."
+      },
+      "35": {
+        "motivo": "No aporta certificado de la Seguridad Social."
+      },
+      "36": {
+        "motivo": "Certificado de la Seguridad Social no vigente."
+      },
+      "37": {
+        "motivo": "Certificado de la Seguridad Social no válido para subvenciones públicas."
+      },
+      "38": {
+        "motivo": "Certificado de inexistencia de inscripción en la Seguridad Social, sin declaración responsable de no tener trabajadores."
+      },
+      "39": {
+        "motivo": "Certificado de inexistencia de inscripción en la Seguridad Social, con declaración responsable de no tener trabajadores no firmada por representante legal o persona con poder bastante."
+      },
+      "40": {
+        "motivo": "No identifica el órgano administrativo y la fecha de presentación de la documentación que manifiesta obrar en poder de la Administración."
+      },
+      "41": {
+        "motivo": "Documentación preceptiva no presentada en castellano."
+      },
+      "42": {
+        "motivo": "Desistimiento voluntario de la solicitud durante el trámite de audiencia."
       }
     }
   },

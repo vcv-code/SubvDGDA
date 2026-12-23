@@ -419,16 +419,21 @@ UNION ALL SELECT 'agrupaciones',       COUNT(*) FROM agrupaciones
 UNION ALL SELECT 'agrupacion_miembros',COUNT(*) FROM agrupacion_miembros;"
 ```
 
-Recuentos esperados tras la primera carga completa:
+Recuentos tras una carga completa, a 22 de diciembre de 2026 (las diez
+convocatorias publicadas, EPA 2026 incluida):
 
 | Tabla | Filas |
 |---|---|
-| convocatorias | 8 |
-| beneficiarios | 3103 |
-| solicitudes | 6396 |
-| concesiones | 2623 |
-| agrupaciones | 13 |
-| agrupacion_miembros | 72 |
+| convocatorias | 10 |
+| beneficiarios | 3550 |
+| solicitudes | 8297 |
+| concesiones | 3107 |
+| agrupaciones | 34 |
+| agrupacion_miembros | 155 |
+
+`beneficiarios` (3550) tiene 48 filas más que las entidades solicitantes que
+publica la portada (3502): son miembros de agrupación que nunca presentaron
+solicitud por su cuenta.
 
 > **Nota sobre el schema:** el script `docker-entrypoint-initdb.d` solo se ejecuta cuando el volumen Docker está vacío (primera creación). Si el contenedor se recrea con un volumen existente vacío, hay que aplicar el schema manualmente con el paso 3.
 

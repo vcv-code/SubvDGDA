@@ -45,18 +45,29 @@ function aniosDe(porAnio) {
 
 /**
  * Paleta de colores para los gráficos.
- * Valores literales porque Chart.js no acepta variables CSS.
+ *
+ * Chart.js no entiende var(--loquesea), así que hay que darle un hex ya
+ * resuelto. Los cuatro colores de estado se leen de las variables CSS, igual
+ * que en las páginas de estadísticas: así el donut, la leyenda de debajo y los
+ * badges de las fichas no pueden separarse. (Pasó: el ámbar de la portada se
+ * quedó en #D97706 cuando la variable ya era #B45309.) El hex que va detrás es
+ * solo un respaldo por si la hoja de estilos no ha cargado.
  */
+const _raiz = getComputedStyle(document.documentElement);
+function colorEstado(nombre, respaldo) {
+    return _raiz.getPropertyValue(`--estado-${nombre}`).trim() || respaldo;
+}
+
 const COLORES = {
     verdeOscuro:    '#1A3429',
     verdeMedio:     '#2DC26C',
     verdeClaro:     '#A5D6A7',
     verdeFondo:     'rgba(26, 52, 41, 0.10)',
     azul:           '#1565C0',
-    concedida:      '#2E7D32',
-    noBeneficiaria: '#D97706',
-    excluida:       '#C62828',
-    desistida:      '#6B7280',
+    concedida:      colorEstado('concedida',       '#2E7D32'),
+    noBeneficiaria: colorEstado('no-beneficiaria', '#B45309'),
+    excluida:       colorEstado('excluida',        '#C62828'),
+    desistida:      colorEstado('desistida',       '#6B7280'),
     grisTexto:      '#616161',
     grisMedio:      '#E0E0E0',
 };
@@ -281,6 +292,7 @@ async function cargarDatos() {
         crearGraficoBarras(datos.por_anio);
         mostrarTasaExito(datos);
         poblarUmbrales(datos.umbrales);
+        crearGraficoUmbral(datos.umbrales);
 
     } catch (error) {
         // Si hay cualquier fallo (sin conexión, backend caído, JSON inválido...)
@@ -335,11 +347,11 @@ function mostrarMetricas(datos) {
     // al número grande: siete mil y pico solicitudes no dicen nada hasta que se
     // sabe cuántas llegan a algo.
     //
-    // EL PERIODO NO ES ADORNO. Sin «desde 2021», quien divida 2659 entre 7538
-    // se lleva un 35 % y lo lee como la tasa de hoy. No lo es: en los primeros
+    // EL PERIODO NO ES ADORNO. Sin «desde 2021», quien divida 3107 entre 8297
+    // se lleva un 37 % y lo lee como la tasa de hoy. No lo es: en los primeros
     // años las protectoras cobraban casi todas porque no había corte por
     // presupuesto —empieza en 2024—, y eso tira la media hacia arriba. Las
-    // tasas de hoy, 53 % y 3,2 %, están en la tarjeta de los roscos, que dice
+    // tasas de hoy, 59 % y 3,2 %, están en la tarjeta de los roscos, que dice
     // «en la última convocatoria resuelta».
     //
     // El año sale de los datos: el día que entre una convocatoria anterior,
@@ -392,8 +404,8 @@ function mostrarMetricas(datos) {
     // número grande: «entidades solicitantes» se entiende sin esfuerzo como
     // «entidades que reciben», y son menos de la mitad.
     //
-    // No se calcula aquí una proporción a propósito: 1.263 sobre 3.361 es el
-    // 37,6 %, que no es «una de cada tres» ni «dos de cada cinco». Puestas las
+    // No se calcula aquí una proporción a propósito: 1.333 sobre 3.502 es el
+    // 38,1 %, que no es «una de cada tres» ni «dos de cada cinco». Puestas las
     // dos cifras, el lector compara sin que la página redondee por él.
     const refEntidades = document.getElementById('entidades-referencia');
     const nConAyuda = datos.entidades_con_ayuda;
@@ -680,7 +692,7 @@ function crearGraficoLinea(porAnio) {
     pintarAvisoIncompletos('nota-grafico-linea', porAnio);
     configurarDescarga(instancia, 'btn-dl-linea', 'solicitudes-presentadas-y-concedidas.png');
     configurarModal(instancia, 'Lo que se pide y lo que se concede', `
-<p>La barra clara son las solicitudes que se presentan cada año y la oscura, las que acaban recibiendo ayuda. Lo que cuenta la gráfica es el hueco entre las dos, que no deja de ensancharse: en 2021 se presentaron 328 y se concedieron 301; en 2025 se presentaron 2.155 y se concedieron 486.</p>
+<p>La barra clara son las solicitudes que se presentan cada año y la oscura, las que acaban recibiendo ayuda. Lo que cuenta la gráfica es el hueco entre las dos: en 2021 se presentaron 328 y se concedieron 301; en 2025 se presentaron 2.155 y se concedieron 486. En 2026 el hueco se estrecha un poco por primera vez —1.901 solicitudes y 484 concesiones—, pero no porque haya más dinero: hay menos solicitantes. Las concesiones siguen siendo las mismas 484.</p>
 <p>El dinero explica el hueco, precisamente porque no se mueve: unos 2 millones para protectoras y otros 1,95 para administraciones, año tras año. Con el presupuesto clavado y el número de solicitantes subiendo, la proporción que recibe ayuda solo puede bajar.</p>
 <p>4 millones para protección animal en toda España pueden parecer mucho… hasta que los comparas.</p>
 <p>El gasto público estatal supera actualmente los 200.000 millones de euros anuales. Eso significa que esta partida representa aprox. un 0,0019&nbsp;% del gasto: unos 0,08&nbsp;€ por habitante al año.</p>
@@ -715,11 +727,12 @@ function crearGraficoDonut(datos) {
     // sin presupuesto. Son dos repartos casi opuestos: el promedio no es
     // ninguno de los dos.
     // La ÚLTIMA convocatoria resuelta de cada línea, no la suma de todos los
-    // años. Acumulando, el rosco de protectoras salía verde al 74 %, porque
+    // años. Acumulando, el rosco de protectoras salía verde al 71 %, porque
     // hasta 2023 esa convocatoria no tenía corte por presupuesto: cobraban
     // todas las que cumplían. Los tres primeros años compensaban a los dos
-    // últimos y escondían el cambio de régimen. En 2025 el trozo verde es del
-    // 53 % y un tercio del rosco son entidades que se quedaron sin dinero.
+    // últimos y escondían el cambio de régimen. En 2026 el trozo verde es del
+    // 59 % y una cuarta parte del rosco son entidades que se quedaron sin
+    // dinero.
     const ultimaDe = (tipo) => porAnio
         .filter(d => d.tipo === tipo && d.total)
         .reduce((mejor, d) => (!mejor || d.anio > mejor.anio) ? d : mejor, null);
@@ -795,7 +808,7 @@ function crearGraficoDonut(datos) {
     // entera, así que solo puede llamarse UNA vez o salen dos botones iguales.
     configurarModal(instEpa, 'Distribución por estado y tasa de concesión', `
 <p>Cada rosco es la <strong>última convocatoria resuelta</strong> de su línea, no la suma de todos los años. Acumulando se mezclan regímenes distintos: en protectoras, hasta 2023 no había corte por presupuesto —cobraban todas las que cumplían— y el corte no empieza hasta 2024, así que las primeras convocatorias compensan a las últimas y esconden el cambio.</p>
-<p>Los dos repartos son casi opuestos. En las <strong>protectoras</strong> el trozo verde sigue siendo el mayor, pero ya solo algo más de la mitad, y un tercio del rosco son entidades que cumplían y se quedaron sin dinero. En las <strong>entidades locales</strong> el trozo grande es directamente el naranja: ayuntamientos con puntuación válida que quedan fuera porque el crédito se agota antes de llegar a ellos.</p>
+<p>Los dos repartos son casi opuestos. En las <strong>protectoras</strong> el trozo verde sigue siendo el mayor, pero no llega a tres quintos, y una cuarta parte del rosco son entidades que cumplían y se quedaron sin dinero. En las <strong>entidades locales</strong> el trozo grande es directamente el naranja: ayuntamientos con puntuación válida que quedan fuera porque el crédito se agota antes de llegar a ellos.</p>
 <p>El porcentaje que hay junto a cada rosco es ese mismo trozo verde dicho en números. La distancia entre los dos es la razón de que las líneas no se promedien nunca: un único dato conjunto no le pasa a ninguna de las dos, y la evolución año a año está en la gráfica de arriba.</p>
 <p>Esto refleja que la demanda real de recursos para protección animal es estructuralmente muy superior a los fondos disponibles cada año.</p>
 <p>La gráfica también muestra otro problema importante: una parte de las solicitudes queda excluida o desistida por cuestiones burocráticas, documentación o plazos. Muchas protectoras y pequeños ayuntamientos funcionan con voluntariado, escasos recursos administrativos y una carga de trabajo enorme, por lo que afrontar procedimientos complejos y cambiantes resulta especialmente difícil.</p>
@@ -898,7 +911,7 @@ function crearGraficoBarras(porAnio) {
     });
     configurarDescarga(instancia, 'btn-dl-barras', 'porcentaje-concesion.png');
     configurarModal(instancia, 'Qué porcentaje consigue ayuda, año a año', `
-<p>Las dos líneas caen, y no por el mismo motivo ni desde el mismo sitio. En las <strong>protectoras</strong> casi todas las solicitudes recibían ayuda al principio; hoy la reciben alrededor de la mitad. En las <strong>entidades locales</strong> nunca hubo para todas: se empezó concediendo a una de cada diez y hoy es cerca de una de cada treinta.</p>
+<p>Las dos líneas caen a lo largo de la serie, y no por el mismo motivo ni desde el mismo sitio. En las <strong>protectoras</strong> casi todas las solicitudes recibían ayuda al principio; hoy la reciben algo más de la mitad. En las <strong>entidades locales</strong> nunca hubo para todas: se empezó concediendo a una de cada diez y hoy es cerca de una de cada treinta. En 2026 las dos repuntan levemente (del 53&nbsp;% al 59&nbsp;% en protectoras, del 3,0&nbsp;% al 3,2&nbsp;% en entidades locales), y conviene leerlo por lo que es: se presentaron menos, no se repartió más.</p>
 <p>Lo que baja no es la calidad de las solicitudes, es la proporción. El presupuesto lleva años congelado en torno a 2 millones por convocatoria mientras el número de solicitantes crece, así que la nota de corte sube y quedarse fuera depende cada vez menos de hacerlo mal y cada vez más de cuántos lo hagan bien.</p>
 <p>Las protectoras continúan sosteniendo una parte esencial del sistema mediante rescates, acogidas, atención veterinaria y trabajo voluntario. Al mismo tiempo, muchas administraciones pequeñas y medianas se encuentran sobrepasadas por el volumen de trabajo y las exigencias burocráticas asociadas a la normativa estatal.</p>
 <p>No obstante, parte del problema no parece deberse únicamente a falta de medios. En muchos casos también existe escasa implicación institucional y poco interés real en aplicar las obligaciones de bienestar animal vigentes desde hace más de 3 años y medio, lo que provoca grandes diferencias entre territorios: mientras algunos ayuntamientos intentan adaptarse, otros continúan incumpliendo o retrasando medidas básicas sin apenas consecuencias ni mecanismos efectivos de control.</p>
@@ -913,11 +926,11 @@ function mostrarTasaExito(datos) {
     const porAnio = datos.por_anio || [];
 
     // Se muestra la ÚLTIMA convocatoria resuelta de cada línea, no el acumulado
-    // de todos los años. El acumulado daba un 74 % de concesión en protectoras
+    // de todos los años. El acumulado daba un 71 % de concesión en protectoras
     // que ya no describe nada: hasta 2023 esa convocatoria no tenía corte por
     // presupuesto —cobraban todas las que cumplían— y el corte no empieza hasta
     // 2024. Mezclar un régimen sin corte con el actual produce un número que no
-    // le pasa a ninguna convocatoria real. En 2025 se concedió el 53 %.
+    // le pasa a ninguna convocatoria real. En 2026 se concedió el 59 %.
     //
     // La evolución completa está en la gráfica de al lado, que es su sitio.
     const ultimaDe = (tipo) => porAnio
@@ -993,6 +1006,258 @@ function celdaUmbral(item) {
 
 /** Rellena la tabla de umbrales en horizontal: una fila por tipo de entidad
  *  (EPA / EELL) y una columna por año (más recientes a la izquierda). */
+// ─────────────────────────────────────────────────────────────
+// GRÁFICO 4: LÍNEAS — Cómo ha subido el punto de corte
+// Datos: GET /estadisticas/ → umbrales[]  (los MISMOS que la tabla de al lado)
+//
+// Va junto a la tabla y no en su lugar: la tabla da el número exacto y la
+// gráfica da la forma, que es lo que una tabla de siete columnas no enseña.
+//
+// TRES líneas y no dos, aunque sean dos tipos de entidad: desde 2025 las
+// protectoras tienen UN CORTE DISTINTO POR LÍNEA DE AYUDA (colonias felinas y
+// animales abandonados), y en 2025 se separaron veinte puntos —35 y 55—. Meter
+// las dos en una sola media habría escondido justo eso. En 2024 coincidían en
+// 30, así que la de animales abandonados va discontinua: si no, al solaparse
+// parecería que solo hay una línea.
+//
+// CUIDADO AL LEERLA, y por eso se avisa en el subtítulo y en las conclusiones:
+// los dos baremos NO son comparables. Las protectoras puntúan sobre 100 y lo
+// alcanzan todos los años; en entidades locales la máxima observada no pasa de
+// 80 en 2023 ni de 90 en 2026. Comparten eje porque comparten unidad (puntos),
+// no porque un 45 de una valga lo mismo que un 45 de la otra.
+//
+// Los años sin corte quedan SIN PUNTO (null, no 0): en 2021, 2022 y 2023 las
+// protectoras no tenían corte —cobraba toda solicitud válida—, y un 0 ahí
+// diría lo contrario de lo que pasó. `spanGaps: false` deja el hueco a la
+// vista en vez de unir los extremos con una recta inventada.
+// ─────────────────────────────────────────────────────────────
+
+// Rótulo pegado a la línea, para las dos series de protectoras.
+//
+// Van del MISMO verde a propósito: son la misma convocatoria, solo que con un
+// corte por línea de ayuda. Distinguirlas por color obligaba a dos verdes
+// parecidos —medidos: el más claro quedaba a 1,36 de contraste del verde de
+// entidades locales, que es confundirse— o a una discontinua que desentonaba.
+// Rotulando cada línea, la leyenda baja a dos entradas y se lee sin ir y
+// volver a mirarla.
+//
+// El rótulo se pone en el año en que las dos líneas están MÁS SEPARADAS, no al
+// final: en 2026 van a 41 y 45,55, a nueve píxeles una de otra, y ahí los dos
+// textos se pisarían. Se calcula, así que el año que viene se recoloca solo.
+const etiquetasDeLinea = {
+    id: 'etiquetasDeLinea',
+    afterDatasetsDraw(chart) {
+        const ctx = chart.ctx;
+        chart.data.datasets.forEach((ds, i) => {
+            if (!ds.rotulo) return;
+            const punto = chart.getDatasetMeta(i).data[ds.rotuloIndice];
+            if (!punto) return;
+            ctx.save();
+            ctx.font = '600 11px Inter, system-ui, sans-serif';
+            ctx.fillStyle = ds.borderColor;
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            // Un trazo blanco por debajo para que el texto se lea aunque caiga
+            // encima de una línea de rejilla o de la otra serie.
+            ctx.lineWidth = 3;
+            ctx.strokeStyle = '#FFFFFF';
+            ctx.strokeText(ds.rotulo, punto.x, punto.y + ds.rotuloDesplazamiento);
+            ctx.fillText(ds.rotulo, punto.x, punto.y + ds.rotuloDesplazamiento);
+            ctx.restore();
+        });
+    },
+};
+
+
+function crearGraficoUmbral(umbrales) {
+    const canvas = document.getElementById('home-grafico-umbral');
+    if (!canvas || !umbrales || !umbrales.length) return;
+
+    const buscar = (tipo, anio) => umbrales.find(u => u.tipo === tipo && u.anio === anio);
+
+    // Ascendente, al revés que la tabla: una serie temporal se lee de
+    // izquierda a derecha. La tabla pone el año más reciente primero porque
+    // ahí lo que se consulta es el último dato.
+    //
+    // Y SOLO los años en que alguna de las dos convocatorias tuvo corte. En
+    // 2021 y 2022 no lo tuvo ninguna —las protectoras concedían a todas y la
+    // de entidades locales aún no existía—, así que eran dos columnas vacías
+    // que solo servían para estirar la gráfica. Se calcula, no se recorta a
+    // mano: el día que un año nuevo entre sin corte, desaparece solo. La
+    // tabla SÍ los conserva, porque ahí «Sin corte» es un dato que se lee.
+    const ANIOS = [...new Set(umbrales.map(u => u.anio))]
+        .sort((a, b) => a - b)
+        .filter(anio => ['eell', 'epa'].some(t => {
+            const u = buscar(t, anio);
+            return u && u.hubo_corte;
+        }));
+
+    const serieEell = ANIOS.map(anio => {
+        const u = buscar('eell', anio);
+        return (u && u.hubo_corte) ? u.umbral : null;
+    });
+    const serieEpa = (linea) => ANIOS.map(anio => {
+        const u = buscar('epa', anio);
+        if (!u || !u.hubo_corte) return null;
+        const l = (u.por_linea || []).find(x => x.linea === linea);
+        // `umbral` suelto cubre el caso de que una convocatoria futura vuelva
+        // a tener un corte único para las dos líneas.
+        return l ? l.umbral : (u.umbral !== null ? u.umbral : null);
+    });
+
+    const colonias    = serieEpa('colonias_felinas');
+    const abandonados = serieEpa('animales_abandonados');
+
+    // Un solo punto donde las dos valen lo mismo (2024: las dos a 30). Con dos
+    // marcadores exactamente encima el dibujo engorda y parece un dato raro,
+    // cuando lo que pasa es que ese año el corte fue único. Lo oculta SOLO UNA
+    // de las dos series —si lo hicieran las dos no quedaría ningún punto, que
+    // es el fallo de la primera versión—: manda colonias, que siempre lo pinta.
+    // Se calcula comparando valores y no fijando el año, así que si vuelve a
+    // repetirse funciona igual.
+    const radiosOcultandoRepetido = (propia, otra) =>
+        propia.map((v, i) => (v !== null && otra[i] === v) ? 0 : 4);
+
+    // Y el tramo que toca ese punto tampoco se traza. Un año en que las dos
+    // líneas cortaron a la misma puntuación no es el arranque de dos
+    // trayectorias: es un dato solo. Dos segmentos abriéndose desde él dibujan
+    // una bifurcación que no ocurrió —lo que ocurrió es que ese año el corte
+    // fue único—. El punto se queda suelto y las líneas empiezan donde empieza
+    // a haber dos cortes distintos. Se calcula comparando valores, igual que
+    // el punto: si un año vuelve a coincidir, se separa solo.
+    const esPuntoCompartido = (i) =>
+        colonias[i] !== null && colonias[i] === abandonados[i];
+    const soloEntreAniosDeDosCortes = {
+        borderColor: (ctx) => (
+            esPuntoCompartido(ctx.p0DataIndex) || esPuntoCompartido(ctx.p1DataIndex)
+        ) ? 'transparent' : undefined,
+    };
+
+    // Año en que las dos líneas están más separadas: ahí caben los rótulos.
+    let iRotulo = 0, mayorHueco = -1;
+    ANIOS.forEach((_, i) => {
+        if (colonias[i] === null || abandonados[i] === null) return;
+        const hueco = Math.abs(colonias[i] - abandonados[i]);
+        if (hueco > mayorHueco) { mayorHueco = hueco; iRotulo = i; }
+    });
+
+    const comun = {
+        borderWidth: 2.5, tension: 0.3,
+        pointRadius: 4, pointHoverRadius: 7, fill: false, spanGaps: false,
+    };
+
+    const instancia = new Chart(canvas, {
+        type: 'line',
+        plugins: [etiquetasDeLinea],
+        data: {
+            labels: ANIOS,
+            datasets: [
+                {
+                    ...comun,
+                    label: 'Entidades locales (EELL)',
+                    data: serieEell,
+                    borderColor: COLORES.verdeMedio,
+                    pointBackgroundColor: COLORES.verdeMedio,
+                },
+                {
+                    ...comun,
+                    label: 'Protectoras (EPA)',
+                    data: colonias,
+                    borderColor: COLORES.verdeOscuro,
+                    pointBackgroundColor: COLORES.verdeOscuro,
+                    segment: soloEntreAniosDeDosCortes,
+                    pointRadius: 4,   // colonias siempre pinta el punto
+                    rotulo: 'Colonias',
+                    rotuloIndice: iRotulo,
+                    rotuloDesplazamiento: colonias[iRotulo] > abandonados[iRotulo] ? -14 : 16,
+                },
+                {
+                    ...comun,
+                    label: 'Protectoras (EPA)',
+                    data: abandonados,
+                    borderColor: COLORES.verdeOscuro,
+                    pointBackgroundColor: COLORES.verdeOscuro,
+                    segment: soloEntreAniosDeDosCortes,
+                    pointRadius: radiosOcultandoRepetido(abandonados, colonias),
+                    rotulo: 'Abandonados',
+                    rotuloIndice: iRotulo,
+                    rotuloDesplazamiento: abandonados[iRotulo] > colonias[iRotulo] ? -14 : 16,
+                    // Fuera de la leyenda: las dos series son la misma
+                    // convocatoria y ya van rotuladas en la propia línea.
+                    hiddenInLegend: true,
+                },
+            ],
+        },
+        options: {
+            ...OPCIONES_BASE,
+            plugins: {
+                legend: {
+                    display: true, position: 'top',
+                    labels: {
+                        font: { family: 'Inter', size: 11 },
+                        color: COLORES.grisTexto,
+                        boxWidth: 12, boxHeight: 12,
+                        borderRadius: 3, useBorderRadius: true, padding: 12,
+                        // Dos entradas y no tres: las dos series de protectoras
+                        // comparten color y van rotuladas sobre la propia línea.
+                        filter: (item, data) => !data.datasets[item.datasetIndex].hiddenInLegend,
+                    },
+                },
+                tooltip: {
+                    callbacks: {
+                        // El tooltip SÍ las distingue: ahí es donde se consulta
+                        // el valor exacto, y «Protectoras (EPA)» dos veces con
+                        // números distintos no diría de cuál es cada uno.
+                        label: (ctx) => {
+                            const v = ctx.raw;
+                            if (v === null || v === undefined) return null;
+                            const n = Number(v).toLocaleString('es-ES', {
+                                minimumFractionDigits: 0, maximumFractionDigits: 2,
+                            });
+                            const quien = ctx.dataset.rotulo
+                                ? `Protectoras · ${ctx.dataset.rotulo.toLowerCase()}`
+                                : ctx.dataset.label;
+                            return ` ${quien}: ${n} puntos`;
+                        },
+                        // Un año sin corte no debe quedar mudo: si se dijera solo
+                        // "sin datos" parecería que falta el dato, y lo que pasa es
+                        // que no hubo corte porque llegó el dinero para todas.
+                        afterBody: (items) => {
+                            const anio = ANIOS[items[0].dataIndex];
+                            const epa = buscar('epa', anio);
+                            return (epa && !epa.hubo_corte)
+                                ? 'Protectoras: sin corte, se concedió a todas las válidas'
+                                : '';
+                        },
+                    },
+                },
+            },
+            scales: {
+                x: {
+                    grid:  { display: false },
+                    ticks: { font: { family: 'Inter', size: 11 }, color: COLORES.grisTexto },
+                },
+                y: {
+                    beginAtZero: true, max: 100,
+                    grid:  { color: COLORES.grisMedio },
+                    ticks: {
+                        font: { family: 'Inter', size: 11 }, color: COLORES.grisTexto,
+                        callback: (v) => v + ' p',
+                    },
+                },
+            },
+        },
+    });
+
+    // Sin modal de conclusiones, a diferencia de las otras gráficas de la
+    // portada: lo que hay que advertir —que los dos baremos no son
+    // comparables— ya está en el subtítulo, y encima de la tabla hay dos
+    // párrafos que explican los cortes de las dos convocatorias. Un botón más
+    // para repetirlo sobraba.
+    configurarDescarga(instancia, 'btn-dl-umbral', 'punto-de-corte.png');
+}
+
+
 function poblarUmbrales(umbrales) {
     const thead = document.getElementById('umbral-thead');
     const tbody = document.getElementById('umbral-tbody');
@@ -1065,16 +1330,17 @@ function poblarUmbrales(umbrales) {
  */
 // Solo hace falta una entrada mientras la convocatoria siga sin resolución
 // definitiva: en cuanto tiene fecha de resolución desaparece de GET /avisos/ y
-// su banner no se pinta. La de EELL 2026 se retiró el 26-11-2026, al cargar su
-// definitiva; la de EPA 2026 sigue porque la suya no ha salido.
+// su banner no se pinta.
+//
+// VACÍO A PROPÓSITO desde el 22-12-2026. La de EELL 2026 se retiró el
+// 26-11-2026 y la de EPA 2026 hoy, las dos al cargar sus datos definitivos.
+// No se borra la constante: la siguiente convocatoria sin resolver vuelve a
+// necesitarla, y el mecanismo que la pinta sigue montado alrededor.
 //
 // Ojo al redactar aquí: hay un test que busca la clave entre comillas en este
 // fichero para comprobar que la entrada se ha retirado de verdad. Escribir la
 // clave en un comentario, aunque sea para decir que ya no está, lo hace fallar.
-const DOCS_PROVISIONALES = {
-    'epa-2026':  'Ya hay <strong>propuesta de resolución provisional</strong>: '
-               + '<a href="estadisticas-epas.html#aviso-provisional-epa-2026">ver las cifras</a>.'
-};
+const DOCS_PROVISIONALES = {};
 
 /**
  * cargarAvisos()

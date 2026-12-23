@@ -394,9 +394,15 @@ def test_cada_mitad_se_lee_entera_y_lo_común_va_una_sola_vez():
             f"{tipo.upper()}: es idéntica en las dos y va una sola vez"
         )
 
-    assert index.count("leyenda-item__color") == 4, (
-        "la leyenda de los cuatro estados aparece repetida; debe ir una vez"
-    )
+    # Cuatro bolitas, una por estado, y la leyenda entera una sola vez. Se
+    # cuentan los modificadores y no la clase base porque cada bolita lleva
+    # las dos ("leyenda-item__color leyenda-item__color--excluida"), así que
+    # contar la base daría ocho sin que nada esté repetido.
+    for estado in ("concedida", "no-beneficiaria", "excluida", "desistida"):
+        assert index.count(f"leyenda-item__color--{estado}") == 1, (
+            f"la bolita de «{estado}» no aparece exactamente una vez: la "
+            f"leyenda es idéntica en las dos mitades y va una sola vez"
+        )
     assert 'id="tasa-kpi-pie"' not in index, (
         "ha vuelto la nota compartida; cada mitad lleva la suya"
     )

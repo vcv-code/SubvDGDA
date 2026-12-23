@@ -33,6 +33,10 @@ class Beneficiario(Base):
     id_benef   = Column(Integer, primary_key=True, autoincrement=True)
     cif        = Column(String(20), nullable=True, unique=True)
     nombre     = Column(String(255), nullable=False)
+    # Otra forma oficial del municipio cuando el INE lo publica en dos lenguas.
+    # SOLO para buscar: no se expone en ningún esquema de salida, así que no
+    # aparece ni en la API ni en el CSV. Ver scripts/data_processing/alias_busqueda.py.
+    alias_busqueda = Column(String(255), nullable=True)
     tipo_benef = Column(Enum("asociacion", "entidad_local"), nullable=False)
 
     solicitudes          = relationship("Solicitud", back_populates="beneficiario")
@@ -82,7 +86,7 @@ class Concesion(Base):
     id_solic  = Column(Integer, ForeignKey("solicitudes.id_solic"), nullable=False, unique=True)
     importe   = Column(DECIMAL(12, 2), nullable=False, default=0.00)
     linea     = Column(Enum("animales_abandonados", "colonias_felinas"), nullable=True)
-    tramo     = Column(SmallInteger, nullable=True)  # tramo de población (solo EELL 2025)
+    tramo     = Column(SmallInteger, nullable=True)  # tramo de población (EELL 2025 en adelante)
 
     solicitud  = relationship("Solicitud", back_populates="concesion")
     agrupacion = relationship("Agrupacion", back_populates="concesion", uselist=False)
