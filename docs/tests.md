@@ -4,19 +4,19 @@ El proyecto tiene dos niveles de pruebas:
 
 | Nivel | Cantidad | Herramienta |
 |-------|----------|-------------|
-| Tests automáticos | 913 funciones / 1.322 ejecuciones | pytest (sin Docker) |
+| Tests automáticos | 915 funciones / 1.324 ejecuciones | pytest (sin Docker) |
 | Pruebas manuales | 52 | Navegador + DevTools con Docker levantado |
-| **Total** | **913 funciones / 1.322 ejecuciones**, más 52 pruebas manuales | |
+| **Total** | **915 funciones / 1.324 ejecuciones**, más 52 pruebas manuales | |
 
 Las pruebas manuales se distribuyen en seis bloques: 6 de HTTPS/infraestructura, 13 de flujos del frontend, 10 de endpoints de la API vía `/docs`, 2 de caché y rate limiting, 14 de las funcionalidades nuevas de rama 10 (agrupaciones, tramos, URL persistence y bloque convocatorias en Home) y 6 de recuperación de contraseña (rama 11b).
 
-Nota sobre ejecución: **las 1.322 se recogen y corren sin Docker** — 1.309 pasan y 13 se saltan solas, las que piden un entorno que no está levantado. `test_https_config.py` y `test_rate_limiting.py` llegaron a necesitarlo, pero se reescribieron para comprobar los ficheros de configuración directamente, que es más rápido y no depende de tener el entorno levantado.
+Nota sobre ejecución: **las 1.324 se recogen y corren sin Docker** — 1.311 pasan y 13 se saltan solas, las que piden un entorno que no está levantado. `test_https_config.py` y `test_rate_limiting.py` llegaron a necesitarlo, pero se reescribieron para comprobar los ficheros de configuración directamente, que es más rápido y no depende de tener el entorno levantado.
 
 ---
 
 ## Sobre el conteo de tests
 
-A partir del archivo `test_scheduler.py` (verificación del calendario del cron) el proyecto incluye tests parametrizados. Pytest cuenta cada caso parametrizado como una ejecución independiente, por lo que el número de **ejecuciones** (1.322) es mayor que el número de **funciones de test** escritas (913). Ejemplo:
+A partir del archivo `test_scheduler.py` (verificación del calendario del cron) el proyecto incluye tests parametrizados. Pytest cuenta cada caso parametrizado como una ejecución independiente, por lo que el número de **ejecuciones** (1.324) es mayor que el número de **funciones de test** escritas (915). Ejemplo:
 
 ```python
 @pytest.mark.parametrize("day", [1, 5, 9, 13, 17, 21, 25, 29])
@@ -63,7 +63,7 @@ Los tests actuales prueban **lógica de la aplicación** (filtros, respuestas HT
 
 ## Tests automáticos (pytest)
 
-El proyecto incluye **913 funciones de test automáticas** (1.322 ejecuciones con pytest) distribuidas en 70 archivos que cubren la API REST, el sistema de autenticación, el panel de administración, la verificación de email, los refresh tokens, el formulario de contacto, el modo mantenimiento, el estado del plazo de las convocatorias, el pipeline de datos, los parsers, el sistema de logging, la configuración HTTPS, el endpoint de avisos, las cabeceras de caché, la configuración de rate limiting, el scheduler del cron, el helper de reintentos a la API BDNS, **el correo saliente** (STARTTLS, credenciales y enlaces de los correos) y **el despliegue con secretos propios** (credenciales fuera de los ficheros versionados y puertos de administración atados a la interfaz local).
+El proyecto incluye **915 funciones de test automáticas** (1.324 ejecuciones con pytest) distribuidas en 70 archivos que cubren la API REST, el sistema de autenticación, el panel de administración, la verificación de email, los refresh tokens, el formulario de contacto, el modo mantenimiento, el estado del plazo de las convocatorias, el pipeline de datos, los parsers, el sistema de logging, la configuración HTTPS, el endpoint de avisos, las cabeceras de caché, la configuración de rate limiting, el scheduler del cron, el helper de reintentos a la API BDNS, **el correo saliente** (STARTTLS, credenciales y enlaces de los correos) y **el despliegue con secretos propios** (credenciales fuera de los ficheros versionados y puertos de administración atados a la interfaz local).
 
 ### Cómo funcionan
 
@@ -91,7 +91,7 @@ un test), este resumen se **deriva de la propia suite** y se regenera en segundo
 
 ```bash
 pytest tests/ --collect-only -q            # lista todos los tests recogidos
-pytest tests/ --collect-only -q | grep -c "::"   # total de ejecuciones (1.322)
+pytest tests/ --collect-only -q | grep -c "::"   # total de ejecuciones (1.324)
 ```
 
 Recuento por archivo (**funciones** escritas / **ejecuciones** de pytest; solo
@@ -114,7 +114,7 @@ difieren en los once que usan `@pytest.mark.parametrize`: `test_accesibilidad_mo
 | `test_paginas_transparencia_herramientas.py` | 14 | 23 | **El reparto en tres páginas**: que el menú sea el mismo y en el mismo orden en las 21 páginas, que cada bloque viva en una sola, que la portada termine en el umbral, que ningún enlace mande a Recursos a por algo que se mudó y que cada página tenga un único `<h1>`. Y, desde el 23-12-2026, **el directorio de organizaciones**: que ningún enlace apunte a un dominio provisional de alojamiento (el de GARRA llevaba meses muerto), que los documentos de una entidad se enlacen en su web y no acaben en `.pdf`, y que el enlace a esos documentos conserve el `a` en su selector CSS, sin el cual pierde por especificidad y se coloca donde va el logo |
 | `test_descarga_png_ficha.py` | 16 | 16 | **La ficha descargable en PNG**: que los botones no salgan dentro de la imagen, que no se recorten las tablas con scroll, que el botón no aparezca antes de haber datos y que la imagen lleve fuente y fecha |
 | `test_busqueda_apostrofo.py` | 6 | 24 | Que el buscador **ignore cómo está escrito el apóstrofo**: las cuatro grafías del origen (`'`, `´`, `’` y comido) encuentran lo mismo, el AND entre palabras no se afloja y el umbral del expediente mide el patrón ya pelado |
-| `test_alias_busqueda.py` | 19 | 31 | Que un municipio se encuentre por sus **dos nombres oficiales**. Vigila las dos mitades: que el cruce con el INE siga dando los mismos 25 ayuntamientos —y ninguno de los falsos que daba el cruce por subcadena, cada uno de otra provincia—, y que el alias **encuentre sin mostrarse**, ni en la API ni en el CSV. Incluye el caso que cazó un bug real: recortar el artículo como prefijo de texto dejaba `AJUNTAMENT DE LLEIDA` en «EIDA» |
+| `test_alias_busqueda.py` | 21 | 33 | Que un municipio se encuentre por sus **dos nombres oficiales**. Vigila las dos mitades: que el cruce con el INE siga dando los mismos 25 ayuntamientos —y ninguno de los falsos que daba el cruce por subcadena, cada uno de otra provincia—, y que el alias **encuentre sin mostrarse**, ni en la API ni en el CSV. Incluye el caso que cazó un bug real: recortar el artículo como prefijo de texto dejaba `AJUNTAMENT DE LLEIDA` en «EIDA» Y desde el 23-12-2026, que **el diccionario del INE viaje con el repo**: estaba en `.gitignore` y nunca había llegado al servidor, donde la carga solo lo AVISA en vez de fallar. Un test lo exige para ese fichero y otro, general, saca del propio código las rutas que abre el cargador y las exige todas versionadas |
 | `test_nombre_unico_por_entidad.py` | 19 | 19 | Que una entidad tenga **un solo nombre y siempre el mismo**. Son 850 los CIF que el origen publica con más de una grafía, y el cargador se quedaba con la del primer registro que pasara: el test clave añade un año de mentira a un historial y exige que el nombre **no se mueva**. Vigila también que la coletilla «(AGRUPACIÓN CON…)» no entre en el nombre pero siga en el dataset, que la excepción de los acentos **no** llegue a las abreviaturas, que el nombre que te da una agrupación no gane al propio, y que los tres empates de `NOMBRE_ELEGIDO` sean grafías que la fuente publica de verdad |
 | `test_causa_visible_en_buscador.py` | 17 | 17 | Que la causa de exclusión se vea en la ficha rápida y en la ficha completa, con el escapado en un solo sitio, y que las columnas de importe y motivo solo salgan si tienen algo que contar |
 | `test_check_bdns.py` | 19 | 65 | Reintentos con backoff y detección de la resolución en la ficha de la BDNS |

@@ -274,11 +274,20 @@ docker/nginx-tls-prod/
 # es un mapa de por dónde intentar entrar).
 docs/privado/
 
-# Diccionario de municipios del INE, usado por scripts/revisar_duplicados.py
-# para comprobar que el nombre de un ayuntamiento cuadra con la provincia de su
-# CIF. Va con el resto de fuentes en data/raw/, pero a diferencia de las demás
-# NO se versiona: es de terceros y se descarga de www.ine.es.
-data/raw/ine/
+# El diccionario de municipios del INE SÍ se versiona, desde el 23-12-2026.
+#
+# Estuvo aquí ignorado, con el argumento de que es de terceros y se descarga de
+# www.ine.es. Era razonable mientras solo lo usara `scripts/revisar_duplicados.py`,
+# que es una herramienta de análisis y corre en local. Dejó de serlo cuando pasó
+# a usarlo el CARGADOR (`alias_busqueda.py`, llamado por `cargar_dataset.py`),
+# que corre en el servidor: allí el fichero no estaba, y la carga del 23-12-2026
+# avisó de que no calculaba alias de búsqueda. Ese día no hizo daño —los 25
+# alias los había puesto la migración, y la convocatoria que se cargaba no traía
+# ni una entidad local—, pero el año que viene sí lo haría, y en silencio.
+#
+# La lección, por si vuelve a aparecer la tentación: un fichero que necesita algo
+# que corre en el servidor TIENE que estar en el repo, venga de donde venga. Hay
+# un test que lo comprueba (tests/test_alias_busqueda.py).
 
 # Nota de pienso adaptada a un municipio concreto. La versión GENÉRICA sí se
 # versiona y se publica; esta no. Lleva las cuentas de la asociación (gasto

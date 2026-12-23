@@ -25,6 +25,7 @@ sin falsos, y que el alias encuentre sin filtrarse a la salida.
 import csv
 import io
 import re
+from pathlib import Path
 
 import pytest
 
@@ -36,6 +37,8 @@ from scripts.data_processing.alias_busqueda import (
     mover_articulo,
     nucleo_del_nombre,
 )
+
+RAIZ = Path(__file__).resolve().parent.parent
 
 #: Los 25 del cruce, con la forma que publica la fuente y la que faltaba.
 #: Escritos aquí a propósito: si el cruce deja de encontrar uno o se inventa
@@ -358,3 +361,82 @@ def test_das_y_dos_no_se_ignoran():
     assert "das" not in _STOPWORDS
     assert "dos" not in _STOPWORDS
     assert _palabras_clave("Dos Hermanas") == ["dos", "hermanas"]
+
+
+# ── Lo que el servidor necesita tiene que estar en el repo ────────────────
+
+def _versionado_en_git(ruta_relativa):
+    """¿Está ese fichero bajo control de versiones? None si no hay git."""
+    import subprocess
+    try:
+        r = subprocess.run(
+            ["git", "ls-files", "--error-unmatch", "--", ruta_relativa],
+            cwd=RAIZ, capture_output=True, text=True, timeout=20)
+    except (OSError, subprocess.SubprocessError):
+        return None
+    return r.returncode == 0
+
+
+def test_el_diccionario_del_ine_viaja_con_el_repo():
+    """Costó un aviso en producción el 23-12-2026, y conviene que no se repita.
+
+    `data/raw/ine/` estuvo en `.gitignore` con un argumento razonable: es un
+    fichero de terceros que se descarga del INE. Dejó de serlo cuando pasó a
+    usarlo el **cargador**, que corre en el servidor: allí el fichero no estaba
+    y `cargar_dataset` avisó de que no calculaba alias.
+
+    Aquel día no hizo daño —los 25 alias los había puesto la migración y la
+    convocatoria que se cargaba no traía ni una entidad local—, pero al cargar
+    una convocatoria de entidades locales sí lo haría, **y en silencio**: el
+    aviso se pierde en medio de la salida y nadie revisa a mano si a un
+    ayuntamiento nuevo le falta el alias.
+
+    La regla general, que es lo que de verdad vigila este test: un fichero que
+    necesite algo que corre en el servidor tiene que estar en el repositorio,
+    venga de donde venga.
+    """
+    versionado = _versionado_en_git("data/raw/ine/diccionario_municipios.xlsx")
+    if versionado is None:
+        pytest.skip("sin git disponible")
+    assert versionado, (
+        "data/raw/ine/diccionario_municipios.xlsx NO está versionado. Lo lee "
+        "alias_busqueda.py, al que llama cargar_dataset.py, que corre en el "
+        "servidor: si no viaja con el repo, allí no hay alias de búsqueda y "
+        "la carga solo lo AVISA, no falla."
+    )
+
+
+def test_todo_lo_que_lee_el_cargador_esta_versionado():
+    """La versión general del test de arriba, para lo que venga después.
+
+    Saca del propio código las rutas de datos que abre el cargador —y lo que
+    el cargador importa— y exige que estén todas en el repo. Si mañana alguien
+    añade una fuente nueva y se olvida de versionarla, salta aquí y no en el
+    servidor tres meses después.
+    """
+    import re
+
+    ficheros = [
+        RAIZ / "scripts/data_processing/cargar_dataset.py",
+        RAIZ / "scripts/data_processing/alias_busqueda.py",
+    ]
+    rutas = set()
+    for f in ficheros:
+        for ruta in re.findall(r'RAIZ / "([^"]+\.(?:json|xlsx|csv|xml))"',
+                               f.read_text(encoding="utf-8")):
+            rutas.add(ruta)
+
+    assert rutas, "no se encontró ninguna ruta de datos: ¿cambió la forma de escribirlas?"
+
+    sin_versionar = []
+    for ruta in sorted(rutas):
+        versionado = _versionado_en_git(ruta)
+        if versionado is None:
+            pytest.skip("sin git disponible")
+        if not versionado:
+            sin_versionar.append(ruta)
+
+    assert not sin_versionar, (
+        f"el cargador lee estos ficheros y NO están en el repo, así que no "
+        f"llegarán al servidor: {sin_versionar}"
+    )

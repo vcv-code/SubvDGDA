@@ -670,10 +670,12 @@ posibles duplicados por nombre, entidades sin CIF, CIF que no cuadra con la
 comunidad declarada, municipios cuyo nombre no cuadra con la provincia de su
 CIF, y **un mismo CIF usado por dos entidades distintas en el mismo documento**.
 
-Para lo último cruza con el diccionario de municipios del INE, que **no se
-versiona** (fichero de terceros); se descarga de `www.ine.es` y se coloca en
-`data/raw/ine/diccionario_municipios.xlsx`, o se indica con la variable
-`INE_MUNICIPIOS`. Sin él, las otras tres comprobaciones siguen funcionando.
+Para lo último cruza con el diccionario de municipios del INE,
+`data/raw/ine/diccionario_municipios.xlsx`, que **sí se versiona desde el
+23-12-2026** —antes no, y el día que el cargador pasó a necesitarlo resultó que
+nunca había llegado al servidor; está contado en `data/raw/ine/README.md`—. La
+variable `INE_MUNICIPIOS` permite apuntar a otra copia. Sin el fichero, las
+otras tres comprobaciones siguen funcionando.
 
 Un aviso importante sobre el método: **los tres dígitos de municipio del CIF no
 son el código del INE**. Los asigna Hacienda por orden de alta. Traducir el CIF
