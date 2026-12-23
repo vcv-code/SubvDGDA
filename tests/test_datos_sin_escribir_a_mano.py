@@ -1055,3 +1055,185 @@ def test_en_el_movil_la_foto_de_la_portada_no_se_pega_al_navbar():
         f"margin: {margen.group(1)} deja la foto pegada al navbar; el primer "
         f"valor del shorthand es el de arriba y no puede ser cero"
     )
+
+
+def test_el_modelo_de_cita_no_lleva_el_ano_escrito_a_mano():
+    """Una cita con el año puesto a mano envejece sin que falle nada.
+
+    La sección «Cómo citar estos datos» del aviso legal lleva un modelo de
+    referencia en norma APA, y una referencia necesita un año. Escribirlo en
+    el HTML es exactamente el fallo que da nombre a este fichero: el 1 de
+    enero la página empieza a ofrecer una cita vieja y nadie se entera,
+    porque no hay error, ni hueco, ni consola.
+
+    Lo rellena `fechas.js` con la fecha del navegador —que además es la
+    correcta: la fecha de consulta es la de quien lee, no la del servidor—.
+    El respaldo del HTML no puede inventar una fecha: `s. f.` es lo que la
+    norma pone cuando no consta el año.
+    """
+    html = (FRONT / "aviso-legal.html").read_text(encoding="utf-8")
+    sin_comentarios = re.sub(r"<!--.*?-->", "", html, flags=re.S)
+
+    modelo = re.search(
+        r'<p class="cita-modelo">(.*?)</p>', sin_comentarios, re.S
+    )
+    assert modelo, "no está el modelo de cita en el aviso legal"
+    cuerpo = modelo.group(1)
+
+    assert not re.search(r"\b(19|20)\d{2}\b", cuerpo), (
+        f"hay un año escrito a mano en el modelo de cita: {cuerpo.strip()[:120]}"
+    )
+    assert 'data-cita="anio"' in cuerpo, (
+        "el año de la cita tiene que salir de fechas.js, no del HTML"
+    )
+    assert "s.&nbsp;f." in cuerpo or "s. f." in cuerpo, (
+        "sin el respaldo «s. f.», si el script no corre la cita se queda con "
+        "un paréntesis vacío o, peor, con una fecha inventada"
+    )
+
+    # Y el script que lo rellena tiene que estar cargado en ESTA página.
+    assert "js/fechas.js" in html, (
+        "aviso-legal.html no carga fechas.js: los huecos se quedarían con el "
+        "texto de respaldo para siempre, sin que nada falle"
+    )
+
+
+def test_el_buscador_enlaza_al_como_citar_y_el_ancla_existe():
+    """Un ancla rota no da error: deja al lector en lo alto de otra página.
+
+    El enlace del pie de resultados apunta a `aviso-legal.html#como-citar`.
+    Si alguien renombra el `id` de la sección —o la quita— el enlace sigue
+    funcionando: lleva al aviso legal y se queda arriba del todo, a cuatro
+    secciones de lo que el lector buscaba. No hay 404 que lo delate.
+    """
+    buscador = (FRONT / "buscador.html").read_text(encoding="utf-8")
+    legal = (FRONT / "aviso-legal.html").read_text(encoding="utf-8")
+
+    enlace = re.search(r'href="aviso-legal\.html#([\w-]+)"', buscador)
+    assert enlace, "el buscador no enlaza a la sección de cómo citar"
+
+    ancla = enlace.group(1)
+    assert re.search(rf'id="{re.escape(ancla)}"', legal), (
+        f"el buscador enlaza a #{ancla}, pero ese id no existe en "
+        f"aviso-legal.html: el enlace dejaría al lector arriba del todo"
+    )
+
+
+def test_el_ano_del_copyright_no_esta_escrito_en_ninguna_pagina():
+    """Un «© 2026» clavado envejece de golpe en todo el sitio el 1 de enero.
+
+    Estaba escrito a mano en las 21 páginas que llevan pie. No rompe nada
+    —un aviso de copyright con el año viejo sigue siendo válido—, pero da
+    la impresión de web abandonada justo en la que se presenta como fuente
+    al día. Y corregirlo a mano son 21 ediciones cada enero.
+
+    Ahora el año lo pone `fechas.js`. El respaldo del HTML sí lleva un año,
+    y debe llevarlo: es el de publicación, un dato cierto, y es lo que ve
+    quien entre sin JavaScript. Lo que este test exige es que ese año viva
+    **dentro del hueco** y no suelto detrás del «©», que es la diferencia
+    entre un respaldo y un número olvidado.
+    """
+    paginas = sorted(FRONT.glob("*.html"))
+    assert paginas, "no se han encontrado páginas en frontend/"
+
+    sueltos, sin_script = [], []
+
+    for pagina in paginas:
+        html = pagina.read_text(encoding="utf-8")
+        if "©" not in html:
+            continue
+
+        # El año pegado al © sin pasar por el hueco.
+        if re.search(r"©\s*(19|20)\d{2}", html):
+            sueltos.append(pagina.name)
+
+        if 'data-fecha="anio-footer"' in html and "js/fechas.js" not in html:
+            sin_script.append(pagina.name)
+
+    assert not sueltos, (
+        f"estas páginas llevan el año del copyright escrito a mano: {sueltos}"
+    )
+    assert not sin_script, (
+        f"estas páginas tienen el hueco del año pero no cargan fechas.js, "
+        f"así que se quedarían con el año de respaldo para siempre: {sin_script}"
+    )
+
+
+def test_todas_las_paginas_con_pie_tienen_el_hueco_del_ano():
+    """Una página que se quede fuera no se nota: su pie parece normal.
+
+    Es el reverso del test de arriba. Aquel caza el año suelto; este caza
+    la página que se queda sin pie dinámico porque alguien la creó copiando
+    una plantilla vieja. Las dos a la vez, porque ninguna sola basta.
+    """
+    con_copyright, con_hueco = [], []
+
+    for pagina in sorted(FRONT.glob("*.html")):
+        html = pagina.read_text(encoding="utf-8")
+        if "Recopilación y Análisis de Subvenciones DGDA" not in html:
+            continue
+        con_copyright.append(pagina.name)
+        if 'data-fecha="anio-footer"' in html:
+            con_hueco.append(pagina.name)
+
+    assert con_copyright, "ninguna página lleva el aviso de copyright"
+    faltan = sorted(set(con_copyright) - set(con_hueco))
+    assert not faltan, (
+        f"estas páginas llevan el aviso de copyright sin el hueco del año: {faltan}"
+    )
+
+
+@pytest.mark.parametrize(
+    "selector, bloque",
+    [
+        ('<p class="footer-principal__aclaracion">', "aclaración"),
+        ('<div class="footer-principal__creditos">', "créditos"),
+    ],
+)
+def test_las_dos_frases_de_cada_bloque_del_pie_van_cada_una_en_su_linea(selector, bloque):
+    """Los dos bloques del pie llevan dos frases, y se leían como una.
+
+    En los créditos son la procedencia de los datos y el aviso de
+    copyright; en la aclaración, que la web es independiente y que no
+    tramita nada. En los dos casos iban seguidas y en una pantalla de
+    portátil la segunda arrancaba a mitad de renglón y se partía por donde
+    cayera. Lo vio Vero en el pie de la portada, primero uno y luego el
+    otro.
+
+    El salto es cosa del CSS y no del HTML —`display: block` sobre un
+    `span`, no un `<br>`—, así que el test comprueba las dos mitades: que
+    cada frase vaya envuelta en el marcado que le toca **y** que la regla
+    que lo hace visible exista. Con el marcado solo, los dos `span`
+    seguirían seguidos en la misma línea y no se notaría que falta nada.
+    """
+    cierre = "</p>" if selector.startswith("<p") else "</div>"
+    paginas = [
+        p for p in sorted(FRONT.glob("*.html"))
+        if selector in p.read_text(encoding="utf-8")
+    ]
+    assert paginas, f"ninguna página tiene el bloque de {bloque} del pie"
+
+    sin_partir = []
+    for pagina in paginas:
+        trozo = re.search(
+            re.escape(selector) + r"(.*?)" + re.escape(cierre),
+            pagina.read_text(encoding="utf-8"),
+            re.S,
+        )
+        if not trozo:
+            continue
+        if trozo.group(1).count('class="footer-linea"') != 2:
+            sin_partir.append(pagina.name)
+
+    assert not sin_partir, (
+        f"en estas páginas el bloque de {bloque} del pie no está partido en "
+        f"sus dos frases: {sin_partir}"
+    )
+
+    css = (FRONT / "css" / "styles.css").read_text(encoding="utf-8")
+    regla = re.search(r"\.footer-linea\s*\{([^}]*)\}", css)
+    assert regla, "no existe la regla .footer-linea"
+    assert "display: block" in regla.group(1), (
+        "sin `display: block` los dos span siguen seguidos en la misma línea: "
+        "el marcado estaría puesto y no se vería ninguna diferencia"
+    )

@@ -159,7 +159,8 @@ DOCUMENTOS_ALOJADOS = (
     "licitaciones-pienso-colonias-municipios.pdf",
     # Los cuatro de la asociación y los dos modelos, añadidos el 30-11-2026.
     # Dos de ellos —protecciones y esterilizar— se cambiaron el 1-12-2026 por
-    # versiones sin la marca de la asociación: ver DOCUMENTOS_DE_OTROS.
+    # versiones sin la marca de la asociación: ver DOCUMENTOS_DE_OTROS. El
+    # 23-12-2026 protecciones volvió a la versión firmada; esterilizar no.
     "guia-para-adoptantes-gatos.pdf",
     "protecciones-gatos-ventanas-balcones.pdf",
     "esterilizar-gato-madrid-clinicas.pdf",
@@ -179,8 +180,10 @@ DOCUMENTOS_ALOJADOS = (
 #: `protecciones` y `esterilizar` se sustituyeron por versiones del PDF sin la
 #: marca de la asociación —ni logo, ni cabecera, ni pie con su correo—, así que
 #: una atribución en la entrada ya no describiría el documento que se descarga.
-#: `protecciones` sigue aquí con otro origen: su apartado de Fuentes se apoya
-#: sobre todo en SOS Felinos, y eso tiene que verse en la web igual que antes.
+#: `esterilizar` sigue así. `protecciones` volvió el 23-12-2026 a la versión
+#: firmada, de modo que su entrada tiene **dos** orígenes que citar y los dos
+#: hacen falta: quién lo publica (la asociación) y en qué se apoya (SOS
+#: Felinos), que no es lo mismo y no se sustituyen el uno al otro.
 #: `guia-para-adoptantes-gatos` NO cambió: ese sí lleva la marca y sigue citada.
 DOCUMENTOS_DE_OTROS = {
     "gestion-etica-colonias-felinas-proyectos-cer.pdf": "fdcats.com",
@@ -393,19 +396,34 @@ def test_el_generador_de_portadas_sigue_ahi():
 
 
 # ── Las dos entradas largas, plegadas ────────────────────────────────────
+#: Cuánto texto puede dejar una entrada a la vista antes de plegar el resto.
+#: No es un gusto estético: con diecinueve entradas seguidas, las largas
+#: convierten la página en un muro y se deja de leer. Lo dijo Vero el
+#: 23-12-2026 —«a mí me gusta, pero la gente no lee mucho»— y el recuento le
+#: daba la razón: una entrada tenía 2.842 caracteres, cinco veces la media.
+#: El tope va holgado a propósito: vigila que no vuelva a aparecer un muro,
+#: no iguala las entradas, que no tienen por qué medir lo mismo.
+TOPE_VISIBLE = 1000
+
+
 def test_las_entradas_largas_se_pliegan_sin_esconder_de_que_van():
-    """Dos entradas llevaban cuatro y cinco párrafos, más que las once
-    restantes juntas. Se pliega el detalle, nunca la descripción.
+    """Se pliega el detalle, nunca la descripción.
 
     El `summary` tiene que decir QUÉ hay dentro: el buscador del navegador no
     entra en un `<details>` cerrado, así que si el rótulo no lo cuenta, ese
     texto deja de poder encontrarse en la página.
+
+    Este test NO cuenta cuántos plegados hay. Llegó a exigir exactamente dos,
+    y eso vigilaba el inventario de aquel día en vez de la regla: al plegar
+    cinco entradas más, el 23-12-2026, se puso rojo sin que nada estuviera
+    mal. Lo que se comprueba es la regla: ninguna entrada deja un muro de
+    texto a la vista, y todo lo que se pliega dice de qué va.
     """
     bloque = _bloque_lista()
     resumenes = re.findall(
         r'<summary class="lista-documentos__mas-summary">(.*?)</summary>',
         bloque, re.S)
-    assert len(resumenes) == 2, f"hay {len(resumenes)} plegados, se esperaban 2"
+    assert resumenes, "no hay ninguna entrada plegada"
     for texto in resumenes:
         limpio = " ".join(re.sub(r"<[^>]+>", "", texto).split())
         assert len(limpio) > 25, f"rótulo demasiado escueto: «{limpio}»"
@@ -423,6 +441,20 @@ def test_las_entradas_largas_se_pliegan_sin_esconder_de_que_van():
             f"la descripción visible se queda en {len(texto)} caracteres: "
             f"se ha plegado de más"
         )
+
+    # Y al revés: lo que se deja a la vista tampoco puede ser un muro.
+    largas = []
+    for clases, item in _entradas():
+        visible = item[:item.index("<details")] if "<details" in item else item
+        texto = " ".join(re.sub(r"<[^>]+>", " ", visible).split())
+        if len(texto) > TOPE_VISIBLE:
+            titulo = re.search(r'lista-documentos__titulo"[^>]*>(.*?)</a>', item, re.S)
+            nombre = " ".join(re.sub(r"<[^>]+>", " ", titulo.group(1)).split()) if titulo else "?"
+            largas.append(f"{nombre[:50]} ({len(texto)} caracteres)")
+    assert not largas, (
+        "estas entradas dejan más de "
+        f"{TOPE_VISIBLE} caracteres a la vista sin plegar nada: {largas}"
+    )
 
 
 def test_la_lista_va_sobre_blanco_dentro_del_bloque_de_color():
@@ -482,7 +514,12 @@ def test_el_sello_de_cada_portada_es_el_de_su_fichero():
 #: marca de la asociación y la entrada la cita; False = va sin ella.
 MARCA_DE_LA_ASOCIACION = {
     "guia-para-adoptantes-gatos.pdf": True,
-    "protecciones-gatos-ventanas-balcones.pdf": False,
+    # El 23-12-2026 volvió a True. La asociación reeditó el documento y la
+    # versión nueva va firmada: cabecera, pie en todas las páginas y `/Author`.
+    # Vero lo decidió así a sabiendas de que son ya dos de la misma entidad en
+    # la misma sección. La decisión del 1-12-2026 era evitar que apareciera de
+    # más; esta la revierte para este documento, y `esterilizar` sigue sin marca.
+    "protecciones-gatos-ventanas-balcones.pdf": True,
     "esterilizar-gato-madrid-clinicas.pdf": False,
 }
 
