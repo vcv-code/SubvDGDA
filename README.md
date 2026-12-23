@@ -325,6 +325,28 @@ Imprime el `?v=` de cada imagen, que hay que copiar al `src` de
 `herramientas.html`: nginx sirve los `.webp` con `expires 1y` y sin ese sello la
 portada nueva no le llega a quien ya tenía la vieja. `pytest tests/test_recursos_documentos.py` compara los dos y da el valor correcto si no cuadran.
 
+### Enlaces externos
+
+`scripts/comprobar_enlaces.py` — repasa los enlaces a otras webs que hay en las
+páginas del sitio (un centenar, la mayoría en el directorio de Recursos) y dice
+cuáles han dejado de responder. Un enlace roto no falla por nuestro lado: la
+página carga igual y nadie se entera, pero quien lo pulsa concluye que el
+directorio está abandonado. Ya pasó con una entidad que estrenó dominio propio
+y dejó caducar el provisional del alojamiento.
+
+```bash
+./venv/bin/python scripts/comprobar_enlaces.py          # tarda unos minutos
+./venv/bin/python scripts/comprobar_enlaces.py --todos  # incluye tipografías y CDN
+```
+
+**No es un test, y no debe serlo:** la batería no puede depender de la red
+—fallaría sin conexión y un servidor caído un rato dejaría el repo en rojo sin
+haber tocado nada—. Se lanza a mano al revisar Recursos o antes de desplegar.
+Solo da por caído lo que responde con un error del propio servidor; la falta de
+respuesta y los 400/403/429 van a una lista aparte, porque muchos sitios
+rechazan cualquier petición que no venga de un navegador y algunos dominios
+vivos no contestan según desde dónde se pregunte. Señala dónde mirar; no decide.
+
 ---
 
 ## Validación de datos

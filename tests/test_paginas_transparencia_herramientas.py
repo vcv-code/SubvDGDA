@@ -110,9 +110,19 @@ def test_la_portada_termina_en_el_umbral_de_puntuacion():
     html = _sin_comentarios((FRONT / "index.html").read_text(encoding="utf-8"))
     assert "Lo que la ley obliga a publicar" not in html
     secciones = re.findall(r'<h[23][^>]*>\s*([^<]{4,60})', html)
-    ultimo = " ".join(secciones[-1].split())
-    assert ultimo == "Umbral de puntuación", (
-        f"la portada ya no termina en el umbral, sino en «{ultimo}»"
+
+    # El bloque del umbral tiene DOS encabezados desde el 23-12-2026: el de la
+    # sección y el de la gráfica que se le puso al lado de la tabla. Lo que
+    # este test protege es que la portada siga terminando en ese bloque, no que
+    # el último encabezado sea literalmente uno concreto; antes comparaba con
+    # una sola cadena y saltó al añadir la gráfica, que está dentro del bloque.
+    DEL_BLOQUE_DEL_UMBRAL = {"Umbral de puntuación", "Cómo ha subido el punto de corte"}
+    ultimos = [" ".join(s.split()) for s in secciones[-2:]]
+    assert set(ultimos) <= DEL_BLOQUE_DEL_UMBRAL, (
+        f"la portada ya no termina en el umbral, sino en «{ultimos[-1]}»"
+    )
+    assert "Umbral de puntuación" in ultimos, (
+        "el encabezado de la sección del umbral debe seguir estando al final"
     )
 
 
@@ -277,3 +287,77 @@ def test_el_menu_de_movil_se_puede_recorrer_entero():
         "el panel limita el alto pero no deja desplazarse dentro: peor aún, "
         "porque recorta sin avisar"
     )
+
+
+# ── El directorio de organizaciones ───────────────────────────────────────
+#
+# Dos candados para dos fallos que no dan error: un enlace que lleva a un
+# dominio provisional de hosting —el de GARRA apuntó durante meses a
+# `lightblue-kangaroo-745053.hostingersite.com`, que ya ni responde— y un
+# enlace a documento que se descoloca dentro de la tarjeta por especificidad.
+# ──────────────────────────────────────────────────────────────────────────
+
+#: Dominios que un alojamiento reparte mientras la web no tiene el suyo. Una
+#: entidad que estrena dominio deja de renovar el provisional, así que un
+#: enlace a uno de estos caduca sin avisar.
+HOSTING_PROVISIONAL = (
+    "hostingersite.com",
+    "wixsite.com",
+    "netlify.app",
+    "vercel.app",
+    "000webhostapp.com",
+    "mybluehost.me",
+)
+
+
+@pytest.mark.parametrize("dominio", HOSTING_PROVISIONAL)
+def test_el_directorio_no_enlaza_a_dominios_provisionales(dominio):
+    """Un enlace roto en un directorio es peor que no tener el enlace.
+
+    Quien lo pulsa no concluye que la entidad cambió de web: concluye que el
+    directorio está abandonado. Y no da ningún error por nuestro lado.
+    """
+    html = (FRONT / "recursos.html").read_text(encoding="utf-8")
+    assert dominio not in html, (
+        f"hay un enlace a {dominio}, que es un dominio provisional de "
+        "alojamiento: comprueba si la entidad ya tiene el suyo"
+    )
+
+
+def test_el_enlace_a_documentos_de_una_entidad_queda_al_final_de_su_tarjeta():
+    """La regla necesita el `a` en el selector, y no es un adorno.
+
+    `.card-entidad a` ya fija `order: 2` —el hueco del logo— y una clase sola
+    tiene MENOS especificidad, así que `.card-entidad__documento` por sí misma
+    no movería nada: el enlace saldría en mitad de la tarjeta, encima del
+    nombre, sin que fallara nada.
+    """
+    css = (FRONT / "css" / "styles.css").read_text(encoding="utf-8")
+    regla = re.search(
+        r"\.card-entidad (a\.)?card-entidad__documento \{[^}]*\}", css)
+    assert regla, "falta la regla del enlace a documentos de una tarjeta"
+    assert regla.group(1) == "a.", (
+        "el selector debe ser `.card-entidad a.card-entidad__documento`: sin "
+        "el `a` pierde contra `.card-entidad a { order: 2 }` y el enlace se "
+        "coloca donde va el logo"
+    )
+    assert "order: 4" in regla.group(0), "debe quedar después de la descripción"
+
+
+def test_los_documentos_de_una_entidad_se_enlazan_en_su_web_y_no_se_copian():
+    """No alojamos documentos de terceros: enlazamos donde los publican.
+
+    Una copia nuestra envejece en silencio el día que publiquen una versión
+    nueva, y es el mismo fallo —un dato que deja de ser cierto sin que nada
+    avise— contra el que está montado medio proyecto.
+    """
+    html = (FRONT / "recursos.html").read_text(encoding="utf-8")
+    enlaces = re.findall(
+        r'class="card-entidad__documento"\s+href="([^"]+)"', html)
+    assert enlaces, "ninguna tarjeta enlaza documentos de su entidad"
+    for url in enlaces:
+        assert url.startswith("https://"), f"{url} debe ser un enlace externo"
+        assert not url.endswith(".pdf"), (
+            f"{url} apunta al fichero: mejor la página que lo publica, que "
+            "sigue valiendo cuando suban una versión nueva"
+        )
