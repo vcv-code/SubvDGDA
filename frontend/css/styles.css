@@ -4540,10 +4540,23 @@ details[open] .admin-resueltas__summary::before { content: '▼ '; }
 
    `max-width: 100%` en el envoltorio es el cinturón: sin él, un envoltorio que
    crece con su contenido no desborda nunca —y por tanto no hay scroll que
-   mostrar—. Va después del @media general a propósito: misma especificidad,
-   gana la última. */
+   mostrar—.
+
+   Y va con `.umbral-duo` delante por una razón que costó una vuelta entera:
+   `.umbral-wrapper { max-width: 640px }` está MÁS ABAJO en este fichero, y un
+   `@media` **no añade especificidad**. Con el selector a secas, las dos reglas
+   empataban a (0,1,0) y ganaba la de abajo por ser la última: el envoltorio
+   podía seguir creciendo hasta 640px, y de hecho medía 520 —lo que pide la
+   tabla— mientras el viewport medía 406. Con el ancestro delante gana siempre,
+   esté donde esté la otra.
+
+   La regla del `min-width` de la tabla, en cambio, sí se apoya en el orden:
+   empata a (0,2,0) con la de `.tabla-convoc` del @media general y gana por ir
+   después. Funciona —está comprobado en pantalla—, pero es la misma clase de
+   apoyo frágil: si algún día se reordena este fichero, lo primero que hay que
+   mirar es esto. */
 @media (max-width: 600px) {
-    .umbral-wrapper {
+    .umbral-duo .umbral-wrapper {
         max-width: 100%;
         overflow-x: auto;
         -webkit-overflow-scrolling: touch;

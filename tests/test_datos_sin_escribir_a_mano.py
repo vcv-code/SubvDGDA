@@ -976,8 +976,17 @@ def test_en_el_movil_la_tabla_del_corte_se_desliza_dentro_de_su_envoltorio():
         f"apelmaza en vez de deslizarse"
     )
 
-    envoltorio = re.search(r"\.umbral-wrapper\s*\{([^}]*)\}", bloque)
-    assert envoltorio, "falta la regla del envoltorio en el móvil"
+    # Con el ancestro delante, y esto NO es cosmético. `.umbral-wrapper`
+    # tiene un `max-width: 640px` más abajo en el fichero, y un @media no añade
+    # especificidad: con el selector a secas las dos reglas empatan y gana la
+    # de abajo por ser la última, así que el envoltorio seguía creciendo —medía
+    # 520px en un viewport de 406— y no recortaba nada. El test pasaba igual,
+    # porque mira el texto del CSS y no lo que hace el navegador.
+    envoltorio = re.search(r"\.umbral-duo \.umbral-wrapper\s*\{([^}]*)\}", bloque)
+    assert envoltorio, (
+        "la regla del envoltorio en el móvil tiene que llevar `.umbral-duo` "
+        "delante: sin ese ancestro la pisa el max-width de más abajo"
+    )
     assert "overflow-x: auto" in envoltorio.group(1), (
         "sin overflow-x la tabla no se desliza, se sale"
     )
