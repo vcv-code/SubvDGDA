@@ -1322,6 +1322,46 @@ table tbody tr:hover {
     margin-top: 0.75rem;
 }
 
+/* El modelo de cita del aviso legal.
+
+   Va con sangría francesa —primera línea fuera, el resto dentro—
+   porque así se escriben las referencias bibliográficas, y quien
+   vaya a copiarla la reconoce antes de leerla. La sangría se hace
+   con `text-indent` negativo sobre un `padding-left` que la
+   compensa: si se quita uno de los dos, la primera línea se sale
+   de la caja por la izquierda. */
+/* El enlace a «Cómo citar» bajo la tabla de resultados del buscador.
+   Discreto a propósito: es para quien lo busca, no un reclamo. Pero
+   no baja del suelo de 0,875rem del proyecto, que es donde el texto
+   deja de leerse cómodo. */
+.resultados-cita {
+    margin: 1.25rem 0 0;
+    padding-top: 0.9rem;
+    border-top: 1px solid var(--color-gris-medio);
+    font-size: 0.875rem;
+    color: var(--color-gris-texto);
+    text-align: center;
+}
+
+.resultados-cita a {
+    color: var(--color-verde-enlace-pastel);
+    font-weight: 600;
+}
+
+.cita-modelo {
+    margin: 0.75rem 0;
+    padding: 0.9rem 1.1rem 0.9rem 2.6rem;
+    text-indent: -1.5rem;
+    background: var(--color-gris-claro);
+    border-left: 3px solid var(--color-primario);
+    border-radius: 4px;
+    font-size: 0.95rem;
+    line-height: 1.6;
+    /* Una referencia se copia y se pega: que se pueda seleccionar
+       entera de un golpe, y que una URL larga no desborde. */
+    overflow-wrap: break-word;
+}
+
 .legal-lista {
     margin-top: 0.5rem;
     padding-left: 1.5rem;
@@ -1510,6 +1550,28 @@ table tbody tr:hover {
     text-align: center;
     font-size: 0.875rem;
     color: var(--footer-texto-dim);
+}
+
+/* Las dos frases del pie —la procedencia de los datos y el aviso de
+   copyright— iban seguidas, separadas por un punto medio, y en una
+   pantalla de portátil la segunda empezaba a mitad de línea y se
+   partía por donde cayera. Cada una en su renglón.
+
+   Con `display: block` sobre un `span` y no con `<br>`: el salto es
+   cosa del estilo, no del texto, y así en una pantalla ancha siguen
+   siendo dos frases bien separadas sin que el HTML lleve dentro una
+   decisión de maquetación. */
+.footer-linea {
+    display: block;
+}
+
+/* Solo entre las dos frases de los créditos, que son dos avisos
+   distintos —de dónde salen los datos y de quién es esto— y conviene
+   que se lean como dos. La aclaración de arriba NO lleva este margen:
+   ahí son dos frases de la misma advertencia y separarlas más las
+   despegaría una de otra. */
+.footer-principal__creditos .footer-linea + .footer-linea {
+    margin-top: 4px;
 }
 
 .footer-principal__creditos a {
