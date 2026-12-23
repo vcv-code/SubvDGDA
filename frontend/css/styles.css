@@ -4303,9 +4303,13 @@ details[open] .admin-resueltas__summary::before { content: '▼ '; }
         min-height: auto;
     }
 
+    /* Al apilarse, la imagen sube justo debajo del navbar oscuro y quedaba
+       pegada a él. El margen superior es el mismo que el de los lados, para
+       que el marco de fondo verde se vea igual de ancho por los tres costados.
+       Abajo no hace falta: el bloque de texto ya trae su propio padding. */
     .pagina-inicio .portada-split__imagen {
         order: -1;
-        margin: 0 var(--espacio-md);
+        margin: var(--espacio-md) var(--espacio-md) 0;
         border-radius: 12px;
     }
 
