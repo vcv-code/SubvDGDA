@@ -1118,19 +1118,21 @@ function crearGraficoUmbral(umbrales) {
     const radiosOcultandoRepetido = (propia, otra) =>
         propia.map((v, i) => (v !== null && otra[i] === v) ? 0 : 4);
 
-    // Y el tramo que toca ese punto tampoco se traza. Un año en que las dos
+    // Y el tramo que sale de ese punto va DISCONTINUO. Un año en que las dos
     // líneas cortaron a la misma puntuación no es el arranque de dos
-    // trayectorias: es un dato solo. Dos segmentos abriéndose desde él dibujan
-    // una bifurcación que no ocurrió —lo que ocurrió es que ese año el corte
-    // fue único—. El punto se queda suelto y las líneas empiezan donde empieza
-    // a haber dos cortes distintos. Se calcula comparando valores, igual que
-    // el punto: si un año vuelve a coincidir, se separa solo.
+    // trayectorias con el mismo valor de partida: es un corte único que al año
+    // siguiente se desdobla. Trazarlo continuo dibuja una bifurcación con la
+    // misma firmeza que el resto; no trazarlo deja el punto suelto y parece que
+    // no tiene nada que ver con lo que viene después. La línea de puntos dice
+    // las dos cosas a la vez: hay continuidad, y ese tramo no une dos datos de
+    // la misma serie. Se calcula comparando valores, igual que el punto: si un
+    // año vuelve a coincidir, se marca solo.
     const esPuntoCompartido = (i) =>
         colonias[i] !== null && colonias[i] === abandonados[i];
-    const soloEntreAniosDeDosCortes = {
-        borderColor: (ctx) => (
+    const discontinuoDesdeElPuntoCompartido = {
+        borderDash: (ctx) => (
             esPuntoCompartido(ctx.p0DataIndex) || esPuntoCompartido(ctx.p1DataIndex)
-        ) ? 'transparent' : undefined,
+        ) ? [5, 4] : undefined,
     };
 
     // Año en que las dos líneas están más separadas: ahí caben los rótulos.
@@ -1165,7 +1167,7 @@ function crearGraficoUmbral(umbrales) {
                     data: colonias,
                     borderColor: COLORES.verdeOscuro,
                     pointBackgroundColor: COLORES.verdeOscuro,
-                    segment: soloEntreAniosDeDosCortes,
+                    segment: discontinuoDesdeElPuntoCompartido,
                     pointRadius: 4,   // colonias siempre pinta el punto
                     rotulo: 'Colonias',
                     rotuloIndice: iRotulo,
@@ -1177,7 +1179,7 @@ function crearGraficoUmbral(umbrales) {
                     data: abandonados,
                     borderColor: COLORES.verdeOscuro,
                     pointBackgroundColor: COLORES.verdeOscuro,
-                    segment: soloEntreAniosDeDosCortes,
+                    segment: discontinuoDesdeElPuntoCompartido,
                     pointRadius: radiosOcultandoRepetido(abandonados, colonias),
                     rotulo: 'Abandonados',
                     rotuloIndice: iRotulo,

@@ -864,7 +864,20 @@ def test_las_dos_lineas_de_protectoras_comparten_color_y_van_rotuladas():
     assert cuerpo.count("borderColor: COLORES.verdeOscuro") == 2, (
         "las dos series de protectoras deben ir del mismo verde"
     )
-    assert "borderDash" not in cuerpo, "ninguna de las dos debe ir discontinua"
+    # Discontinuo hay exactamente uno, y es el del TRAMO compartido, no el de
+    # una serie. Las dos series enteras tienen que ir de trazo continuo: si una
+    # fuera punteada, el trazo volvería a ser lo que las distingue, que es justo
+    # lo que se quitó al ponerles rótulo. Se comprueba que el único `borderDash`
+    # vive dentro de la regla de segmento y no suelto en un dataset.
+    assert cuerpo.count("borderDash") == 1, (
+        "solo debe haber un borderDash: el del tramo que sale del punto "
+        "compartido. Si hay más, alguna serie entera va punteada"
+    )
+    regla = cuerpo[cuerpo.index("discontinuoDesdeElPuntoCompartido = {"):]
+    assert "borderDash" in regla[:regla.index("};")], (
+        "el borderDash debe estar dentro de la regla de segmento, no en un "
+        "dataset: las dos series se distinguen por rótulo, no por trazo"
+    )
     for rotulo in ("'Colonias'", "'Abandonados'"):
         assert f"rotulo: {rotulo}" in cuerpo, f"falta el rótulo {rotulo} sobre la línea"
     js = _js("home.js")
@@ -890,24 +903,32 @@ def test_el_ano_del_rotulo_y_el_punto_unico_se_calculan():
         )
 
 
-def test_el_tramo_que_sale_del_punto_compartido_no_se_traza():
-    """Un año de corte único no es el arranque de dos trayectorias.
+def test_el_tramo_que_sale_del_punto_compartido_va_discontinuo():
+    """Un año de corte único se desdobla al siguiente, y eso se dice punteando.
 
     En 2024 las dos líneas de ayuda cortaron a la misma puntuación, así que ahí
-    hay un dato, no dos. Trazar dos segmentos abriéndose desde ese punto hacia
-    el año siguiente dibuja una bifurcación que no ocurrió. El punto se queda
-    suelto y las líneas arrancan donde empieza a haber dos cortes distintos.
+    hay un dato, no dos. Trazar el tramo continuo lo cuenta como si fueran dos
+    trayectorias que arrancan del mismo valor; no trazarlo deja el punto suelto,
+    como si no tuviera que ver con lo que viene después. La línea de puntos dice
+    las dos cosas: hay continuidad, y ese tramo no une dos datos de la misma
+    serie.
 
     La regla compara valores y no fija el año: si una convocatoria futura
-    vuelve a tener corte único, se separa sola.
+    vuelve a tener corte único, se marca sola.
     """
     cuerpo = _codigo_de_la_grafica_del_corte()
     assert "esPuntoCompartido" in cuerpo and "colonias[i] === abandonados[i]" in cuerpo, (
-        "el tramo invisible debe decidirse comparando los dos valores del año"
+        "el tramo punteado debe decidirse comparando los dos valores del año"
     )
-    assert cuerpo.count("segment: soloEntreAniosDeDosCortes,") == 2, (
+    assert "borderDash" in cuerpo, (
+        "el tramo que sale del punto compartido va punteado, no invisible"
+    )
+    assert "'transparent'" not in cuerpo, (
+        "ya no se oculta el tramo: se puntea, que es lo que pidió verse"
+    )
+    assert cuerpo.count("segment: discontinuoDesdeElPuntoCompartido,") == 2, (
         "la regla debe aplicarse a las DOS series de protectoras: si solo una "
-        "la aplica, la otra sigue dibujando la bifurcación"
+        "la aplica, la otra lo dibuja continuo"
     )
     assert "segment:" not in cuerpo.split("label: 'Entidades locales")[0], (
         "la línea de entidades locales no tiene dos cortes y no debe cortarse"
@@ -993,4 +1014,44 @@ def test_en_el_movil_la_tabla_del_corte_se_desliza_dentro_de_su_envoltorio():
     assert "max-width: 100%" in envoltorio.group(1), (
         "un envoltorio que crece con su contenido no desborda nunca, así que "
         "no habría barra que deslizar"
+    )
+
+
+def test_en_el_movil_la_foto_de_la_portada_no_se_pega_al_navbar():
+    """La foto del gato se apila arriba del todo y toca el navbar oscuro.
+
+    Al pasar a una columna, la imagen lleva `order: -1` y sube hasta quedar
+    justo debajo de la barra de navegación. Con `margin: 0 var(--espacio-md)`
+    tenía marco de fondo a los lados pero ninguno arriba, y la foto arrancaba
+    pegada al verde oscuro del navbar. Lo que se vigila aquí es solo el lado
+    de arriba: abajo no hace falta margen, el texto ya trae su padding.
+
+    El shorthand es fácil de "simplificar" de vuelta a dos valores sin notar
+    que eso devuelve el cero de arriba, de ahí el test.
+    """
+    css = (FRONT / "css" / "styles.css").read_text(encoding="utf-8")
+
+    bloque = re.search(
+        r"@media \(max-width: 1024px\)\s*\{.*?\n\}", css, re.S
+    )
+    assert bloque, "no está el @media de 1024px donde la portada se apila"
+
+    regla = re.search(
+        r"\.pagina-inicio \.portada-split__imagen\s*\{([^}]*)\}", bloque.group(0)
+    )
+    assert regla, "la imagen de la portada no tiene regla en el @media de 1024px"
+    cuerpo = regla.group(1)
+
+    assert "order: -1" in cuerpo, (
+        "si la imagen deja de ir arriba, este test vigila un hueco que ya no "
+        "está donde cree"
+    )
+
+    margen = re.search(r"margin:\s*([^;]+);", cuerpo)
+    assert margen, "la imagen de la portada no declara margin en el móvil"
+    valores = margen.group(1).split()
+    arriba = valores[0]
+    assert arriba not in ("0", "0px"), (
+        f"margin: {margen.group(1)} deja la foto pegada al navbar; el primer "
+        f"valor del shorthand es el de arriba y no puede ser cero"
     )
