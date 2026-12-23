@@ -686,8 +686,21 @@
                     <h3 class="sub-bloque__titulo">Umbral de puntuación</h3>
                     <div class="umbral-intro">
                         <p><strong>Protectoras (EPA):</strong> en las primeras convocatorias <strong>todas las entidades admitidas recibían subvención</strong>. A partir de 2024, se estableció un <strong>corte por puntuación</strong>: para no repartir ayudas muy pequeñas, dejaron fuera las entidades con menor puntuación <strong>aunque cumplieron todos los requisitos</strong>. Este umbral cambia cada año y desde 2024 se fija <strong>de forma independiente por línea de subvención</strong>; la tabla muestra la puntuación más baja con la que se consiguió ayuda. La solución para evitar esto pasaría por <strong>ampliar el presupuesto</strong> o que las administraciones se hicieran cargo de todos los gastos, como corresponde. Las <strong>fórmulas exactas</strong> de puntuación y reparto no son públicas, y la <strong>puntuación máxima es siempre de 100 puntos</strong>.</p>
-                        <p><strong>Entidades locales (EELL):</strong> aquí <strong>siempre ha habido corte</strong> por puntuación, desde la primera convocatoria (2023). <strong>Sobre la cofinanciación.</strong> Además de la subvención, las entidades aportan fondos propios (<strong>cofinanciación</strong>): esa aportación <strong>suma puntos</strong> en la evaluación, pero <strong>no cambia el importe concedido</strong>. No la mostramos por entidad porque las resoluciones oficiales apenas la publicaban —en 2023 solo consta en unas pocas y en 2024 no figura en la resolución de concesión—, así que no habría un dato comparable entre años. <strong>Esto empieza a cambiar:</strong> la resolución de 2026 sí publica el porcentaje de cofinanciación de las <strong>985 solicitudes admitidas</strong>, y lo usa además como <strong>criterio de desempate</strong> cuando dos entidades empatan a puntos. Tenemos ese dato extraído; mostrarlo por entidad requiere un cambio en la base y queda pendiente.</p>
+                        <p><strong>Entidades locales (EELL):</strong> aquí <strong>siempre ha habido corte</strong> por puntuación, desde la primera convocatoria (2023). <strong>Su baremo no es el mismo que el de protectoras</strong>, así que las puntuaciones de las dos convocatorias <strong>no son comparables entre sí</strong>: en protectoras se alcanza el máximo de 100 puntos todos los años, mientras que en entidades locales la puntuación más alta observada va de 80 en la primera convocatoria a 90 en la última. <strong>Sobre la cofinanciación.</strong> Además de la subvención, las entidades aportan fondos propios (<strong>cofinanciación</strong>): esa aportación <strong>suma puntos</strong> en la evaluación, pero <strong>no cambia el importe concedido</strong>. No la mostramos por entidad porque las resoluciones oficiales apenas la publicaban —en 2023 solo consta en unas pocas y en 2024 no figura en la resolución de concesión—, así que no habría un dato comparable entre años. <strong>Esto empieza a cambiar:</strong> la resolución de 2026 sí publica el porcentaje de cofinanciación de las <strong>985 solicitudes admitidas</strong>, y lo usa además como <strong>criterio de desempate</strong> cuando dos entidades empatan a puntos. Tenemos ese dato extraído; mostrarlo por entidad requiere un cambio en la base y queda pendiente.</p>
                     </div>
+
+                <!-- Tabla y gráfica del punto de corte, lado a lado.
+
+                     La tabla da el número exacto y la gráfica da la forma, que
+                     es lo que una tabla de siete columnas no enseña. Las dos
+                     leen los MISMOS datos (`umbrales` de /estadisticas/), así
+                     que no pueden contar cosas distintas.
+
+                     La tabla va PRIMERO en el HTML a propósito: al colapsar a
+                     una columna —y colapsa ya en tablet— queda arriba, que es
+                     el orden que pidió Vero y además el sensato, porque es la
+                     que da el dato exacto. -->
+                <div class="umbral-duo">
 
                     <div class="tabla-wrapper umbral-wrapper">
                         <!-- Tabla horizontal: filas por tipo de entidad, columnas por año.
@@ -698,6 +711,32 @@
                             <tbody id="umbral-tbody"><tr><td class="estado-carga">Cargando…</td></tr></tbody>
                         </table>
                     </div>
+
+                    <div class="card-grafico umbral-grafico">
+                        <div class="card-grafico__cabecera">
+                            <div>
+                                <h3 class="card-grafico__titulo">Cómo ha subido el punto de corte</h3>
+                                <!-- El aviso de que los baremos NO son comparables ya no va
+                                     aquí: la tarjeta es estrecha y tres líneas de subtítulo se
+                                     comían la gráfica. Está en el párrafo de EELL de
+                                     `.umbral-intro`, a dos palmos de esta tarjeta, y con las
+                                     cifras que lo sostienen. No puede desaparecer: compartir
+                                     eje sugiere que un 45 de una convocatoria vale lo mismo
+                                     que un 45 de la otra, y no es así. Lo vigila un test. -->
+                                <p class="card-grafico__subtitulo">Puntuación mínima con la que se concedió importe a cada subvención, por año.</p>
+                            </div>
+                            <button class="btn-descargar-png btn-descargar-png--oculto" id="btn-dl-umbral"
+                                    aria-label="Descargar como PNG el gráfico del punto de corte">
+                                ↓ PNG
+                            </button>
+                        </div>
+                        <div class="chart-container">
+                            <canvas id="home-grafico-umbral" role="img"
+                                aria-label="Gráfico de líneas: puntuación mínima con la que se concedió cada año, en entidades locales y en las dos líneas de ayuda de las protectoras (colonias felinas y animales abandonados)"></canvas>
+                        </div>
+                    </div>
+
+                </div><!-- /umbral-duo -->
 
 
                 </div>

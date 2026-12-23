@@ -292,6 +292,7 @@ async function cargarDatos() {
         crearGraficoBarras(datos.por_anio);
         mostrarTasaExito(datos);
         poblarUmbrales(datos.umbrales);
+        crearGraficoUmbral(datos.umbrales);
 
     } catch (error) {
         // Si hay cualquier fallo (sin conexión, backend caído, JSON inválido...)
@@ -1005,6 +1006,258 @@ function celdaUmbral(item) {
 
 /** Rellena la tabla de umbrales en horizontal: una fila por tipo de entidad
  *  (EPA / EELL) y una columna por año (más recientes a la izquierda). */
+// ─────────────────────────────────────────────────────────────
+// GRÁFICO 4: LÍNEAS — Cómo ha subido el punto de corte
+// Datos: GET /estadisticas/ → umbrales[]  (los MISMOS que la tabla de al lado)
+//
+// Va junto a la tabla y no en su lugar: la tabla da el número exacto y la
+// gráfica da la forma, que es lo que una tabla de siete columnas no enseña.
+//
+// TRES líneas y no dos, aunque sean dos tipos de entidad: desde 2025 las
+// protectoras tienen UN CORTE DISTINTO POR LÍNEA DE AYUDA (colonias felinas y
+// animales abandonados), y en 2025 se separaron veinte puntos —35 y 55—. Meter
+// las dos en una sola media habría escondido justo eso. En 2024 coincidían en
+// 30, así que la de animales abandonados va discontinua: si no, al solaparse
+// parecería que solo hay una línea.
+//
+// CUIDADO AL LEERLA, y por eso se avisa en el subtítulo y en las conclusiones:
+// los dos baremos NO son comparables. Las protectoras puntúan sobre 100 y lo
+// alcanzan todos los años; en entidades locales la máxima observada no pasa de
+// 80 en 2023 ni de 90 en 2026. Comparten eje porque comparten unidad (puntos),
+// no porque un 45 de una valga lo mismo que un 45 de la otra.
+//
+// Los años sin corte quedan SIN PUNTO (null, no 0): en 2021, 2022 y 2023 las
+// protectoras no tenían corte —cobraba toda solicitud válida—, y un 0 ahí
+// diría lo contrario de lo que pasó. `spanGaps: false` deja el hueco a la
+// vista en vez de unir los extremos con una recta inventada.
+// ─────────────────────────────────────────────────────────────
+
+// Rótulo pegado a la línea, para las dos series de protectoras.
+//
+// Van del MISMO verde a propósito: son la misma convocatoria, solo que con un
+// corte por línea de ayuda. Distinguirlas por color obligaba a dos verdes
+// parecidos —medidos: el más claro quedaba a 1,36 de contraste del verde de
+// entidades locales, que es confundirse— o a una discontinua que desentonaba.
+// Rotulando cada línea, la leyenda baja a dos entradas y se lee sin ir y
+// volver a mirarla.
+//
+// El rótulo se pone en el año en que las dos líneas están MÁS SEPARADAS, no al
+// final: en 2026 van a 41 y 45,55, a nueve píxeles una de otra, y ahí los dos
+// textos se pisarían. Se calcula, así que el año que viene se recoloca solo.
+const etiquetasDeLinea = {
+    id: 'etiquetasDeLinea',
+    afterDatasetsDraw(chart) {
+        const ctx = chart.ctx;
+        chart.data.datasets.forEach((ds, i) => {
+            if (!ds.rotulo) return;
+            const punto = chart.getDatasetMeta(i).data[ds.rotuloIndice];
+            if (!punto) return;
+            ctx.save();
+            ctx.font = '600 11px Inter, system-ui, sans-serif';
+            ctx.fillStyle = ds.borderColor;
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            // Un trazo blanco por debajo para que el texto se lea aunque caiga
+            // encima de una línea de rejilla o de la otra serie.
+            ctx.lineWidth = 3;
+            ctx.strokeStyle = '#FFFFFF';
+            ctx.strokeText(ds.rotulo, punto.x, punto.y + ds.rotuloDesplazamiento);
+            ctx.fillText(ds.rotulo, punto.x, punto.y + ds.rotuloDesplazamiento);
+            ctx.restore();
+        });
+    },
+};
+
+
+function crearGraficoUmbral(umbrales) {
+    const canvas = document.getElementById('home-grafico-umbral');
+    if (!canvas || !umbrales || !umbrales.length) return;
+
+    const buscar = (tipo, anio) => umbrales.find(u => u.tipo === tipo && u.anio === anio);
+
+    // Ascendente, al revés que la tabla: una serie temporal se lee de
+    // izquierda a derecha. La tabla pone el año más reciente primero porque
+    // ahí lo que se consulta es el último dato.
+    //
+    // Y SOLO los años en que alguna de las dos convocatorias tuvo corte. En
+    // 2021 y 2022 no lo tuvo ninguna —las protectoras concedían a todas y la
+    // de entidades locales aún no existía—, así que eran dos columnas vacías
+    // que solo servían para estirar la gráfica. Se calcula, no se recorta a
+    // mano: el día que un año nuevo entre sin corte, desaparece solo. La
+    // tabla SÍ los conserva, porque ahí «Sin corte» es un dato que se lee.
+    const ANIOS = [...new Set(umbrales.map(u => u.anio))]
+        .sort((a, b) => a - b)
+        .filter(anio => ['eell', 'epa'].some(t => {
+            const u = buscar(t, anio);
+            return u && u.hubo_corte;
+        }));
+
+    const serieEell = ANIOS.map(anio => {
+        const u = buscar('eell', anio);
+        return (u && u.hubo_corte) ? u.umbral : null;
+    });
+    const serieEpa = (linea) => ANIOS.map(anio => {
+        const u = buscar('epa', anio);
+        if (!u || !u.hubo_corte) return null;
+        const l = (u.por_linea || []).find(x => x.linea === linea);
+        // `umbral` suelto cubre el caso de que una convocatoria futura vuelva
+        // a tener un corte único para las dos líneas.
+        return l ? l.umbral : (u.umbral !== null ? u.umbral : null);
+    });
+
+    const colonias    = serieEpa('colonias_felinas');
+    const abandonados = serieEpa('animales_abandonados');
+
+    // Un solo punto donde las dos valen lo mismo (2024: las dos a 30). Con dos
+    // marcadores exactamente encima el dibujo engorda y parece un dato raro,
+    // cuando lo que pasa es que ese año el corte fue único. Lo oculta SOLO UNA
+    // de las dos series —si lo hicieran las dos no quedaría ningún punto, que
+    // es el fallo de la primera versión—: manda colonias, que siempre lo pinta.
+    // Se calcula comparando valores y no fijando el año, así que si vuelve a
+    // repetirse funciona igual.
+    const radiosOcultandoRepetido = (propia, otra) =>
+        propia.map((v, i) => (v !== null && otra[i] === v) ? 0 : 4);
+
+    // Y el tramo que toca ese punto tampoco se traza. Un año en que las dos
+    // líneas cortaron a la misma puntuación no es el arranque de dos
+    // trayectorias: es un dato solo. Dos segmentos abriéndose desde él dibujan
+    // una bifurcación que no ocurrió —lo que ocurrió es que ese año el corte
+    // fue único—. El punto se queda suelto y las líneas empiezan donde empieza
+    // a haber dos cortes distintos. Se calcula comparando valores, igual que
+    // el punto: si un año vuelve a coincidir, se separa solo.
+    const esPuntoCompartido = (i) =>
+        colonias[i] !== null && colonias[i] === abandonados[i];
+    const soloEntreAniosDeDosCortes = {
+        borderColor: (ctx) => (
+            esPuntoCompartido(ctx.p0DataIndex) || esPuntoCompartido(ctx.p1DataIndex)
+        ) ? 'transparent' : undefined,
+    };
+
+    // Año en que las dos líneas están más separadas: ahí caben los rótulos.
+    let iRotulo = 0, mayorHueco = -1;
+    ANIOS.forEach((_, i) => {
+        if (colonias[i] === null || abandonados[i] === null) return;
+        const hueco = Math.abs(colonias[i] - abandonados[i]);
+        if (hueco > mayorHueco) { mayorHueco = hueco; iRotulo = i; }
+    });
+
+    const comun = {
+        borderWidth: 2.5, tension: 0.3,
+        pointRadius: 4, pointHoverRadius: 7, fill: false, spanGaps: false,
+    };
+
+    const instancia = new Chart(canvas, {
+        type: 'line',
+        plugins: [etiquetasDeLinea],
+        data: {
+            labels: ANIOS,
+            datasets: [
+                {
+                    ...comun,
+                    label: 'Entidades locales (EELL)',
+                    data: serieEell,
+                    borderColor: COLORES.verdeMedio,
+                    pointBackgroundColor: COLORES.verdeMedio,
+                },
+                {
+                    ...comun,
+                    label: 'Protectoras (EPA)',
+                    data: colonias,
+                    borderColor: COLORES.verdeOscuro,
+                    pointBackgroundColor: COLORES.verdeOscuro,
+                    segment: soloEntreAniosDeDosCortes,
+                    pointRadius: 4,   // colonias siempre pinta el punto
+                    rotulo: 'Colonias',
+                    rotuloIndice: iRotulo,
+                    rotuloDesplazamiento: colonias[iRotulo] > abandonados[iRotulo] ? -14 : 16,
+                },
+                {
+                    ...comun,
+                    label: 'Protectoras (EPA)',
+                    data: abandonados,
+                    borderColor: COLORES.verdeOscuro,
+                    pointBackgroundColor: COLORES.verdeOscuro,
+                    segment: soloEntreAniosDeDosCortes,
+                    pointRadius: radiosOcultandoRepetido(abandonados, colonias),
+                    rotulo: 'Abandonados',
+                    rotuloIndice: iRotulo,
+                    rotuloDesplazamiento: abandonados[iRotulo] > colonias[iRotulo] ? -14 : 16,
+                    // Fuera de la leyenda: las dos series son la misma
+                    // convocatoria y ya van rotuladas en la propia línea.
+                    hiddenInLegend: true,
+                },
+            ],
+        },
+        options: {
+            ...OPCIONES_BASE,
+            plugins: {
+                legend: {
+                    display: true, position: 'top',
+                    labels: {
+                        font: { family: 'Inter', size: 11 },
+                        color: COLORES.grisTexto,
+                        boxWidth: 12, boxHeight: 12,
+                        borderRadius: 3, useBorderRadius: true, padding: 12,
+                        // Dos entradas y no tres: las dos series de protectoras
+                        // comparten color y van rotuladas sobre la propia línea.
+                        filter: (item, data) => !data.datasets[item.datasetIndex].hiddenInLegend,
+                    },
+                },
+                tooltip: {
+                    callbacks: {
+                        // El tooltip SÍ las distingue: ahí es donde se consulta
+                        // el valor exacto, y «Protectoras (EPA)» dos veces con
+                        // números distintos no diría de cuál es cada uno.
+                        label: (ctx) => {
+                            const v = ctx.raw;
+                            if (v === null || v === undefined) return null;
+                            const n = Number(v).toLocaleString('es-ES', {
+                                minimumFractionDigits: 0, maximumFractionDigits: 2,
+                            });
+                            const quien = ctx.dataset.rotulo
+                                ? `Protectoras · ${ctx.dataset.rotulo.toLowerCase()}`
+                                : ctx.dataset.label;
+                            return ` ${quien}: ${n} puntos`;
+                        },
+                        // Un año sin corte no debe quedar mudo: si se dijera solo
+                        // "sin datos" parecería que falta el dato, y lo que pasa es
+                        // que no hubo corte porque llegó el dinero para todas.
+                        afterBody: (items) => {
+                            const anio = ANIOS[items[0].dataIndex];
+                            const epa = buscar('epa', anio);
+                            return (epa && !epa.hubo_corte)
+                                ? 'Protectoras: sin corte, se concedió a todas las válidas'
+                                : '';
+                        },
+                    },
+                },
+            },
+            scales: {
+                x: {
+                    grid:  { display: false },
+                    ticks: { font: { family: 'Inter', size: 11 }, color: COLORES.grisTexto },
+                },
+                y: {
+                    beginAtZero: true, max: 100,
+                    grid:  { color: COLORES.grisMedio },
+                    ticks: {
+                        font: { family: 'Inter', size: 11 }, color: COLORES.grisTexto,
+                        callback: (v) => v + ' p',
+                    },
+                },
+            },
+        },
+    });
+
+    // Sin modal de conclusiones, a diferencia de las otras gráficas de la
+    // portada: lo que hay que advertir —que los dos baremos no son
+    // comparables— ya está en el subtítulo, y encima de la tabla hay dos
+    // párrafos que explican los cortes de las dos convocatorias. Un botón más
+    // para repetirlo sobraba.
+    configurarDescarga(instancia, 'btn-dl-umbral', 'punto-de-corte.png');
+}
+
+
 function poblarUmbrales(umbrales) {
     const thead = document.getElementById('umbral-thead');
     const tbody = document.getElementById('umbral-tbody');

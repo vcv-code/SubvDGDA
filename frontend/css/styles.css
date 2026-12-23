@@ -4472,6 +4472,91 @@ details[open] .admin-resueltas__summary::before { content: '▼ '; }
     min-width: 200px;
 }
 
+/* Tabla del punto de corte y su gráfica, al lado.
+
+   Columnas ASIMÉTRICAS, y no mitad y mitad como en el primer intento. El
+   contenedor de la portada está en `max-width: 1200px`, así que quedan unos
+   1.140 útiles: a partes iguales tocaban ~550 por lado y la tabla —siete
+   columnas, con celdas como «Colonias 41 · Abandonados 45,55», cuya palabra
+   más larga ya pide unos 95 px— se iba a scroll y aparecía cortada justo donde
+   empezaba la tarjeta. Con 1,55fr contra 1fr la tabla se queda cerca de 680 y
+   la gráfica con unos 435, que le bastan porque solo pinta los años en que
+   hubo corte: cuatro, no seis.
+
+   Y el corte va en 900px, no en 1200. El fallo de la primera versión fue poner
+   `max-width: 1200px`, que mide el VIEWPORT: en una ventana de 1280 no se
+   activaba aunque el contenedor siguiera limitado a 1200.
+
+   minmax(0, …) en las dos: sin él, una tabla ancha se niega a encogerse por
+   debajo de su contenido y desborda la rejilla. */
+.umbral-duo {
+    display: grid;
+    grid-template-columns: minmax(0, 1.55fr) minmax(0, 1fr);
+    gap: var(--espacio-md);
+    align-items: start;
+}
+
+/* Cinturón además del tirante: `minmax(0, …)` deja que la columna encoja, pero
+   el que tiene que recortar la tabla es su propio envoltorio. Sin `min-width:
+   0` un elemento con `overflow-x: auto` dentro de una rejilla sigue pudiendo
+   tomar el ancho de su contenido —el mínimo automático de un grid item es su
+   contenido, no cero— y entonces la tabla se sale de su columna y la tarjeta
+   de al lado, que se pinta después, le queda encima. */
+.umbral-duo .umbral-wrapper {
+    min-width: 0;
+}
+
+/* En la rejilla el hueco lo pone el gap.
+
+   Y el mismo ancho máximo que la tabla, con el mismo centrado. Lado a lado no
+   hace nada —la columna derecha ya es más estrecha que 640—, así que no hace
+   falta meterlo en el @media: cuenta solo cuando se apila, que es donde la
+   gráfica se estiraba al contenedor entero y quedaba más ancha que la tabla.
+   Fuera del @media, además, no depende de que el @media entre. */
+.umbral-grafico {
+    margin-bottom: 0;
+    max-width: 640px;
+    margin-inline: auto;
+}
+
+/* Más baja que las gráficas de ancho completo (280px): aquí va en media
+   columna y al lado de una tabla, así que lo que manda es no pasarse de alto
+   respecto a ella. Con cuatro años y tres series sigue leyéndose. */
+.umbral-grafico .chart-container {
+    height: 220px;
+}
+
+/* El corte va en 1100px y no en 900. Con 900 quedaba una franja —entre 900 y
+   ~1100— en la que seguían lado a lado pero la tabla ya no cabía en su columna:
+   se metía por debajo de la tarjeta antes de llegar a apilarse. La cuenta: la
+   tabla pide sus 640px (`.umbral-wrapper`), la columna izquierda se lleva
+   1,55/2,55 del hueco menos el gap, así que hacen falta ~1.080px de contenedor,
+   y el contenedor es el ancho de ventana menos el padding de página. */
+@media (max-width: 1100px) {
+    .umbral-duo {
+        grid-template-columns: minmax(0, 1fr);
+    }
+}
+
+/* Botón de descarga que empieza oculto. configurarDescarga() lo muestra
+   poniendo display:inline-flex en el style del elemento, que gana a esta clase
+   por especificidad. Existe para no escribir style="display:none" en el HTML:
+   las demás gráficas lo llevan inline y son anteriores a esa regla. */
+.btn-descargar-png--oculto {
+    display: none;
+}
+
+/* Nota de ayuda bajo la primera fila de filtros.
+   No reutiliza .campo-nota (0.78rem) a propósito: ese tamaño queda por debajo
+   del suelo de legibilidad de 0.875rem que sigue el sitio, y cambiar .campo-nota
+   movería también los formularios de acceso y registro, que son otra revisión. */
+.filtros__nota {
+    margin: var(--espacio-sm) 0 0;
+    font-size: 0.875rem;
+    line-height: 1.5;
+    color: var(--color-gris-texto);
+}
+
 /* Fila de botones de acción del formulario de filtros */
 .filtros__botones {
     display: flex;
@@ -6181,6 +6266,23 @@ details[open] > .lista-documentos__mas-summary::before { content: '▼ '; }
 
 .card-entidad__categoria {
     display: none;
+}
+
+/* Enlace a un documento concreto de la entidad, debajo de la descripción.
+
+   El selector lleva el `a` a propósito: `.card-entidad a` ya fija `order: 2`
+   —el del logo— y tiene MÁS especificidad que una clase sola, así que
+   `.card-entidad__documento` por sí misma no habría podido moverlo y el
+   enlace habría salido en mitad de la tarjeta sin que nada fallara.
+
+   Hoy solo lo usa GARRA, para su memoria y sus estatutos. No alojamos el
+   documento: enlazamos a la página de la entidad que lo publica, para que una
+   versión nueva no nos deje con una copia vieja sin enterarnos. */
+.card-entidad a.card-entidad__documento {
+    order: 4;
+    font-size: 0.875rem;
+    font-weight: 600;
+    color: var(--color-verde-enlace-pastel);
 }
 
 .card-entidad__descripcion {

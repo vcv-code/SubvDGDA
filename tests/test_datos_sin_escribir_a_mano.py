@@ -611,3 +611,319 @@ def test_los_tops_de_epa_desempatan_por_nombre(client, db_epa_con_empate):
             f"{clave} no desempata por nombre: "
             f"{[(b['nombre'], b['importe']) for b in top]}"
         )
+
+
+# ── La cifra redonda que se comparte en redes ────────────────────────────
+def test_la_meta_del_buscador_no_se_queda_corta():
+    """`og:description` del buscador promete «más de N.000 registros».
+
+    Esa frase es lo que se ve al pegar el enlace en WhatsApp o en una red, y
+    es la única cifra del sitio que no puede salir de la API: va en una meta
+    que leen los rastreadores antes de que corra ningún JavaScript. Así que
+    se escribe a mano por fuerza, y por eso envejece sin que nadie lo note:
+    decía «más de 6.000» cuando ya había 8.297, porque nunca se revisó desde
+    que se escribió.
+
+    El test no exige exactitud —es una cifra redonda a propósito—, solo que
+    no se quede más de un millar por detrás. Al cargar una convocatoria nueva
+    saltará, que es justo el momento de repasarla.
+    """
+    import json
+
+    html = _pagina("buscador.html")
+    meta = re.search(r'property="og:description" content="([^"]+)"', html)
+    assert meta, "el buscador ha perdido la meta og:description"
+    promesa = re.search(r"más de ([\d.]+) registros", meta.group(1))
+    assert promesa, (
+        "la meta del buscador ya no dice «más de N registros»; si se ha "
+        "reescrito a propósito, actualiza este test"
+    )
+    prometidos = int(promesa.group(1).replace(".", ""))
+
+    datos = json.loads(
+        (RAIZ / "data/final/dataset_unificado.json").read_text(encoding="utf-8")
+    )
+    reales = len(datos)
+
+    assert prometidos <= reales, (
+        f"la meta promete {prometidos:,} registros y solo hay {reales:,}: "
+        "la cifra tiene que ser cierta"
+    ).replace(",", ".")
+    assert reales - prometidos < 2000, (
+        f"la meta dice «más de {prometidos:,}» y ya hay {reales:,} registros. "
+        "Súbela al millar siguiente en frontend/buscador.html."
+    ).replace(",", ".")
+
+
+# ─────────────────────────────────────────────────────────────
+# La gráfica del punto de corte y la tabla que tiene al lado
+#
+# Es el caso con más papeletas de este fichero para acabar mal: una tabla y una
+# gráfica, pegadas, contando lo mismo. Si un día una se alimenta de la API y la
+# otra lleva los números a mano, enseñarán cosas distintas sin que falle nada.
+# ─────────────────────────────────────────────────────────────
+
+def _codigo_de_la_grafica_del_corte():
+    """El cuerpo de `crearGraficoUmbral`, SIN comentarios.
+
+    Sin quitarlos, los tests que buscan años o cifras escritas a mano saltaban
+    por los propios comentarios, que citan 2021 y 2022 para explicar por qué se
+    filtran. El comentario puede nombrar el dato; el código, no.
+    """
+    js = _js("home.js")
+    cuerpo = js[js.index("function crearGraficoUmbral"):js.index("function poblarUmbrales")]
+    return "\n".join(
+        l for l in cuerpo.splitlines() if not l.strip().startswith("//")
+    )
+
+
+def test_la_grafica_del_corte_y_la_tabla_leen_la_misma_fuente():
+    js = (FRONT / "js" / "home.js").read_text(encoding="utf-8")
+    assert "poblarUmbrales(datos.umbrales)" in js
+    assert "crearGraficoUmbral(datos.umbrales)" in js, (
+        "la gráfica del punto de corte debe leer el mismo `umbrales` que la tabla"
+    )
+
+
+def test_los_puntos_de_corte_no_van_escritos_a_mano():
+    """Ni en el HTML ni en el JS de la gráfica.
+
+    Se mira solo la función de la gráfica: el texto de conclusiones del modal sí
+    cita las cifras, y debe hacerlo, porque es prosa que explica la serie.
+    """
+    cuerpo = _codigo_de_la_grafica_del_corte()
+    for valor in ("77.55", "45.55", "77,55", "45,55"):
+        assert valor not in cuerpo, (
+            f"«{valor}» está escrito en la gráfica; tiene que venir de la API"
+        )
+
+
+def test_la_grafica_del_corte_esta_conectada():
+    """Los id del HTML y los que busca el JS.
+
+    Un id mal escrito no da error: `document.getElementById` devuelve null, la
+    función hace return y la gráfica simplemente no aparece. Nadie se entera.
+    """
+    html = (FRONT / "index.html").read_text(encoding="utf-8")
+    js = (FRONT / "js" / "home.js").read_text(encoding="utf-8")
+    for ident in ("home-grafico-umbral", "btn-dl-umbral"):
+        assert f'"{ident}"' in html, f"falta el id {ident} en index.html"
+        assert f"'{ident}'" in js, f"home.js no usa el id {ident}"
+
+
+def test_el_bloque_del_corte_avisa_de_que_los_baremos_no_son_comparables():
+    """Las tres series comparten eje Y, y eso sugiere que son comparables.
+
+    No lo son: en protectoras la puntuación llega a 100 todos los años y en
+    entidades locales la más alta observada va de 80 a 90. Sin el aviso, la
+    gráfica da a entender que un ayuntamiento con 80 puntos lo hizo mejor que
+    una protectora con 45, y son baremos distintos.
+
+    El aviso estuvo en el subtítulo de la tarjeta y ahora está en el párrafo de
+    EELL de `.umbral-intro`, porque la tarjeta se quedó estrecha y el subtítulo
+    ocupaba tres líneas. Lo que el test exige no es DÓNDE está, sino que esté
+    dentro del bloque del umbral y fuera de los comentarios: la primera versión
+    buscaba la frase en todo el bloque y pasaba igualmente al cambiar el texto
+    por «son equivalentes», porque un comentario HTML de al lado contiene las
+    mismas palabras. Lo cazó una inyección de fallo.
+    """
+    html = (FRONT / "index.html").read_text(encoding="utf-8")
+    bloque = html[html.index('id="seccion-umbral"'):html.index("/umbral-duo")]
+    visible = re.sub(r"<!--.*?-->", "", bloque, flags=re.S)
+    assert "no son comparables" in visible, (
+        "el bloque del punto de corte debe avisar, en texto visible y no en un "
+        "comentario, de que los baremos de EPA y EELL no se pueden comparar"
+    )
+    # Y donde se dice, se dice con el dato que lo sostiene.
+    intro = visible[visible.index('class="umbral-intro"'):]
+    assert "100 puntos" in intro and "no son comparables" in intro, (
+        "el aviso debe ir en la introducción del bloque, junto a las "
+        "puntuaciones máximas de cada convocatoria"
+    )
+
+
+def test_la_tabla_del_corte_va_antes_que_su_grafica():
+    """El orden del DOM es lo que decide qué queda arriba al apilarse.
+
+    En tablet y móvil la rejilla colapsa a una columna, y lo que pidió Vero es
+    que se vea primero la tabla —que da el número exacto— y debajo la gráfica.
+    No hay `order` en el CSS: si alguien mueve el bloque en el HTML, el orden
+    en móvil cambia sin que se note en el escritorio.
+    """
+    html = (FRONT / "index.html").read_text(encoding="utf-8")
+    bloque = html[html.index('class="umbral-duo"'):html.index("/umbral-duo")]
+    assert bloque.index("tabla-umbral") < bloque.index("home-grafico-umbral")
+
+
+def test_la_grafica_del_corte_va_al_lado_de_la_tabla_y_en_columnas_desiguales():
+    """Asimétricas, no mitad y mitad, y el corte donde la tabla deja de caber.
+
+    Tres errores, los tres vistos en pantalla y no deducidos:
+
+    · A partes iguales tocaban ~550 px por lado dentro de un contenedor de
+      1.200, y la tabla —siete columnas, con celdas como «Colonias 41 ·
+      Abandonados 45,55»— se iba a scroll y salía cortada bajo la tarjeta.
+    · El corte estaba en `max-width: 1200px`, que mide el VIEWPORT: en una
+      ventana de 1280 no llegaba a activarse aunque el contenedor siguiera
+      limitado a 1200.
+    · Y con el corte en 900 quedaba una franja entre 900 y ~1100 en la que
+      seguían lado a lado con la tabla ya sin sitio: se metía por debajo de la
+      tarjeta ANTES de llegar a apilarse. El corte tiene que ir donde la tabla
+      deja de caber, no donde la pantalla parece pequeña.
+
+    Y el envoltorio de la tabla lleva `min-width: 0` explícito: el mínimo
+    automático de un elemento de rejilla es su contenido, no cero, así que sin
+    él un `overflow-x: auto` no basta para impedir que se salga de su columna.
+    """
+    css = (FRONT / "css" / "styles.css").read_text(encoding="utf-8")
+    bloque = css[css.index(".umbral-duo"):]
+    regla = bloque[:bloque.index("}")]
+    assert "minmax(0, 1.55fr) minmax(0, 1fr)" in regla, (
+        "la tabla necesita más ancho que la gráfica; a partes iguales se corta"
+    )
+    envoltorio = bloque[bloque.index(".umbral-duo .umbral-wrapper"):]
+    assert "min-width: 0" in envoltorio[:envoltorio.index("}")], (
+        "sin min-width: 0 la tabla puede salirse de su columna"
+    )
+    corte = re.search(r"@media \(max-width: (\d+)px\)", bloque)
+    assert corte, "la rejilla del umbral no colapsa en ningún ancho"
+    assert int(corte.group(1)) >= 1050, (
+        "el apilado debe ocurrir antes de que la tabla se quede sin sitio: con "
+        f"el corte en {corte.group(1)}px queda una franja en la que la tabla se "
+        "mete por debajo de la tarjeta"
+    )
+    assert "grid-template-columns: minmax(0, 1fr)" in bloque[corte.start():], (
+        "al colapsar debe quedar una sola columna"
+    )
+    # Y al apilarse no se estira: el mismo ancho máximo que la tabla, con el
+    # mismo centrado. Se mira la regla BASE y no la del @media a propósito:
+    # lado a lado el tope no hace nada, porque la columna derecha ya es más
+    # estrecha, así que dentro del @media solo añadía una forma de que no se
+    # aplicara. A ancho completo la gráfica quedaba más ancha que la tabla.
+    ancho_tabla = re.search(r"\.umbral-wrapper \{[^}]*max-width: (\d+)px", css, re.S)
+    assert ancho_tabla, "la tabla del umbral ya no limita su ancho"
+    base = bloque[bloque.index(".umbral-grafico {"):]
+    base = base[:base.index("}")]
+    assert f"max-width: {ancho_tabla.group(1)}px" in base, (
+        "la gráfica debe quedarse en el mismo ancho que la tabla "
+        f"({ancho_tabla.group(1)}px) y no estirarse al contenedor entero"
+    )
+    assert "margin-inline: auto" in base, "y centrada igual que la tabla"
+
+
+def test_la_grafica_del_corte_no_pinta_los_anos_sin_corte():
+    """2021 y 2022 eran dos columnas vacías que solo estiraban la gráfica.
+
+    En esos años no hubo corte en ninguna de las dos convocatorias: las
+    protectoras concedían a todas y la de entidades locales aún no existía. Se
+    filtran calculando, no recortando a mano, para que el día que entre un año
+    nuevo sin corte desaparezca solo. La TABLA sí los conserva, porque ahí
+    «Sin corte» es un dato que se lee.
+    """
+    cuerpo = _codigo_de_la_grafica_del_corte()
+    assert ".filter(anio =>" in cuerpo and "u.hubo_corte" in cuerpo, (
+        "la gráfica debe quedarse solo con los años en que hubo corte"
+    )
+    for anio in ("2021", "2022", "2023", "2024", "2025", "2026"):
+        assert anio not in cuerpo, f"el año {anio} está escrito a mano en la gráfica"
+
+
+def test_la_grafica_del_corte_no_lleva_boton_de_conclusiones():
+    """Las otras gráficas de la portada sí lo llevan; esta no, a propósito.
+
+    Lo que había que advertir —que los dos baremos no son comparables— está
+    encima de la tabla, en los dos párrafos que explican los cortes de las dos
+    convocatorias. El botón repetía lo ya dicho.
+    """
+    cuerpo = _codigo_de_la_grafica_del_corte()
+    assert "configurarModal" not in cuerpo
+    assert _js("home.js").count("configurarModal(") >= 3, (
+        "las demás gráficas de la portada sí deben conservar sus conclusiones"
+    )
+
+
+def test_las_dos_lineas_de_protectoras_comparten_color_y_van_rotuladas():
+    """Mismo verde y rótulo sobre la línea, en vez de dos tonos parecidos.
+
+    Son la misma convocatoria con un corte por línea de ayuda, así que no son
+    dos cosas distintas. Distinguirlas por color pedía dos verdes que se
+    confundían entre sí —el más claro quedaba a 1,36 de contraste del verde de
+    entidades locales— o una discontinua que desentonaba.
+    """
+    cuerpo = _codigo_de_la_grafica_del_corte()
+    assert cuerpo.count("borderColor: COLORES.verdeOscuro") == 2, (
+        "las dos series de protectoras deben ir del mismo verde"
+    )
+    assert "borderDash" not in cuerpo, "ninguna de las dos debe ir discontinua"
+    for rotulo in ("'Colonias'", "'Abandonados'"):
+        assert f"rotulo: {rotulo}" in cuerpo, f"falta el rótulo {rotulo} sobre la línea"
+    js = _js("home.js")
+    assert "etiquetasDeLinea" in js and "plugins: [etiquetasDeLinea]" in js, (
+        "el plugin que dibuja los rótulos no está enganchado a la gráfica"
+    )
+
+
+def test_el_ano_del_rotulo_y_el_punto_unico_se_calculan():
+    """Ni el año del rótulo ni el del punto compartido van escritos a mano.
+
+    Hoy los rótulos caen en 2025, que es donde las dos líneas más se separan
+    (35 y 55), y el punto único en 2024, donde las dos valen 30. Las dos cosas
+    se calculan: si el año que viene cambian los cortes, se recolocan solas.
+    """
+    cuerpo = _codigo_de_la_grafica_del_corte()
+    assert "mayorHueco" in cuerpo and "Math.abs(colonias[i] - abandonados[i])" in cuerpo
+    assert "radiosOcultandoRepetido" in cuerpo
+    for anio in ("2024", "2025", "2026"):
+        assert f"rotuloIndice: {anio}" not in cuerpo
+        assert f"=== {anio}" not in cuerpo, (
+            f"el año {anio} está fijado a mano en la gráfica del corte"
+        )
+
+
+def test_el_tramo_que_sale_del_punto_compartido_no_se_traza():
+    """Un año de corte único no es el arranque de dos trayectorias.
+
+    En 2024 las dos líneas de ayuda cortaron a la misma puntuación, así que ahí
+    hay un dato, no dos. Trazar dos segmentos abriéndose desde ese punto hacia
+    el año siguiente dibuja una bifurcación que no ocurrió. El punto se queda
+    suelto y las líneas arrancan donde empieza a haber dos cortes distintos.
+
+    La regla compara valores y no fija el año: si una convocatoria futura
+    vuelve a tener corte único, se separa sola.
+    """
+    cuerpo = _codigo_de_la_grafica_del_corte()
+    assert "esPuntoCompartido" in cuerpo and "colonias[i] === abandonados[i]" in cuerpo, (
+        "el tramo invisible debe decidirse comparando los dos valores del año"
+    )
+    assert cuerpo.count("segment: soloEntreAniosDeDosCortes,") == 2, (
+        "la regla debe aplicarse a las DOS series de protectoras: si solo una "
+        "la aplica, la otra sigue dibujando la bifurcación"
+    )
+    assert "segment:" not in cuerpo.split("label: 'Entidades locales")[0], (
+        "la línea de entidades locales no tiene dos cortes y no debe cortarse"
+    )
+    for anio in ("2024", "2025"):
+        assert f"=== {anio}" not in cuerpo, f"el año {anio} está fijado a mano"
+
+
+def test_solo_una_de_las_dos_series_oculta_el_punto_repetido():
+    """Si lo ocultaran las dos, 2024 se quedaría sin ningún punto.
+
+    Es el fallo que tuvo la primera versión: las dos series aplicaban la misma
+    regla y el año en que coinciden desaparecía del dibujo.
+    """
+    cuerpo = _codigo_de_la_grafica_del_corte()
+    assert "const radiosOcultandoRepetido =" in cuerpo
+    assert cuerpo.count("radiosOcultandoRepetido(") == 1, (
+        "la regla del punto repetido debe aplicarse a UNA sola serie: si las "
+        "dos la aplican, el año en que coinciden se queda sin ningún punto"
+    )
+    # Y que la que la aplica es la de abandonados, no la de colonias: el
+    # `rotulo` de cada serie dice cuál es cuál, y va justo debajo del radio.
+    assert re.search(r"pointRadius: \d+,[^\n]*\n\s*rotulo: 'Colonias'", cuerpo), (
+        "la serie de colonias debe pintar siempre su punto"
+    )
+    assert re.search(
+        r"pointRadius: radiosOcultandoRepetido\([^\n]*\n\s*rotulo: 'Abandonados'",
+        cuerpo,
+    ), "la que oculta el punto repetido debe ser la de abandonados"
