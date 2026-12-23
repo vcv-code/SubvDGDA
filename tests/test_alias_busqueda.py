@@ -440,3 +440,56 @@ def test_todo_lo_que_lee_el_cargador_esta_versionado():
         f"el cargador lee estos ficheros y NO están en el repo, así que no "
         f"llegarán al servidor: {sin_versionar}"
     )
+
+
+# ── La nomenclatura del INE: el artículo va al final, tras una coma ───────
+
+def test_un_municipio_se_encuentra_con_el_articulo_al_final():
+    """«Montesinos, Los» tiene que encontrar lo mismo que «Los Montesinos».
+
+    Lo abrió el aviso de una investigadora que cruza estos datos con el
+    listado del INE, donde esa es la forma **oficial**: el artículo va al
+    final y separado por coma. Buscando así no salía nada.
+
+    Y el motivo no era el artículo, que ya se ignoraba, sino que **la coma
+    viajaba pegada a la palabra**: se buscaba «montesinos,» con coma, y eso
+    no casa con «LOS MONTESINOS».
+    """
+    from backend.app.routers.solicitudes import _palabras_clave
+
+    assert _palabras_clave("Montesinos, Los") == _palabras_clave("Los Montesinos")
+    assert _palabras_clave("Palmas de Gran Canaria, Las") == \
+        _palabras_clave("Las Palmas de Gran Canaria")
+    assert _palabras_clave("Carpio de Tajo, El") == _palabras_clave("El Carpio de Tajo")
+
+
+def test_la_puntuacion_se_quita_solo_de_los_bordes():
+    """Dentro sí significa, y quitarla rompería dos búsquedas que funcionan."""
+    from backend.app.routers.solicitudes import _palabras_clave
+
+    # El expediente lleva barra y no se toca: es la forma de buscar por número.
+    assert _palabras_clave("EXP/100024") == ["exp/100024"]
+    assert _palabras_clave("EXP2023/008689") == ["exp2023/008689"]
+    # Y hay municipios con guion en medio.
+    assert _palabras_clave("Alegría-Dulantzi") == ["alegría-dulantzi"]
+
+
+def test_el_apostrofo_no_lo_quita_esta_funcion():
+    """Tiene su propio tratamiento, y en los DOS lados de la comparación.
+
+    Quitarlo aquí solo de los bordes no serviría de nada —va en medio— y
+    pelarlo entero sin hacer lo mismo con la columna rompería las búsquedas
+    que hoy funcionan.
+    """
+    from backend.app.routers.solicitudes import _palabras_clave
+
+    assert _palabras_clave("L'ESCALA") == ["l'escala"]
+    assert _palabras_clave("D'ANIMALS") == ["d'animals"]
+
+
+def test_una_consulta_de_pura_puntuacion_no_deja_tokens_vacios():
+    """Un token vacío en el AND devolvería la tabla entera."""
+    from backend.app.routers.solicitudes import _palabras_clave
+
+    assert _palabras_clave(",") == []
+    assert _palabras_clave("... ¿? ,,,") == []

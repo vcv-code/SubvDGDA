@@ -29,12 +29,35 @@ _STOPWORDS = {
     "dels", "els", "als", "pels", "amb", "per",
 }
 
+#: Puntuación que se descarta de los BORDES de cada palabra, nunca de dentro.
+#
+# Lo abrió un aviso de una investigadora que cruza estos datos con el listado
+# del INE: allí el artículo va al final y separado por coma —«Montesinos, Los»,
+# «Palmas de Gran Canaria, Las»—, que es la nomenclatura oficial. Buscando así
+# no salía nada, y el motivo no era el artículo —«los» y «las» ya se ignoran—
+# sino que la coma viajaba pegada a la palabra: se buscaba «montesinos,» con
+# coma, y eso no casa con «LOS MONTESINOS».
+#
+# Lo que importa es que se quite SOLO de los bordes. Dentro, estos signos
+# significan: los expedientes llevan barra («EXP/100024») y hay municipios con
+# guion («Alegría-Dulantzi»). Por eso se usa `strip`, que no toca el interior,
+# y no un borrado de puntuación en cualquier posición, que rompería la búsqueda
+# por número de expediente y la del apóstrofo. Hay tests que lo vigilan, y
+# están comprobados contra ese fallo concreto.
+#
+# El apóstrofo tiene además su propio tratamiento más abajo, aplicado a los dos
+# lados de la comparación.
+_PUNTUACION_AL_BORDE = ".,;:()[]{}\"«»¿?¡!…"
+
+
 def _palabras_clave(texto: str) -> list[str]:
     # Se conservan tokens > 2 chars y dígitos (p.ej. "4" en "4 GATOS Y TU").
     # Las stopwords siguen filtrándose; los tokens cortos no numéricos (tu, ti, lo)
     # se descartan para evitar coincidencias triviales.
     return [
-        p for p in texto.lower().split()
+        p for p in (
+            bruto.strip(_PUNTUACION_AL_BORDE) for bruto in texto.lower().split()
+        )
         if p not in _STOPWORDS and (len(p) > 2 or p.isdigit())
     ]
 
