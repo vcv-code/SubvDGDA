@@ -4526,6 +4526,55 @@ details[open] .admin-resueltas__summary::before { content: '▼ '; }
     height: 220px;
 }
 
+/* ── En el móvil, la tabla del corte hace scroll dentro de su envoltorio ──
+   Son SIETE columnas —la etiqueta de la fila y seis años— y las de 2024 a 2026
+   llevan dos líneas de subvención con su puntuación («Colonias 41 ·
+   Abandonados 45,55»). Sumando el padding, el ancho mínimo real ronda los
+   480px, muy por encima de los 400 que la regla general de `.tabla-convoc` le
+   daba: con ese valor la tabla no cabía pero tampoco declaraba lo que
+   necesitaba, así que en vez de recortarse dentro del envoltorio empujaba el
+   ancho de la página y el móvil acababa con scroll horizontal de TODO.
+
+   Con `min-width` declarado, el `overflow-x: auto` que ya trae `.tabla-wrapper`
+   hace su trabajo y la tabla se desliza sola, como las demás.
+
+   `max-width: 100%` en el envoltorio es el cinturón: sin él, un envoltorio que
+   crece con su contenido no desborda nunca —y por tanto no hay scroll que
+   mostrar—.
+
+   Y va con `.umbral-duo` delante por una razón que costó una vuelta entera:
+   `.umbral-wrapper { max-width: 640px }` está MÁS ABAJO en este fichero, y un
+   `@media` **no añade especificidad**. Con el selector a secas, las dos reglas
+   empataban a (0,1,0) y ganaba la de abajo por ser la última: el envoltorio
+   podía seguir creciendo hasta 640px, y de hecho medía 520 —lo que pide la
+   tabla— mientras el viewport medía 406. Con el ancestro delante gana siempre,
+   esté donde esté la otra.
+
+   La regla del `min-width` de la tabla, en cambio, sí se apoya en el orden:
+   empata a (0,2,0) con la de `.tabla-convoc` del @media general y gana por ir
+   después. Funciona —está comprobado en pantalla—, pero es la misma clase de
+   apoyo frágil: si algún día se reordena este fichero, lo primero que hay que
+   mirar es esto. */
+@media (max-width: 600px) {
+    .umbral-duo .umbral-wrapper {
+        max-width: 100%;
+        overflow-x: auto;
+        -webkit-overflow-scrolling: touch;
+    }
+
+    .umbral-wrapper .tabla-umbral {
+        min-width: 520px;
+    }
+
+    /* El padding de la tabla del corte es mayor que el de las otras
+       (10px 14px); en una tabla de siete columnas eso son 196px solo de aire.
+       Se reduce para que quepa más dato en cada pantalla de scroll. */
+    .umbral-wrapper .tabla-umbral th,
+    .umbral-wrapper .tabla-umbral td {
+        padding: 8px 8px;
+    }
+}
+
 /* El corte va en 1100px y no en 900. Con 900 quedaba una franja —entre 900 y
    ~1100— en la que seguían lado a lado pero la tabla ya no cabía en su columna:
    se metía por debajo de la tarjeta antes de llegar a apilarse. La cuenta: la
