@@ -785,7 +785,17 @@ def test_la_grafica_del_corte_va_al_lado_de_la_tabla_y_en_columnas_desiguales():
     assert "min-width: 0" in envoltorio[:envoltorio.index("}")], (
         "sin min-width: 0 la tabla puede salirse de su columna"
     )
-    corte = re.search(r"@media \(max-width: (\d+)px\)", bloque)
+    # El @media que REDEFINE la rejilla, no el primero que aparezca después.
+    # Buscar «el primero» era frágil y se rompió en cuanto se añadió otro antes
+    # —el de móvil, que hace deslizar la tabla—: el test se puso rojo sin que
+    # el corte hubiera cambiado. Un test que depende del orden del fichero
+    # vigila el orden, no la regla.
+    corte = None
+    for m in re.finditer(r"@media \(max-width: (\d+)px\)", bloque):
+        cuerpo = bloque[m.start():bloque.index("\n}", m.start()) + 2]
+        if "grid-template-columns" in cuerpo and ".umbral-duo" in cuerpo:
+            corte = m
+            break
     assert corte, "la rejilla del umbral no colapsa en ningún ancho"
     assert int(corte.group(1)) >= 1050, (
         "el apilado debe ocurrir antes de que la tabla se quede sin sitio: con "
@@ -927,3 +937,51 @@ def test_solo_una_de_las_dos_series_oculta_el_punto_repetido():
         r"pointRadius: radiosOcultandoRepetido\([^\n]*\n\s*rotulo: 'Abandonados'",
         cuerpo,
     ), "la que oculta el punto repetido debe ser la de abandonados"
+
+
+def test_en_el_movil_la_tabla_del_corte_se_desliza_dentro_de_su_envoltorio():
+    """La tabla no puede empujar el ancho de la página entera.
+
+    Son siete columnas —la etiqueta y seis años— y tres de ellas llevan dos
+    líneas de subvención con su puntuación, así que el ancho mínimo real ronda
+    los 480 px. La regla general de `.tabla-convoc` le daba `min-width: 400px`,
+    y ese valor es el peor de los dos mundos: ni cabe en un móvil ni declara lo
+    que de verdad necesita. Una tabla que no declara su ancho **no desborda a
+    su envoltorio, lo ensancha**, y de ahí el scroll horizontal de toda la
+    página que se vio en un móvil.
+
+    Se comprueban las dos mitades, porque cualquiera de las dos sola no
+    arregla nada: que la tabla declare un ancho mayor que la pantalla, y que el
+    envoltorio esté limitado y recorte.
+    """
+    css = (FRONT / "css" / "styles.css").read_text(encoding="utf-8")
+
+    movil = [m for m in re.finditer(r"@media \(max-width: 600px\)", css)]
+    assert movil, "no hay ningún @media de móvil"
+
+    # El bloque de móvil que habla del umbral.
+    bloques = [css[m.start():css.index("\n}", m.start()) + 2] for m in movil]
+    delumbral = [b for b in bloques if ".umbral-wrapper" in b]
+    assert delumbral, (
+        "en el @media de móvil no hay ninguna regla para .umbral-wrapper: "
+        "sin ella la tabla del corte ensancha la página entera"
+    )
+    bloque = delumbral[0]
+
+    ancho = re.search(r"\.umbral-wrapper \.tabla-umbral\s*\{[^}]*min-width:\s*(\d+)px", bloque)
+    assert ancho, "la tabla del corte no declara min-width en el móvil"
+    assert int(ancho.group(1)) >= 480, (
+        f"min-width de {ancho.group(1)}px se queda corto: con siete columnas "
+        f"el ancho mínimo real ronda los 480px, y por debajo la tabla se "
+        f"apelmaza en vez de deslizarse"
+    )
+
+    envoltorio = re.search(r"\.umbral-wrapper\s*\{([^}]*)\}", bloque)
+    assert envoltorio, "falta la regla del envoltorio en el móvil"
+    assert "overflow-x: auto" in envoltorio.group(1), (
+        "sin overflow-x la tabla no se desliza, se sale"
+    )
+    assert "max-width: 100%" in envoltorio.group(1), (
+        "un envoltorio que crece con su contenido no desborda nunca, así que "
+        "no habría barra que deslizar"
+    )

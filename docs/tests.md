@@ -4,19 +4,19 @@ El proyecto tiene dos niveles de pruebas:
 
 | Nivel | Cantidad | Herramienta |
 |-------|----------|-------------|
-| Tests automáticos | 919 funciones / 1.328 ejecuciones | pytest (sin Docker) |
+| Tests automáticos | 920 funciones / 1.329 ejecuciones | pytest (sin Docker) |
 | Pruebas manuales | 52 | Navegador + DevTools con Docker levantado |
-| **Total** | **919 funciones / 1.328 ejecuciones**, más 52 pruebas manuales | |
+| **Total** | **920 funciones / 1.329 ejecuciones**, más 52 pruebas manuales | |
 
 Las pruebas manuales se distribuyen en seis bloques: 6 de HTTPS/infraestructura, 13 de flujos del frontend, 10 de endpoints de la API vía `/docs`, 2 de caché y rate limiting, 14 de las funcionalidades nuevas de rama 10 (agrupaciones, tramos, URL persistence y bloque convocatorias en Home) y 6 de recuperación de contraseña (rama 11b).
 
-Nota sobre ejecución: **las 1.328 se recogen y corren sin Docker** — 1.315 pasan y 13 se saltan solas, las que piden un entorno que no está levantado. `test_https_config.py` y `test_rate_limiting.py` llegaron a necesitarlo, pero se reescribieron para comprobar los ficheros de configuración directamente, que es más rápido y no depende de tener el entorno levantado.
+Nota sobre ejecución: **las 1.329 se recogen y corren sin Docker** — 1.316 pasan y 13 se saltan solas, las que piden un entorno que no está levantado. `test_https_config.py` y `test_rate_limiting.py` llegaron a necesitarlo, pero se reescribieron para comprobar los ficheros de configuración directamente, que es más rápido y no depende de tener el entorno levantado.
 
 ---
 
 ## Sobre el conteo de tests
 
-A partir del archivo `test_scheduler.py` (verificación del calendario del cron) el proyecto incluye tests parametrizados. Pytest cuenta cada caso parametrizado como una ejecución independiente, por lo que el número de **ejecuciones** (1.328) es mayor que el número de **funciones de test** escritas (919). Ejemplo:
+A partir del archivo `test_scheduler.py` (verificación del calendario del cron) el proyecto incluye tests parametrizados. Pytest cuenta cada caso parametrizado como una ejecución independiente, por lo que el número de **ejecuciones** (1.329) es mayor que el número de **funciones de test** escritas (920). Ejemplo:
 
 ```python
 @pytest.mark.parametrize("day", [1, 5, 9, 13, 17, 21, 25, 29])
@@ -63,7 +63,7 @@ Los tests actuales prueban **lógica de la aplicación** (filtros, respuestas HT
 
 ## Tests automáticos (pytest)
 
-El proyecto incluye **919 funciones de test automáticas** (1.328 ejecuciones con pytest) distribuidas en 70 archivos que cubren la API REST, el sistema de autenticación, el panel de administración, la verificación de email, los refresh tokens, el formulario de contacto, el modo mantenimiento, el estado del plazo de las convocatorias, el pipeline de datos, los parsers, el sistema de logging, la configuración HTTPS, el endpoint de avisos, las cabeceras de caché, la configuración de rate limiting, el scheduler del cron, el helper de reintentos a la API BDNS, **el correo saliente** (STARTTLS, credenciales y enlaces de los correos) y **el despliegue con secretos propios** (credenciales fuera de los ficheros versionados y puertos de administración atados a la interfaz local).
+El proyecto incluye **920 funciones de test automáticas** (1.329 ejecuciones con pytest) distribuidas en 70 archivos que cubren la API REST, el sistema de autenticación, el panel de administración, la verificación de email, los refresh tokens, el formulario de contacto, el modo mantenimiento, el estado del plazo de las convocatorias, el pipeline de datos, los parsers, el sistema de logging, la configuración HTTPS, el endpoint de avisos, las cabeceras de caché, la configuración de rate limiting, el scheduler del cron, el helper de reintentos a la API BDNS, **el correo saliente** (STARTTLS, credenciales y enlaces de los correos) y **el despliegue con secretos propios** (credenciales fuera de los ficheros versionados y puertos de administración atados a la interfaz local).
 
 ### Cómo funcionan
 
@@ -91,7 +91,7 @@ un test), este resumen se **deriva de la propia suite** y se regenera en segundo
 
 ```bash
 pytest tests/ --collect-only -q            # lista todos los tests recogidos
-pytest tests/ --collect-only -q | grep -c "::"   # total de ejecuciones (1.328)
+pytest tests/ --collect-only -q | grep -c "::"   # total de ejecuciones (1.329)
 ```
 
 Recuento por archivo (**funciones** escritas / **ejecuciones** de pytest; solo
@@ -123,7 +123,7 @@ difieren en los once que usan `@pytest.mark.parametrize`: `test_accesibilidad_mo
 | `test_contacto.py` | 9 | 9 | Formulario de contacto: honeypot, rate limiting, validación, error SMTP |
 | `test_convocatorias.py` | 4 | 4 | `GET /convocatorias/` (lista, BD vacía, `Cache-Control`) |
 | `test_css_indice.py` | 4 | 4 | Que el índice de secciones de `styles.css` refleje el cuerpo del archivo |
-| `test_datos_sin_escribir_a_mano.py` | 38 | 38 | **Cifras que no deben estar en el HTML**: el rango de años de las cabeceras, la nota de recurrencia de EELL, el año del modal de causas de EPA, el top acumulado frente al de un año suelto, la referencia por habitante de la portada, el desglose de entidades únicas por tipo que el desplegable de CCAA cubra toda España y que los dos filtros de comunidad del buscador no solo cubran lo mismo sino que además se lean igual (mismas etiquetas y mismo orden) , y que la cifra redonda de la `og:description` del buscador —la única que no puede salir de la API, porque la leen los rastreadores antes de que corra el JavaScript— no se quede más de un millar por detrás del total real. Desde el 23-12-2026 vigila también **la gráfica del punto de corte**: que lea el mismo `umbrales` que la tabla de al lado, que no tenga ni un número escrito a mano, que los `id` del HTML y del JS coincidan —uno mal escrito no da error, la gráfica simplemente no sale—, que el subtítulo avise de que los baremos de EPA y EELL no son comparables, que la tabla vaya antes que la gráfica en el HTML —que es lo que decide cuál queda arriba al apilarse— y que la rejilla sea asimétrica y colapse a 900 px. Y las tres reglas de dibujo que podían volver a romperse: que los años sin corte se filtren **comparando `hubo_corte`** y no recortando una lista, que las dos líneas de protectoras compartan color y lleven rótulo, y que **solo una de las dos** oculte el punto repetido, porque si lo ocultan las dos el año en que coinciden se queda sin ningún punto , y que **el tramo que toca ese punto no se trace** en ninguna de las dos, que es lo que deja suelto el año de corte único |
+| `test_datos_sin_escribir_a_mano.py` | 39 | 39 | **Cifras que no deben estar en el HTML**: el rango de años de las cabeceras, la nota de recurrencia de EELL, el año del modal de causas de EPA, el top acumulado frente al de un año suelto, la referencia por habitante de la portada, el desglose de entidades únicas por tipo que el desplegable de CCAA cubra toda España y que los dos filtros de comunidad del buscador no solo cubran lo mismo sino que además se lean igual (mismas etiquetas y mismo orden) , y que la cifra redonda de la `og:description` del buscador —la única que no puede salir de la API, porque la leen los rastreadores antes de que corra el JavaScript— no se quede más de un millar por detrás del total real. Desde el 23-12-2026 vigila también **la gráfica del punto de corte**: que lea el mismo `umbrales` que la tabla de al lado, que no tenga ni un número escrito a mano, que los `id` del HTML y del JS coincidan —uno mal escrito no da error, la gráfica simplemente no sale—, que el subtítulo avise de que los baremos de EPA y EELL no son comparables, que la tabla vaya antes que la gráfica en el HTML —que es lo que decide cuál queda arriba al apilarse— y que la rejilla sea asimétrica y colapse a 900 px. Y las tres reglas de dibujo que podían volver a romperse: que los años sin corte se filtren **comparando `hubo_corte`** y no recortando una lista, que las dos líneas de protectoras compartan color y lleven rótulo, y que **solo una de las dos** oculte el punto repetido, porque si lo ocultan las dos el año en que coinciden se queda sin ningún punto , y que **el tramo que toca ese punto no se trace** en ninguna de las dos, que es lo que deja suelto el año de corte único |
 | `test_despliegue_secretos.py` | 10 | 10 | Despliegue con secretos propios: credenciales fuera de los ficheros versionados y puertos de administración solo en local |
 | `test_deteccion_convocatorias.py` | 5 | 20 | Qué convocatorias de la BDNS son las de este proyecto: premios, certámenes y otras líneas quedan fuera, y las dos copias del detector (pipeline y cron) clasifican igual |
 | `test_estadisticas.py` | 37 | 37 | `/estadisticas/`, `/epas`, `/eell`: cálculos, umbrales, tramos, recurrencia, **exclusiones** y **resumen por convocatoria** (público + privado protegido) |
